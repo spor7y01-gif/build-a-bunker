@@ -10,7 +10,7 @@ local AssetCatalog = require(ReplicatedStorage.Shared.Config.AssetCatalog)
 local BuildConfig = require(ReplicatedStorage.Shared.Config.BuildConfig)
 local AssetLibrary = require(ReplicatedStorage.Shared.Util.AssetLibrary)
 local DisasterState = require(script.Parent.Parent.Disasters.DisasterState)
-local WalletService = require(script.Parent.WalletService)
+local BoostService = require(script.Parent.BoostService)
 
 local COLLECT_INTERVAL_SECONDS = 0.2
 local FLOAT_STUDS = 0.4
@@ -58,7 +58,7 @@ local function collectNearby()
 			local distance = (item.model:GetPivot().Position - position).Magnitude
 			if
 				distance <= BuildConfig.pickupReachStuds
-				and WalletService.collect(player, item.materialId)
+				and BoostService.collect(player, item.materialId)
 			then
 				item.model:Destroy()
 				table.remove(loot, i)

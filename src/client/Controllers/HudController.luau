@@ -46,6 +46,7 @@ local IN_MENU = 12
 local bar: Frame
 local top = BELOW_BAR
 local alert: TextButton
+local boost: TextButton
 local toasts: Toasts.Toasts
 local saveWarning: TextButton
 local backpackPressed: (() -> ())? = nil
@@ -154,6 +155,11 @@ function HudController.Init()
 	alert.AutoButtonColor = false
 	alert.Visible = false
 
+	boost = chip(8, "Boost", nil, color.info)
+	boost.Selectable = false
+	boost.AutoButtonColor = false
+	boost.Visible = false
+
 	toasts = Toasts.new(playerGui)
 
 	-- After the messages exist, because it may speak at once.
@@ -195,6 +201,12 @@ function HudController.setAlert(text: string?, colorHex: string)
 	for _, listener in alertListeners do
 		listener(text, colorHex)
 	end
+end
+
+-- What is left of a boost, or nil. The shop shows it too, because a narrow phone has no room for it.
+function HudController.setBoost(text: string?)
+	boost.Visible = text ~= nil and Screen.size().X >= ICONS_FROM
+	boost.Text = text or ""
 end
 
 -- For the screens that cover the bar.

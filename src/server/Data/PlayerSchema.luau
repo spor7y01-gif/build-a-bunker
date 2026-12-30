@@ -19,6 +19,7 @@ export type PlayerData = {
 	tools: { [string]: number }, -- Owned tools, with their upgrade level.
 	equippedTool: string, -- The digging tool in use.
 	bunkers: { Bunker },
+	activeBunker: number, -- Position in `bunkers` of the one in use.
 
 	xp: number, -- In total. The level is worked out from it.
 	stats: { [string]: number },
@@ -26,10 +27,17 @@ export type PlayerData = {
 	achievements: { [string]: boolean },
 	-- Structures unlocked so far. They stay unlocked if the requirements change later.
 	unlocks: { [string]: boolean },
-	cosmetics: { [string]: boolean }, -- Nothing gives any before Phase 7.
 	daily: { lastDay: number, claims: number }, -- Days since 1970 in UTC.
 	-- Only what the player changed, by id from SettingsCatalog.
 	settings: { [string]: boolean | number },
+
+	-- Seconds left of each boost, by name from BoostService.
+	boosts: { [string]: number },
+	repairKits: number,
+	-- The look chosen of each kind, or "Off". What a player may choose comes from their passes, and passes
+	-- are never saved.
+	looks: { [string]: string },
+	blueprints: { string }, -- Saved rooms, from Blueprint. An empty one is "".
 
 	-- Receipts already granted, newest last, so a repeated receipt is never granted twice.
 	purchaseIds: { string },
@@ -80,11 +88,44 @@ local migrations: { Migration } = {
 	function(data: any)
 		data.settings = {}
 	end,
+	-- 6 to 7: a second bunker, and what purchases give. Cosmetics come from passes, which are not saved.
+	function(data: any)
+		data.activeBunker = 1
+		data.boosts = {}
+		data.repairKits = 0
+		data.looks = {}
+		data.blueprints = {}
+		data.cosmetics = nil
+	end,
 }
 
 local PlayerSchema = {}
 
 PlayerSchema.CURRENT_VERSION = #migrations + 1
+
+function PlayerSchema.newBunker(seed: number): Bunker
+	return {
+		seed = seed,
+		excavated = "",
+		layout = "",
+		tier = 1,
+		wear = "",
+		systems = { charge = 0, fuel = 0, water = 10, food = 10, off = "" },
+	}
+end
+
+function PlayerSchema.activeBunker(data: PlayerData): Bunker
+	return data.bunkers[data.activeBunker] or data.bunkers[1]
+end
+
+-- The backpack and storage follow the best bunker, so opening a new one takes nothing away.
+function PlayerSchema.bestTier(data: PlayerData): number
+	local best = 1
+	for _, bunker in data.bunkers do
+		best = math.max(best, bunker.tier)
+	end
+	return best
+end
 
 function PlayerSchema.newPlayer(
 	startingCash: number,
@@ -97,24 +138,19 @@ function PlayerSchema.newPlayer(
 		backpack = {},
 		tools = { [startingToolId] = 1 },
 		equippedTool = startingToolId,
-		bunkers = {
-			{
-				seed = seed,
-				excavated = "",
-				layout = "",
-				tier = 1,
-				wear = "",
-				systems = { charge = 0, fuel = 0, water = 10, food = 10, off = "" },
-			},
-		},
+		bunkers = { PlayerSchema.newBunker(seed) },
+		activeBunker = 1,
 		xp = 0,
 		stats = {},
 		tutorialStep = 1,
 		achievements = {},
 		unlocks = {},
-		cosmetics = {},
 		daily = { lastDay = 0, claims = 0 },
 		settings = {},
+		boosts = {},
+		repairKits = 0,
+		looks = {},
+		blueprints = {},
 		purchaseIds = {},
 	}
 end

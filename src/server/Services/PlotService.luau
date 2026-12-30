@@ -589,7 +589,7 @@ function PlotService.getPlacement(plotId: any, placementId: any): Placement?
 	return if plot and plot.home then plot.home.layout.get(placementId) else nil
 end
 
--- Adds a structure. `restored` brings back one that was removed, with its old id and look. Returns the
+-- Adds a structure. `like` gives it a tier and paint, and the id of one that was removed. Returns the
 -- placement, or nil and the reason it does not fit.
 function PlotService.placeStructure(
 	player: Player,
@@ -599,7 +599,7 @@ function PlotService.placeStructure(
 	y: number,
 	z: number,
 	rotation: number,
-	restored: Placement?
+	like: { id: number?, tier: number, paint: number }?
 ): (Placement?, string?)
 	local home, denied = enter(player, plotId)
 	if not home then
@@ -610,14 +610,14 @@ function PlotService.placeStructure(
 		return nil, reason
 	end
 	local placement: Placement = {
-		id = if restored then restored.id else home.layout.nextId(),
+		id = if like and like.id then like.id else home.layout.nextId(),
 		structureId = structureId,
 		x = x,
 		y = y,
 		z = z,
 		rotation = rotation,
-		tier = if restored then restored.tier else 1,
-		paint = if restored then restored.paint else 0,
+		tier = if like then like.tier else 1,
+		paint = if like then like.paint else 0,
 	}
 	local model = home.structures.build(placement)
 	if StructureRenderer.traps(model, structureId, characterPositions()) then

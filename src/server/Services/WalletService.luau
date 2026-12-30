@@ -1,7 +1,7 @@
 --!strict
 -- The only place that changes a player's cash and materials. Clients see the result as attributes on
 -- their Player: Cash, BackpackUsed, BackpackCapacity, StorageCapacity and one Material_<id> for each
--- kind they have.
+-- kind they have. RepairKits is how many repair kits they have left.
 --
 -- Each resource fills the bunker's storage first. What does not fit there takes backpack space, as rock
 -- and ore always do.
@@ -22,11 +22,12 @@ local WalletService = { Name = "WalletService" }
 local wallets: { [Player]: Wallet } = {}
 
 local function capacity(wallet: Wallet): number
-	return BunkerTierCatalog[wallet.data.bunkers[1].tier].backpackCapacity
+	return BunkerTierCatalog[PlayerSchema.bestTier(wallet.data)].backpackCapacity
 end
 
 local function storage(wallet: Wallet): number
-	return BunkerTierCatalog[wallet.data.bunkers[1].tier].storagePerResource + wallet.crateStorage
+	return BunkerTierCatalog[PlayerSchema.bestTier(wallet.data)].storagePerResource
+		+ wallet.crateStorage
 end
 
 local function inBackpack(wallet: Wallet, material: MaterialCatalog.Material): number
@@ -47,6 +48,7 @@ local function publish(player: Player, wallet: Wallet)
 	player:SetAttribute("BackpackUsed", used(wallet))
 	player:SetAttribute("BackpackCapacity", capacity(wallet))
 	player:SetAttribute("StorageCapacity", storage(wallet))
+	player:SetAttribute("RepairKits", wallet.data.repairKits)
 	for _, material in MaterialCatalog do
 		player:SetAttribute(`Material_{material.id}`, wallet.data.backpack[material.id])
 	end
@@ -115,17 +117,30 @@ function WalletService.spend(player: Player, cost: Cost): boolean
 	return true
 end
 
--- Gives cash and materials. Materials may go over the backpack's limit instead of being lost.
-function WalletService.grant(player: Player, cost: Cost)
+-- Gives cash and materials. Materials may go over the backpack's limit instead of being lost. Returns
+-- false when the player's data is not here.
+function WalletService.grant(player: Player, cost: Cost): boolean
 	local wallet = wallets[player]
 	if not wallet then
-		return
+		return false
 	end
 	wallet.data.cash += cost.cash
 	for id, count in cost.materials do
 		add(wallet, id, count)
 	end
 	publish(player, wallet)
+	return true
+end
+
+-- Adds repair kits, or takes them away with a negative count. Returns false when there are not enough.
+function WalletService.addRepairKits(player: Player, count: number): boolean
+	local wallet = wallets[player]
+	if not wallet or wallet.data.repairKits + count < 0 then
+		return false
+	end
+	wallet.data.repairKits += count
+	publish(player, wallet)
+	return true
 end
 
 -- Swaps one thing for another in a single step. Returns why it did not happen, or nil. A trade that

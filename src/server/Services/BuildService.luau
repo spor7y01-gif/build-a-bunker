@@ -7,11 +7,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildConfig = require(ReplicatedStorage.Shared.Config.BuildConfig)
+local PaintCatalog = require(ReplicatedStorage.Shared.Config.PaintCatalog)
 local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
 local BuildCost = require(ReplicatedStorage.Shared.Util.BuildCost)
 local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
 local DisasterState = require(script.Parent.Parent.Disasters.DisasterState)
+local EntitlementService = require(script.Parent.EntitlementService)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
 local ProgressService = require(script.Parent.ProgressService)
@@ -22,7 +24,7 @@ local WalletService = require(script.Parent.WalletService)
 type Placement = BunkerLayout.Placement
 
 -- `run` puts things back and returns why it could not, or nil.
-type Step = { plotId: number, owner: Player, at: number, run: () -> string? }
+type Step = { plotId: number, contents: Folder, at: number, run: () -> string? }
 
 local REACH_MARGIN_STUDS = 6
 -- As in DigService: messages do not arrive evenly spaced.
@@ -82,14 +84,14 @@ local function target(player: Player, plotId: number, placementId: number): Plac
 end
 
 local function remember(player: Player, plotId: number, run: () -> string?)
-	local owner = PlotService.getOwner(plotId)
-	if not owner then
+	local contents = PlotService.getContents(plotId)
+	if not contents then
 		return
 	end
 	local steps = history[player] or {}
 	history[player] = steps
-	table.insert(steps, { plotId = plotId, owner = owner, at = os.clock(), run = run })
-	if #steps > BuildConfig.undoSteps then
+	table.insert(steps, { plotId = plotId, contents = contents, at = os.clock(), run = run })
+	if #steps > BuildConfig.undoSteps + EntitlementService.get(player).undoSteps then
 		table.remove(steps, 1)
 	end
 end
@@ -108,6 +110,65 @@ local function unchanged(plotId: number, expected: Placement): boolean
 	return true
 end
 
+-- Checks one new structure, builds it and takes the payment. Returns it with what it cost, or nil and
+-- the reason. The caller has checked the distance.
+function BuildService.build(
+	player: Player,
+	structureId: string,
+	plotId: number,
+	x: number,
+	y: number,
+	z: number,
+	rotation: number,
+	paint: number
+): (Placement?, string?, BuildCost.Cost)
+	local structure = BunkerLayout.structure(structureId)
+	local owner = PlotService.getOwner(plotId)
+	local free: BuildCost.Cost = { cash = 0, materials = {} }
+	if not structure or not owner then
+		return nil, "no bunker here", free
+	end
+	-- Checked before anything that says why, so visitors learn only that they may not build.
+	if PlotService.canBuild(player, plotId) then
+		if not ProgressService.isUnlocked(owner, structureId) then
+			return nil, BunkerLayout.lockText(structure), free
+		end
+		if PlotService.countStructures(plotId) >= ProgressService.getMaxStructures(owner) then
+			return nil, "this bunker is full, and needs a higher tier to hold more", free
+		end
+	end
+	if structure.slot == "Body" and RubbleService.isAt(plotId, x, y, z) then
+		return nil, "clear the rubble first", free
+	end
+	local cost = BuildCost.place(structure)
+	local missing = WalletService.shortfall(player, cost)
+	if missing then
+		return nil, missing, free
+	end
+	local placement, reason = PlotService.placeStructure(
+		player,
+		plotId,
+		structureId,
+		x,
+		y,
+		z,
+		rotation,
+		{ tier = 1, paint = paint }
+	)
+	if not placement then
+		return nil, reason, free
+	end
+	WalletService.spend(player, cost)
+	ProgressService.record(player, "structuresPlaced", 1)
+	local more = ProgressService.raise(owner, "mostStructures", PlotService.countStructures(plotId))
+	ProgressService.addXp(owner, more * ProgressionConfig.xpPerStructure)
+	return placement, nil, cost
+end
+
+-- For services that build on their own. `run` puts things back and returns why it could not, or nil.
+BuildService.remember = remember
+BuildService.unchanged = unchanged
+
 local function onPlace(
 	player: Player,
 	structureId: string,
@@ -117,40 +178,17 @@ local function onPlace(
 	z: number,
 	rotation: number
 )
-	local structure = BunkerLayout.structure(structureId)
-	local owner = PlotService.getOwner(plotId)
-	if not structure or not owner then
+	if not BunkerLayout.structure(structureId) or not PlotService.getOwner(plotId) then
 		return
 	end
 	if not inReach(player, plotId, structureId, x, y, z, rotation) then
 		return refuse(player, "it is too far away")
 	end
-	-- Checked before anything that says why, so visitors learn only that they may not build.
-	if PlotService.canBuild(player, plotId) then
-		if not ProgressService.isUnlocked(owner, structureId) then
-			return refuse(player, BunkerLayout.lockText(structure))
-		end
-		if PlotService.countStructures(plotId) >= ProgressService.getMaxStructures(owner) then
-			return refuse(player, "this bunker is full, and needs a higher tier to hold more")
-		end
-	end
-	if structure.slot == "Body" and RubbleService.isAt(plotId, x, y, z) then
-		return refuse(player, "clear the rubble first")
-	end
-	local cost = BuildCost.place(structure)
-	local missing = WalletService.shortfall(player, cost)
-	if missing then
-		return refuse(player, missing)
-	end
-	local placement, reason =
-		PlotService.placeStructure(player, plotId, structureId, x, y, z, rotation)
+	local placement, reason, cost =
+		BuildService.build(player, structureId, plotId, x, y, z, rotation, 0)
 	if not placement then
 		return refuse(player, reason)
 	end
-	WalletService.spend(player, cost)
-	ProgressService.record(player, "structuresPlaced", 1)
-	local more = ProgressService.raise(owner, "mostStructures", PlotService.countStructures(plotId))
-	ProgressService.addXp(owner, more * ProgressionConfig.xpPerStructure)
 
 	remember(player, plotId, function(): string?
 		if not unchanged(plotId, placement) then
@@ -233,7 +271,7 @@ local function onSell(player: Player, plotId: number, placementId: number)
 			removed.y,
 			removed.z,
 			removed.rotation,
-			removed
+			{ id = removed.id, tier = removed.tier, paint = removed.paint }
 		)
 		if not restored then
 			return problem
@@ -300,6 +338,11 @@ end
 
 local function onPaint(player: Player, plotId: number, placementId: number, paint: number)
 	local placement = target(player, plotId, placementId)
+	for _, entry in PaintCatalog do
+		if entry.code == paint and entry.isExtra and not EntitlementService.get(player).paints then
+			return refuse(player, "that color comes with the Advanced Builder pass")
+		end
+	end
 	if placement and placement.paint ~= paint then
 		restyle(player, plotId, placement, placement.tier, paint, { cash = 0, materials = {} })
 	end
@@ -347,15 +390,40 @@ local function onRepairAll(player: Player)
 	NetworkService.notify(player, "Good", `Repaired {count} structures for ${price}`)
 end
 
+-- Spends a repair kit instead of cash. As for cash, not while a disaster is on.
+local function onUseRepairKit(player: Player)
+	local plotId = PlotService.getPlotId(player)
+	if not plotId then
+		return
+	end
+	if DisasterState.phase() == "Active" then
+		return refuse(player, "wait until the disaster is over, or use a Repair Wrench")
+	end
+	local _, count = PlotService.getRepairPrice(plotId)
+	if count == 0 then
+		return refuse(player, "nothing to repair")
+	end
+	if not WalletService.addRepairKits(player, -1) then
+		return refuse(player, "you have no repair kit")
+	end
+	local ok, reason = PlotService.repairAll(player, plotId)
+	if not ok then
+		WalletService.addRepairKits(player, 1)
+		return refuse(player, reason)
+	end
+	NetworkService.notify(player, "Good", `Your repair kit mended {count} structures`)
+end
+
 local function onUndo(player: Player)
 	local steps = history[player]
 	local step = if steps then table.remove(steps) else nil
-	if not step or os.clock() - step.at > BuildConfig.undoSeconds then
+	local seconds = BuildConfig.undoSeconds + EntitlementService.get(player).undoSeconds
+	if not step or os.clock() - step.at > seconds then
 		history[player] = nil
 		return NetworkService.notify(player, "Bad", "Nothing to undo")
 	end
-	-- Another player may own the plot by now.
-	if PlotService.getOwner(step.plotId) ~= step.owner then
+	-- Another player may own the plot by now, or the owner may have opened another bunker.
+	if PlotService.getContents(step.plotId) ~= step.contents then
 		return refuse(player, CHANGED_SINCE)
 	end
 	local problem = step.run()
@@ -374,6 +442,7 @@ function BuildService.Init()
 	NetworkService.bind("UndoBuild", onUndo)
 	NetworkService.bind("RepairStructure", onRepair)
 	NetworkService.bind("RepairAll", onRepairAll)
+	NetworkService.bind("UseRepairKit", onUseRepairKit)
 	NetworkService.bind("ToggleDoor", function(player: Player, plotId: number, placementId: number)
 		if target(player, plotId, placementId) then
 			PlotService.toggleDoor(plotId, placementId)

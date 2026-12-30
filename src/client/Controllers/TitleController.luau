@@ -1,6 +1,7 @@
 --!strict
 -- Shows the main menu when the player joins, over a slow look at the hub, and hands the game over when
--- they press Play. The server is not involved: the character is already standing at home.
+-- they press Play. The character is already standing at home, unless they pick their other bunker: then the
+-- server opens that one first.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -17,6 +18,7 @@ local TitlePanel = require(script.Parent.Parent.Ui.TitlePanel)
 local DeviceController = require(script.Parent.DeviceController)
 local HudController = require(script.Parent.HudController)
 local MenuController = require(script.Parent.MenuController)
+local NetworkController = require(script.Parent.NetworkController)
 
 local CAMERA_STEP = "TitleCamera"
 -- The camera circles the middle of the hub.
@@ -24,12 +26,14 @@ local LOOK_AT = Vector3.new(0, 14, 0)
 local DISTANCE, HEIGHT = 120, 58
 local SECONDS_AROUND = 150
 local REFRESH_SECONDS = 0.5
+local OPEN_SECONDS = 20
 
 local localPlayer = Players.LocalPlayer
 
 local TitleController = { Name = "TitleController" }
 
 local panel: TitlePanel.TitlePanel
+local opening: number? = nil -- The bunker the server is getting ready.
 
 local function moveCamera()
 	local camera = Workspace.CurrentCamera
@@ -53,12 +57,33 @@ local function isReady(): boolean
 		and character:FindFirstChildOfClass("Humanoid") ~= nil
 end
 
--- Phase 7 adds a second bunker. It has to publish what is in each one, and give the server a way to
--- open another than the first before the player spawns.
+local function secondSlot(ready: boolean): TitlePanel.Slot
+	local tier = BunkerTierCatalog[PlayerState.number("Bunker2Tier")]
+	if PlayerState.number("BunkerSlots") < 2 then
+		return {
+			title = "Second bunker",
+			detail = if tier
+				then "Kept safe. It opens with the Additional Bunker Save Slot"
+				else "Optional, in the premium shop",
+			canPlay = false,
+		}
+	end
+	return {
+		title = if tier then `Second {tier.displayName}` else "New bunker",
+		detail = if tier
+			then "Shares your cash, level and tools"
+			else "Untouched rock, ready to dig",
+		canPlay = ready,
+	}
+end
+
 local function refresh()
-	local ready = isReady()
-	panel.setReady(ready, if ready then "Play" else "Getting your bunker ready")
-	local tier = BunkerTierCatalog[math.max(1, PlayerState.number("BunkerTier"))]
+	local ready = isReady() and opening == nil
+	panel.setReady(
+		ready,
+		if ready then "Play" elseif opening then "Opening it" else "Getting your bunker ready"
+	)
+	local tier = BunkerTierCatalog[math.max(1, PlayerState.number("Bunker1Tier"))]
 	local depth = math.max(1, PlayerState.number("Stat_deepestLayer"))
 	panel.setSlots({
 		{
@@ -70,12 +95,36 @@ local function refresh()
 				else "",
 			canPlay = ready,
 		},
-		{ title = "Second bunker", detail = "Not open yet", canPlay = false },
+		secondSlot(ready),
 	})
 end
 
-local function play()
-	if not Layers.isOpen("Title") then
+-- Asks for the other bunker and waits until it is there. Returns false when the server does not open it.
+local function openBunker(index: number): boolean
+	opening = index
+	refresh()
+	NetworkController.send("OpenBunker", index)
+	local deadline = os.clock() + OPEN_SECONDS
+	while
+		os.clock() < deadline
+		and (
+			PlayerState.number("ActiveBunker") ~= index
+			or localPlayer:GetAttribute("SwitchingBunker")
+		)
+	do
+		task.wait(0.1)
+	end
+	opening = nil
+	refresh()
+	return PlayerState.number("ActiveBunker") == index
+end
+
+-- `slot` is nil for the bunker that is already open.
+local function play(slot: number?)
+	if not Layers.isOpen("Title") or opening then
+		return
+	end
+	if slot and slot ~= PlayerState.number("ActiveBunker") and not openBunker(slot) then
 		return
 	end
 	HudController.closeMenus()

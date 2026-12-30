@@ -9,7 +9,10 @@ local StudioTestService = game:GetService("StudioTestService")
 local function look(): any
 	local errors: { string } = {}
 	for _, entry in LogService:GetLogHistory() do
-		if entry.messageType == Enum.MessageType.MessageError then
+		-- Roblox's own chat and player list sometimes fail when a test client starts.
+		local isOurs = not string.find(entry.message, "PlayerScripts.ChatScript", 1, true)
+			and string.sub(entry.message, 1, 8) ~= "[Roblox]"
+		if entry.messageType == Enum.MessageType.MessageError and isOurs then
 			table.insert(errors, entry.message)
 		end
 	end

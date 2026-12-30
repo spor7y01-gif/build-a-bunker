@@ -6,11 +6,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AssetCatalog = require(ReplicatedStorage.Shared.Config.AssetCatalog)
+local LookCatalog = require(ReplicatedStorage.Shared.Config.LookCatalog)
 local ToolCatalog = require(ReplicatedStorage.Shared.Config.ToolCatalog)
 local AssetLibrary = require(ReplicatedStorage.Shared.Util.AssetLibrary)
 local Progression = require(ReplicatedStorage.Shared.Util.Progression)
 local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
 local EconomyService = require(script.Parent.EconomyService)
+local LookService = require(script.Parent.LookService)
 local NetworkService = require(script.Parent.NetworkService)
 local ProgressService = require(script.Parent.ProgressService)
 local WalletService = require(script.Parent.WalletService)
@@ -54,12 +56,21 @@ local function giveTools(player: Player)
 			end
 		end
 	end
+	local skin: string? = nil
+	for _, look in LookCatalog do
+		if look.id == LookService.active(player, "ToolSkin") then
+			skin = look.variant
+		end
+	end
 	for _, entry in ToolCatalog do
 		local inUse = entry.kind == "Repair" or entry.id == data.equippedTool
 		if not data.tools[entry.id] or not inUse then
 			continue
 		end
 		local tool = AssetLibrary.clone(AssetCatalog.tools[entry.id]) :: Tool
+		if skin then
+			AssetLibrary.applyVariant(tool, skin)
+		end
 		tool.Name = entry.displayName
 		tool.CanBeDropped = false
 		tool:SetAttribute("ToolId", entry.id)
@@ -175,6 +186,11 @@ local function onUpgrade(player: Player, toolId: string)
 end
 
 function ToolService.Init()
+	LookService.onChanged(function(player: Player, kind: LookCatalog.Kind)
+		if kind == "ToolSkin" and player.Character then
+			giveTools(player)
+		end
+	end)
 	NetworkService.bind("BuyTool", onBuy)
 	NetworkService.bind("EquipTool", onEquip)
 	NetworkService.bind("UpgradeTool", onUpgrade)

@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local PoseTrack = require(ReplicatedStorage.Shared.Util.PoseTrack)
 local ToolMotionCatalog = require(ReplicatedStorage.Shared.Config.ToolMotionCatalog)
+local Boosts = require(script.Parent.Parent.Boosts)
 
 local BLEND_IN_SECONDS = 0.08
 local BLEND_OUT_SECONDS = 0.15
@@ -31,6 +32,7 @@ type Swing = {
 	using: boolean,
 	progress: number,
 	weight: number, -- 0 leaves the usual animation alone, and 1 replaces it.
+	speed: number, -- Above 1 with a digging boost.
 	spun: number, -- Seconds the moving pieces have been turning.
 }
 
@@ -102,6 +104,7 @@ function ToolAnimationController.setUsing(tool: Tool, using: boolean)
 	local swing = swings[tool]
 	if swing then
 		swing.using = using
+		swing.speed = Boosts.digSpeed(Players:GetPlayerFromCharacter(swing.character))
 		if using and swing.progress == 0 then
 			swing.progress = JUST_STARTED
 		end
@@ -122,6 +125,7 @@ function ToolAnimationController.setUsing(tool: Tool, using: boolean)
 		using = true,
 		progress = JUST_STARTED,
 		weight = 0,
+		speed = Boosts.digSpeed(Players:GetPlayerFromCharacter(character)),
 		spun = 0,
 	}
 end
@@ -155,7 +159,7 @@ local function step(deltaTime: number)
 		if moving then
 			swing.weight = math.min(1, swing.weight + deltaTime / BLEND_IN_SECONDS)
 			swing.spun += deltaTime
-			local progress = last + deltaTime / motion.cycleSeconds
+			local progress = last + deltaTime * swing.speed / motion.cycleSeconds
 			if last < motion.impactAt and progress >= motion.impactAt then
 				impact:Fire(swing.character, tool)
 			end

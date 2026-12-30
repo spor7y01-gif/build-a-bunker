@@ -3,6 +3,8 @@
 -- they need no upload. Sounds and images do: robloxId stays 0 until the file is uploaded, and
 -- code must skip an entry whose robloxId is 0.
 
+local CosmeticCatalog = require("./CosmeticCatalog")
+
 export type ModelRef = {
 	model: string, -- File name in assets/models.
 	variant: string?, -- A variant in AssetStyles. Nil keeps the saved look.
@@ -52,6 +54,14 @@ local structures: { [string]: ModelRef } = {
 	FoodLocker = { model = "FoodLocker" },
 	AirChiller = { model = "AirChiller" },
 }
+for _, collection in CosmeticCatalog do
+	for _, piece in collection.pieces do
+		structures[piece.id] = {
+			model = piece.model or structures[piece.base].model,
+			variant = collection.id,
+		}
+	end
+end
 
 -- The loose piece a player picks up after breaking a cell.
 local pickups: { [string]: ModelRef } = {

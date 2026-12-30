@@ -15,6 +15,7 @@ local WorldConfig = require(Shared.Config.WorldConfig)
 local Grid = require(Shared.Util.Grid)
 local PlotSpace = require(Shared.Util.PlotSpace)
 local Aim = require(script.Parent.Parent.Aim)
+local Boosts = require(script.Parent.Parent.Boosts)
 local BunkerMirror = require(script.Parent.Parent.BunkerMirror)
 local HeldTool = require(script.Parent.Parent.HeldTool)
 local DeviceController = require(script.Parent.DeviceController)
@@ -156,7 +157,7 @@ local function swing()
 			local cell = target.cell
 			NetworkController.send("Dig", target.plotId, cell.X, cell.Y, cell.Z)
 		end
-		task.wait(entry.cooldownSeconds)
+		task.wait(entry.cooldownSeconds / Boosts.digSpeed(localPlayer))
 	until not using
 	swinging = false
 end
@@ -300,6 +301,8 @@ function DigController.Start()
 		watchCharacter(localPlayer.Character)
 	end
 	localPlayer:GetAttributeChangedSignal("EquippedTool"):Connect(equipDiggingTool)
+	-- A new skin replaces the tool.
+	localPlayer:GetAttributeChangedSignal("Look_ToolSkin"):Connect(equipDiggingTool)
 	RunService.PreRender:Connect(render)
 end
 

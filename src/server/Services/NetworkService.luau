@@ -23,6 +23,7 @@ for _, name in
 		"Notice", -- A short line for the player to read.
 		"DisasterEffect", -- Something to show, such as a lightning strike.
 		"DisasterResult", -- How the disaster went for this player.
+		"PurchaseResult", -- An offer, and whether it has been delivered.
 	}
 do
 	local remote = Instance.new("RemoteEvent")

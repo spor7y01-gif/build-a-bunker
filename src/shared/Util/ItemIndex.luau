@@ -2,6 +2,7 @@
 -- Every structure, tool and material as one list, for the encyclopedia. It is made from the catalogs, so
 -- an item that is added to a catalog appears here without more code.
 
+local CosmeticCatalog = require("../Config/CosmeticCatalog")
 local MaterialCatalog = require("../Config/MaterialCatalog")
 local StructureCatalog = require("../Config/StructureCatalog")
 local ToolCatalog = require("../Config/ToolCatalog")
@@ -29,7 +30,7 @@ export type Item = {
 
 local ItemIndex = {}
 
-ItemIndex.categories = { "Rooms", "Furniture", "Machines", "Tools", "Materials" }
+ItemIndex.categories = { "Rooms", "Furniture", "Machines", "Collections", "Tools", "Materials" }
 ItemIndex.rarities = { "Common", "Uncommon", "Rare", "Epic" }
 
 local MACHINES = { Power = true, Air = true, Water = true, Food = true, Heat = true }
@@ -38,7 +39,15 @@ local function capital(text: string): string
 	return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
 end
 
+local collectionNames: { [string]: string } = {}
+for _, collection in CosmeticCatalog do
+	collectionNames[collection.id] = collection.displayName
+end
+
 local function structureGroup(structure: StructureCatalog.Structure): (string, string)
+	if structure.collection then
+		return "Collections", collectionNames[structure.collection]
+	end
 	if MACHINES[structure.category] then
 		return "Machines", structure.category
 	elseif structure.category == "Storage" then
@@ -93,7 +102,9 @@ local function fromStructure(structure: StructureCatalog.Structure): Item
 	if #names > 1 then
 		table.insert(facts, { label = "Upgrades", value = table.concat(names, ", ") })
 	end
-	local free = structure.unlockTier <= 1 and structure.unlockLayer <= 0
+	local free = structure.unlockTier <= 1
+		and structure.unlockLayer <= 0
+		and structure.collection == nil
 	return {
 		key = `Structure.{structure.id}`,
 		id = structure.id,
@@ -104,7 +115,10 @@ local function fromStructure(structure: StructureCatalog.Structure): Item
 		subcategory = subcategory,
 		rarity = structure.rarity,
 		unlock = if free then "From the start" else capital(BunkerLayout.lockText(structure)),
-		unlockOrder = structure.unlockTier * 100 + structure.unlockLayer,
+		-- Passes stand after everything that is played for.
+		unlockOrder = if structure.collection
+			then 1000
+			else structure.unlockTier * 100 + structure.unlockLayer,
 		facts = facts,
 	}
 end

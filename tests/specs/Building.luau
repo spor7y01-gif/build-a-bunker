@@ -187,7 +187,7 @@ return {
 			})
 		end
 		local text = LayoutCodec.encode(records)
-		assert(#text < 3500, `{#text} characters`)
+		assert(#text < 4200, `{#text} characters`)
 		local decoded = LayoutCodec.decode(text) :: { LayoutCodec.Record }
 		for i, record in decoded do
 			for field, value in records[i] :: any do

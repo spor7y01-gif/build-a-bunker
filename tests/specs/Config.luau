@@ -3,7 +3,8 @@
 local DisasterCatalog = require("../../src/shared/Config/DisasterCatalog")
 local GameConfig = require("../../src/shared/Config/GameConfig")
 local MaterialCatalog = require("../../src/shared/Config/MaterialCatalog")
-local ProductCatalog = require("../../src/shared/Config/ProductCatalog")
+local LookCatalog = require("../../src/shared/Config/LookCatalog")
+local MonetizationConfig = require("../../src/shared/Config/MonetizationConfig")
 local RemoteDefinitions = require("../../src/shared/Net/RemoteDefinitions")
 local StructureCatalog = require("../../src/shared/Config/StructureCatalog")
 local AssetCatalog = require("../../src/shared/Config/AssetCatalog")
@@ -26,7 +27,8 @@ return {
 		assertUnique(MaterialCatalog, "id")
 		assertUnique(StructureCatalog, "id")
 		assertUnique(ToolCatalog, "id")
-		assertUnique(ProductCatalog, "key")
+		assertUnique(MonetizationConfig.offers, "key")
+		assertUnique(LookCatalog, "id")
 	end,
 
 	["materials are diggable and the first layer has a base"] = function()
@@ -95,12 +97,6 @@ return {
 		end
 	end,
 
-	["products disclose what they do"] = function()
-		for _, product in ProductCatalog do
-			assert(#product.disclosure > 0 and product.robloxId >= 0, product.key)
-		end
-	end,
-
 	["remotes are limited, and ClientReady takes no arguments"] = function()
 		for name, definition in RemoteDefinitions do
 			assert(definition.burst >= 1 and definition.perSecond > 0, name)
@@ -110,6 +106,11 @@ return {
 		assert(RemoteDefinitions.SetBuilder.validate(1, true))
 		assert(not RemoteDefinitions.SetBuilder.validate(0 / 0, true))
 		assert(not RemoteDefinitions.SetBuilder.validate(1, "yes"))
+		assert(RemoteDefinitions.SetLook.validate("Robot", true))
+		assert(not RemoteDefinitions.SetLook.validate("Robot", 1))
+		assert(not RemoteDefinitions.SetLook.validate("Nothing", true))
+		assert(RemoteDefinitions.OpenBunker.validate(2))
+		assert(not RemoteDefinitions.OpenBunker.validate(1.5))
 
 		local place = RemoteDefinitions.PlaceStructure.validate
 		assert(place("Stool", 1, 2, 3, 4, 0))

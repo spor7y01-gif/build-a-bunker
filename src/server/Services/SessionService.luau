@@ -15,6 +15,10 @@ local SaveConfig = require(ReplicatedStorage.Shared.Config.SaveConfig)
 local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
 local ProfileStore = require(script.Parent.Parent.Data.ProfileStore)
 local SaveBackend = require(script.Parent.Parent.Data.SaveBackend)
+local BoostService = require(script.Parent.BoostService)
+local EntitlementService = require(script.Parent.EntitlementService)
+local LookService = require(script.Parent.LookService)
+local DisasterState = require(script.Parent.Parent.Disasters.DisasterState)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
 local ProgressService = require(script.Parent.ProgressService)
@@ -32,9 +36,12 @@ type Session = {
 	canSave: boolean,
 	saving: boolean,
 	ended: boolean,
+	switching: boolean, -- While another of their bunkers is being opened.
 }
 
 local MAX_SEED = 2 ^ 31 - 1
+-- How long someone who left in their second bunker waits for Roblox to say that they still have the pass.
+local PASS_WAIT_SECONDS = 10
 
 local SessionService = { Name = "SessionService" }
 
@@ -43,6 +50,12 @@ local sessions: { [Player]: Session } = {}
 -- Visits whose save may still be locked. The server must not close before this reaches 0.
 local unfinished = 0
 local store: ProfileStore.ProfileStore
+local openedListeners: { (player: Player, data: PlayerSchema.PlayerData) -> () } = {}
+
+-- Calls `listener` once for each player whose data is in use, before they appear.
+function SessionService.onOpened(listener: (player: Player, data: PlayerSchema.PlayerData) -> ())
+	table.insert(openedListeners, listener)
+end
 
 function SessionService.isReady(player: Player): boolean
 	return ready[player] == true
@@ -99,6 +112,74 @@ function SessionService.save(player: Player): boolean
 	return session ~= nil and not session.ended and save(session, false)
 end
 
+-- The player and data of somebody whose save is loaded and can be written, or nil when they leave, their
+-- save could not be loaded, or the time is up. Yields while the save is still loading.
+function SessionService.waitForSaveable(
+	userId: number,
+	seconds: number
+): (Player?, PlayerSchema.PlayerData?)
+	local deadline = os.clock() + seconds
+	repeat
+		local player = Players:GetPlayerByUserId(userId)
+		local session = if player then sessions[player] else nil
+		if session and session.data then
+			if session.canSave and not session.ended then
+				return player, session.data
+			end
+			return nil, nil
+		end
+		task.wait(0.2)
+	until os.clock() > deadline
+	return nil, nil
+end
+
+-- Opens another of the player's bunkers, and makes it first if it is new. The one they leave is written
+-- into their data before the other is read.
+local function onOpenBunker(player: Player, index: number)
+	local session = sessions[player]
+	local data = if session then session.data else nil
+	if not session or not data or session.switching or not PlotService.getPlotId(player) then
+		return
+	end
+	if index == data.activeBunker or index < 1 or index > #data.bunkers + 1 then
+		return
+	end
+	-- The first is always theirs, also when a pass ran out while they were in the second.
+	if index > 1 and index > EntitlementService.get(player).bunkerSlots then
+		return NetworkService.notify(player, "Bad", "Your save has no room for another bunker")
+	end
+	local phase = DisasterState.phase()
+	if phase == "Preparation" or phase == "Active" then
+		return NetworkService.notify(player, "Bad", "Wait until the disaster is over")
+	end
+	session.switching = true
+	player:SetAttribute("SwitchingBunker", true)
+	if index > #data.bunkers then
+		table.insert(data.bunkers, PlayerSchema.newBunker(math.random(MAX_SEED)))
+	end
+	local before = data.activeBunker
+	PlotService.release(player)
+	data.activeBunker = index
+	local hasPlot = PlotService.assign(player, data.bunkers[index])
+	if not hasPlot and not session.ended then
+		warn(`[SessionService] could not open bunker {index} of {player.Name}`)
+		NetworkService.notify(player, "Bad", "That bunker could not be opened")
+		data.activeBunker = before
+		PlotService.assign(player, data.bunkers[before])
+	end
+	if session.ended then
+		return -- Left meanwhile, and onLeave has cleaned up.
+	end
+	-- Ends the count of this visit's time and starts it again, along with everything about the bunker.
+	ProgressService.close(player)
+	ProgressService.open(player, data)
+	SpawnService.sendHome(player)
+	session.switching = false
+	if not session.ended then
+		player:SetAttribute("SwitchingBunker", nil)
+	end
+end
+
 local function autosave(session: Session)
 	-- A random start keeps players, and servers that started together, from all saving at once.
 	task.wait(math.random() * SaveConfig.autosaveSeconds)
@@ -121,6 +202,7 @@ local function onJoin(player: Player)
 		canSave = false,
 		saving = false,
 		ended = false,
+		switching = false,
 	}
 	sessions[player] = session
 	unfinished += 1
@@ -134,6 +216,12 @@ local function onJoin(player: Player)
 			return not session.ended
 		end
 	)
+	if data and data.activeBunker > 1 and not session.ended then
+		EntitlementService.waitForFirst(player, PASS_WAIT_SECONDS)
+		if not session.ended and data.activeBunker > EntitlementService.get(player).bunkerSlots then
+			data.activeBunker = 1 -- The other stays in the save.
+		end
+	end
 	if session.ended then
 		-- Left while loading. Nothing changed, but the lock has to go.
 		if status == "Loaded" and data then
@@ -153,8 +241,10 @@ local function onJoin(player: Player)
 	session.data = playerData
 
 	SettingsService.open(player, playerData)
+	LookService.open(player, playerData)
 	WalletService.open(player, playerData)
-	local hasPlot = PlotService.assign(player, playerData.bunkers[1])
+	BoostService.open(player, playerData)
+	local hasPlot = PlotService.assign(player, PlayerSchema.activeBunker(playerData))
 	if session.ended then
 		return -- Left while the bunker was being built, and onLeave has cleaned up.
 	end
@@ -163,6 +253,9 @@ local function onJoin(player: Player)
 	end
 	ProgressService.open(player, playerData)
 	ToolService.open(player, playerData)
+	for _, listener in openedListeners do
+		listener(player, playerData)
+	end
 	SpawnService.begin(player)
 	task.spawn(autosave, session)
 end
@@ -183,6 +276,8 @@ local function onLeave(player: Player)
 	SettingsService.close(player)
 	ToolService.close(player)
 	ProgressService.close(player)
+	BoostService.close(player)
+	LookService.close(player)
 	WalletService.close(player)
 	save(session, true)
 	unfinished -= 1
@@ -201,6 +296,7 @@ function SessionService.Init()
 		end,
 	}, SaveConfig)
 
+	NetworkService.bind("OpenBunker", onOpenBunker)
 	NetworkService.bind("ClientReady", function(player: Player)
 		ready[player] = true
 		print(`[SessionService] {player.Name} is ready`)

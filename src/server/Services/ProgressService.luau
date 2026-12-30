@@ -1,8 +1,8 @@
 --!strict
 -- Experience, stats, the tutorial, achievements, daily rewards, bunker tiers and what is unlocked.
 -- Other services report what happened, and this decides what it earns. Clients see attributes on their
--- Player: Xp, TutorialStep, DailyDay, DailyClaims, BunkerTier, BunkerCount, VisitStartedAt, Stat_<name> and
--- Achievement_<id>.
+-- Player: Xp, TutorialStep, DailyDay, DailyClaims, BunkerTier, BunkerCount, ActiveBunker, Bunker<n>Tier,
+-- VisitStartedAt, Stat_<name> and Achievement_<id>.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -10,8 +10,10 @@ local Workspace = game:GetService("Workspace")
 local BunkerTierCatalog = require(ReplicatedStorage.Shared.Config.BunkerTierCatalog)
 local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
 local StructureCatalog = require(ReplicatedStorage.Shared.Config.StructureCatalog)
+local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
 local Progression = require(ReplicatedStorage.Shared.Util.Progression)
 local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
+local EntitlementService = require(script.Parent.EntitlementService)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
 local WalletService = require(script.Parent.WalletService)
@@ -32,7 +34,10 @@ local function publish(player: Player, data: PlayerSchema.PlayerData)
 	player:SetAttribute("TutorialStep", data.tutorialStep)
 	player:SetAttribute("DailyDay", data.daily.lastDay)
 	player:SetAttribute("DailyClaims", data.daily.claims)
-	player:SetAttribute("BunkerTier", data.bunkers[1].tier)
+	player:SetAttribute("BunkerTier", PlayerSchema.activeBunker(data).tier)
+	for index, bunker in data.bunkers do
+		player:SetAttribute(`Bunker{index}Tier`, bunker.tier)
+	end
 	for stat, value in data.stats do
 		player:SetAttribute(`Stat_{stat}`, value)
 	end
@@ -81,11 +86,19 @@ local function refreshUnlocks(player: Player, data: PlayerSchema.PlayerData, qui
 	local layer = data.stats.deepestLayer or 1
 	local new: { string } = {}
 	local all: { string } = {}
+	local collections = EntitlementService.get(player).collections
 	for _, structure in StructureCatalog do
+		if structure.collection then
+			-- Comes and goes with a pass, so it is never written into the save.
+			if collections[structure.collection] then
+				table.insert(all, structure.id)
+			end
+			continue
+		end
 		if
 			not data.unlocks[structure.id]
 			and layer > structure.unlockLayer
-			and data.bunkers[1].tier >= structure.unlockTier
+			and PlayerSchema.activeBunker(data).tier >= structure.unlockTier
 		then
 			data.unlocks[structure.id] = true
 			table.insert(new, structure.displayName)
@@ -107,7 +120,8 @@ function ProgressService.open(player: Player, data: PlayerSchema.PlayerData)
 	-- Stat_secondsPlayed only counts finished visits, so the profile adds this one.
 	player:SetAttribute("VisitStartedAt", Workspace:GetServerTimeNow())
 	player:SetAttribute("BunkerCount", #data.bunkers)
-	data.stats.bunkerTier = data.bunkers[1].tier
+	player:SetAttribute("ActiveBunker", data.activeBunker)
+	data.stats.bunkerTier = PlayerSchema.bestTier(data)
 	data.stats.deepestLayer = math.max(
 		data.stats.deepestLayer or 1,
 		PlotService.getDeepestLayer(PlotService.getPlotId(player)) + 1
@@ -139,7 +153,7 @@ end
 
 function ProgressService.getBunkerTier(player: Player): number
 	local data = open[player]
-	return if data then data.bunkers[1].tier else 1
+	return if data then PlayerSchema.activeBunker(data).tier else 1
 end
 
 -- For services that reward something of their own.
@@ -195,17 +209,21 @@ end
 -- Whether a bunker's owner has unlocked a structure. Helpers build with the owner's unlocks.
 function ProgressService.isUnlocked(owner: Player, structureId: string): boolean
 	local data = open[owner]
+	local structure = BunkerLayout.structure(structureId)
+	if structure and structure.collection then
+		return EntitlementService.get(owner).collections[structure.collection] == true
+	end
 	return data ~= nil and data.unlocks[structureId] == true
 end
 
 function ProgressService.getMaxStructures(owner: Player): number
 	local data = open[owner]
-	return BunkerTierCatalog[if data then data.bunkers[1].tier else 1].maxStructures
+	return BunkerTierCatalog[if data then PlayerSchema.activeBunker(data).tier else 1].maxStructures
 end
 
 local function onUpgradeBunker(player: Player)
 	local data = open[player]
-	local bunker = if data then data.bunkers[1] else nil
+	local bunker = if data then PlayerSchema.activeBunker(data) else nil
 	if not data or not bunker or not PlotService.getPlotId(player) then
 		return
 	end
@@ -256,6 +274,12 @@ local function onClaimDaily(player: Player)
 end
 
 function ProgressService.Init()
+	EntitlementService.onChanged(function(player: Player)
+		local data = open[player]
+		if data then
+			refreshUnlocks(player, data, true)
+		end
+	end)
 	NetworkService.bind("UpgradeBunker", onUpgradeBunker)
 	NetworkService.bind("ClaimDaily", onClaimDaily)
 end

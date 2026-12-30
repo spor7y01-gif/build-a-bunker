@@ -2,6 +2,59 @@
 
 Newest entry first.
 
+## 2026-12-30: Phase 7, optional purchases
+
+**Added**
+
+- `MonetizationConfig` with 8 game passes and 9 developer products. Every id is 0, so nothing can be bought.
+- `EntitlementService` for passes, `PurchaseService` and `Receipts` for products, and `Marketplace`, the only code that talks to Roblox's shop.
+- Six cosmetic collections with 42 pieces, 14 new models, name tags, a gold hard hat, golden tools and a robot helper.
+- Boosts, repair kits, blueprints, more undo steps and paints, and a second bunker.
+- The premium shop with previews, live prices, ownership and confirmation. New rows on the Bunker and Inventory pages.
+- Save format version 7, with a migration.
+- 17 Lune tests, and the `Phase7` multi-client test.
+
+**Decisions, all easy to change**
+
+- Cash bundles and resource boosts are for sale although the first `MONETIZATION.md` ruled them out, because the Phase 7 request asks for them. They are
+  small, and the resource boost has no luck in it.
+- Which collection comes with which pass, and all amounts. Prices are not chosen: they are set on the dashboard.
+- The second bunker shares cash, level, tools and materials. Only one is open at a time, and nobody can switch during a disaster.
+- Boost time only runs while the player is in the game. Server-wide boosts of several players run one after another.
+- `ProcessReceipt`, as requested, instead of Roblox's newer `BindReceiptHandler`.
+
+**Waits for another phase**
+
+- Phase 8: Additional Daily Quests stays off sale until `PurchaseService.setReward("Quests", ...)` exists.
+
+**Fixed on the way**
+
+- A player who left in their second bunker came back to the first, because the pass check had not started yet when it was asked.
+- Changing the tool skin took the tool out of the player's hand.
+- The `Phase6` and `Phase7` tests now ignore errors from Roblox's own chat and player list, which sometimes fail when a test client starts.
+
+**Checked in Studio, with the stand-in store and the pretend shop**
+
+@@STUDIO@@
+- By eye on a PC window: all new models, the shop with details, buying, Owned and Not on sale, the build catalog's Collections tab, the Bunker and
+  Inventory pages, and the name tag, hat and robot on a player. On a simulated iPhone 7 on its side: the shop, its details and the build catalog.
+
+**Checked outside Studio**
+
+- @@LUNE@@ Lune tests, formatting, lint, type check and both builds.
+
+**Not checked**
+
+- **Roblox's real shop**: purchase windows, live prices, real receipts and real pass ownership. That needs real ids and a published place.
+- A server that shuts down or crashes in the middle of a purchase, in Studio. The rules for it are covered by Lune tests only.
+- Golden tools and the robot as other players see them, by eye. How the shop feels on a real phone or gamepad.
+
+**To do in Studio**
+
+1. Add the attribute `MockPurchases` (boolean, on) to ServerStorage, press Play, and buy a few things in Menu > Premium shop.
+2. Say which amounts and which collections in which pass you want changed.
+3. When you want to sell something, follow `MONETIZATION_SETUP.md`.
+
 ## 2026-12-30: Phase 6, the interface
 
 **Added**

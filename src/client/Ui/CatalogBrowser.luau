@@ -38,11 +38,19 @@ export type Detail = {
 }
 export type Spec = {
 	hint: string, -- In the empty search box.
+	note: string?, -- Above the cards.
 	entries: { Entry },
 	groupings: { Grouping },
 	filters: { Filter },
 	statusOf: (key: string) -> (string, string), -- Words and their color.
 	detailOf: (key: string) -> Detail,
+	-- Instead of a large copy of the card's picture.
+	detailPicture: ((parent: Instance, key: string) -> GuiObject)?,
+	-- One button in the details.
+	action: {
+		labelOf: (key: string) -> (string, boolean), -- And whether it can be pressed.
+		press: (key: string) -> (),
+	}?,
 }
 
 local CARD = Vector2.new(112, 116)
@@ -111,6 +119,12 @@ function CatalogBrowser.new(page: GuiObject, spec: Spec): () -> ()
 	list.Position = UDim2.fromOffset(0, UiTheme.tapSize + 6 + GAP)
 	Widgets.column(list, 6)
 	Widgets.padding(list, 4, 4)
+	if spec.note then
+		local note = Widgets.line(list, -1, UiTheme.text.small, nil, color.muted)
+		note.Name = "Note"
+		note.Size = UDim2.new(1, -8, 0, 0)
+		note.Text = spec.note
+	end
 	local nothing = Widgets.line(list, 0, UiTheme.text.body, nil, color.muted)
 	nothing.Name = "Nothing"
 	nothing.Text = "Nothing matches. Try fewer words, or set the filters to Any."
@@ -142,7 +156,22 @@ function CatalogBrowser.new(page: GuiObject, spec: Spec): () -> ()
 	tag.Name = "Tag"
 	local status = Widgets.line(content, 4, UiTheme.text.small, "Bold")
 	status.Name = "Status"
-	local text = Widgets.line(content, 5, UiTheme.text.small)
+	local action = spec.action
+	local actionButton: TextButton? = nil
+	if action then
+		local button = Widgets.button(content, "", color.accent)
+		button.Name = "Action"
+		button.LayoutOrder = 5
+		button.Size = UDim2.new(1, -8, 0, UiTheme.tapSize)
+		button.Activated:Connect(function()
+			if open and button:GetAttribute("Enabled") then
+				action.press(open)
+				refresh()
+			end
+		end)
+		actionButton = button
+	end
+	local text = Widgets.line(content, 6, UiTheme.text.small)
 	text.Name = "Text"
 	text.Size = UDim2.new(1, -8, 0, 0)
 	local facts: { TextLabel } = {}
@@ -166,10 +195,11 @@ function CatalogBrowser.new(page: GuiObject, spec: Spec): () -> ()
 		if entry and pictured ~= open then
 			pictured = open
 			pictureHolder:ClearAllChildren()
-			local picture = entry.picture(pictureHolder)
+			local own = spec.detailPicture
+			local picture = if own then own(pictureHolder, open) else entry.picture(pictureHolder)
 			picture.AnchorPoint = Vector2.new(0.5, 0.5)
 			picture.Position = UDim2.fromScale(0.5, 0.5)
-			if picture:IsA("ViewportFrame") then
+			if own or picture:IsA("ViewportFrame") then
 				picture.Size = UDim2.fromScale(1, 1)
 			else
 				picture.Size = UDim2.fromOffset(96, 96)
@@ -184,6 +214,11 @@ function CatalogBrowser.new(page: GuiObject, spec: Spec): () -> ()
 		local words, wordColor = spec.statusOf(open)
 		status.Text = words
 		status.TextColor3 = Color3.fromHex(wordColor)
+		if action and actionButton then
+			local label, enabled = action.labelOf(open)
+			actionButton.Text = label
+			Widgets.setEnabled(actionButton, enabled, color.accent)
+		end
 		for index, fact in shown.facts do
 			local label = facts[index]
 			if not label then

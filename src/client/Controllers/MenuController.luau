@@ -267,7 +267,7 @@ function MenuController.Init()
 	add("Progress", "Profile", "Profile", "Profile", Profile.build)
 	add("Encyclopedia", "Items", "Items", "Items", ItemEncyclopedia, true)
 	add("Encyclopedia", "Disasters", "Disasters", "Warning", DisasterEncyclopedia, true)
-	add("More", "Shop", "Premium shop", "Shop", Shop.build)
+	add("More", "Shop", "Premium shop", "Shop", Shop.build, true)
 	add("More", "Settings", "Settings", "Settings", Settings)
 end
 
