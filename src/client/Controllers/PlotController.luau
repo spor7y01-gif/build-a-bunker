@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.WorldConfig)
 local DeviceController = require(script.Parent.DeviceController)
 local NetworkController = require(script.Parent.NetworkController)
+local Widgets = require(script.Parent.Parent.Ui.Widgets)
 
 local MARKER_MIN_DISTANCE = 90
 local PANEL_SIZE = Vector2.new(400, 380)
@@ -18,6 +19,7 @@ local PANEL_SIZE_WITHOUT_LIST = Vector2.new(400, 130)
 local ROW_HEIGHT = 52 -- Large enough to tap.
 
 local palette = WorldConfig.palette
+local rounded, text, button = Widgets.rounded, Widgets.text, Widgets.button
 local localPlayer = Players.LocalPlayer
 
 local PlotController = { Name = "PlotController" }
@@ -31,36 +33,6 @@ local note: TextLabel
 local list: ScrollingFrame
 local limit: UISizeConstraint
 local closeButton: TextButton
-
-local function rounded(object: GuiObject, radius: number)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, radius)
-	corner.Parent = object
-end
-
-local function text(parent: Instance, size: number): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.FontFace = Font.fromEnum(Enum.Font.GothamMedium)
-	label.TextColor3 = Color3.fromHex(palette.cream)
-	label.TextSize = size
-	label.TextWrapped = true
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.Parent = parent
-	return label
-end
-
-local function button(parent: Instance, label: string, colorHex: string): TextButton
-	local object = Instance.new("TextButton")
-	object.BackgroundColor3 = Color3.fromHex(colorHex)
-	object.FontFace = Font.fromEnum(Enum.Font.GothamBold)
-	object.TextColor3 = Color3.fromHex(palette.bedrock)
-	object.TextSize = 16
-	object.Text = label
-	rounded(object, 10)
-	object.Parent = parent
-	return object
-end
 
 local function buildPanel(gui: ScreenGui)
 	panel = Instance.new("Frame")

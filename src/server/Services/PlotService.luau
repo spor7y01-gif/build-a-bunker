@@ -563,28 +563,27 @@ end
 -- Anyone may use a door, so visitors are never locked in. Returns false when there is no such door.
 function PlotService.toggleDoor(plotId: any, placementId: number): boolean
 	local plot = getPlot(plotId)
-	local model = if plot and plot.home then plot.home.structures.get(placementId) else nil
-	if not model then
+	local home = if plot then plot.home else nil
+	local placement = if home then home.layout.get(placementId) else nil
+	local structure = if placement then BunkerLayout.structure(placement.structureId) else nil
+	local model = if home then home.structures.get(placementId) else nil
+	if not model or not structure or not structure.canOpen then
 		return false
 	end
 	local opening = model:GetAttribute("Open") ~= true
-	local found = false
 	for _, piece in model:GetDescendants() do
 		if piece:IsA("Model") and piece:GetAttribute("Motion") == "Swing" then
 			for _, part in piece:GetDescendants() do
-				-- The recipe's own collision comes back when the door closes.
+				-- Remembers which parts block, so closing brings back the recipe's own collision.
 				if part:IsA("BasePart") and (part.CanCollide or part:GetAttribute("Blocks")) then
 					part:SetAttribute("Blocks", true)
 					part.CanCollide = not opening
-					found = true
 				end
 			end
 		end
 	end
-	if found then
-		model:SetAttribute("Open", opening)
-	end
-	return found
+	model:SetAttribute("Open", opening)
+	return true
 end
 
 -- The plot and cell at a world position. The cell is nil on the surface.

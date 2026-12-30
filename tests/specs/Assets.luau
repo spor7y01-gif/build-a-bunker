@@ -124,6 +124,16 @@ return {
 		end
 	end,
 
+	["structures moved toward their back stay in their cells"] = function()
+		for _, structure in StructureCatalog do
+			local model = ModelBuilder.build(recipes[AssetCatalog.structures[structure.id].model])
+			local _, high = AssetIndex.bounds(model)
+			local back = high[3] + structure.backOffsetStuds
+			local limit = structure.sizeCells.z * GameConfig.cellSizeStuds / 2
+			assert(back <= limit + 0.05, `{structure.id} goes {back - limit} into the wall`)
+		end
+	end,
+
 	["tools are held upright by their origin"] = function()
 		for id, recipe in recipes do
 			if recipe.kind == "Tool" then

@@ -10,48 +10,18 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local StudioTestService = game:GetService("StudioTestService")
 local Workspace = game:GetService("Workspace")
 
-if StudioTestService:GetTestArgs() ~= "Phase1" then
-	return
-end
-
 local WorldConfig = require(ReplicatedStorage.Shared.Config.WorldConfig)
 local Server = ServerScriptService.Server
 local PlotService = require(Server.Services.PlotService)
 local SessionService = require(Server.Services.SessionService)
 local WorldService = require(Server.Services.WorldService)
+local Harness = require(script.Parent.Harness)
 
-local lines: { string } = {}
-local failures = 0
-
-local function check(name: string, ok: any, detail: any?)
-	if not ok then
-		failures += 1
-	end
-	table.insert(
-		lines,
-		`{if ok then "ok  " else "FAIL"} {name}{if detail then ` ({detail})` else ""}`
-	)
-end
-
-local function waitFor(seconds: number, condition: () -> any): boolean
-	local deadline = os.clock() + seconds
-	repeat
-		if condition() then
-			return true
-		end
-		task.wait(0.1)
-	until os.clock() > deadline
-	return false
-end
-
-local function position(player: Player): Vector3?
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if character and character.Parent and humanoid and humanoid.Health > 0 then
-		return character:GetPivot().Position
-	end
-	return nil
-end
+local check = Harness.check
+local waitFor = Harness.waitFor
+local command = Harness.command
+local position = Harness.position
+local countParts = Harness.countParts
 
 local function onOwnPad(player: Player): boolean
 	local at = position(player)
@@ -59,44 +29,8 @@ local function onOwnPad(player: Player): boolean
 	return at ~= nil and (at - pad).Magnitude < 9 and at.Y > 1
 end
 
--- Runs in the client script beside this one. Returns once the client has sent its message and the
--- server has had time to act on it. Test clients in the background can take seconds to answer.
-local commands = Instance.new("RemoteEvent")
-commands.Name = "TestCommand"
-commands.Parent = ReplicatedStorage
-local acknowledged: { [Player]: number } = {}
-commands.OnServerEvent:Connect(function(player: Player)
-	acknowledged[player] = (acknowledged[player] or 0) + 1
-end)
-
-local function command(player: Player, name: string, ...: any)
-	local expected = (acknowledged[player] or 0) + 1
-	commands:FireClient(player, name, ...)
-	local answered = waitFor(30, function()
-		return acknowledged[player] == expected
-	end)
-	assert(answered, `{player.Name} did not run {name}`)
-	task.wait(0.5)
-end
-
-local function countParts(root: Instance): number
-	local count = 0
-	for _, child in root:GetDescendants() do
-		if child:IsA("BasePart") then
-			count += 1
-		end
-	end
-	return count
-end
-
 local function run()
-	check(
-		"three players join",
-		waitFor(40, function()
-			return #Players:GetPlayers() == 3
-		end)
-	)
-	local a, b, c = table.unpack(Players:GetPlayers())
+	local a, b, c = table.unpack(Harness.waitForPlayers(3))
 	check(
 		"each spawns on their own plot",
 		waitFor(40, function()
@@ -194,14 +128,7 @@ local function run()
 
 	-- Leaving
 	local bunker = (SessionService.getData(a) :: any).bunkers[1]
-	commands:FireClient(a, "Leave")
-	check(
-		"a leaves",
-		waitFor(20, function()
-			return a.Parent == nil
-		end)
-	)
-	task.wait(1)
+	Harness.leave(a)
 	check("bunker was written back to save data", #bunker.excavated > 0)
 	check("plot is vacant again", state:GetAttribute("OwnerUserId") == 0)
 	check("permission is cleared", state:GetAttribute(`Builder_{b.UserId}`) == nil)
@@ -243,13 +170,13 @@ local function run()
 		not PlotService.assign(extra, { seed = 1, excavated = "", layout = "" })
 	)
 	check("and would spawn in the hub", PlotService.getSpawn(extra) == WorldService.getHubSpawn())
-	table.insert(lines, `parts with every plot owned: {countParts(Workspace)}`)
+	Harness.note(`parts with every plot owned: {countParts(Workspace)}`)
 	local frames, started = 0, os.clock()
 	while os.clock() - started < 5 do
 		RunService.Heartbeat:Wait()
 		frames += 1
 	end
-	table.insert(lines, `server heartbeat: {math.round(frames / 5)} per second`)
+	Harness.note(`server heartbeat: {math.round(frames / 5)} per second`)
 	for _, bot in bots do
 		PlotService.release(bot)
 	end
@@ -262,12 +189,4 @@ local function run()
 	check("released plots are cleaned up", bunkers == 3, bunkers)
 end
 
-local ok, message = xpcall(run, debug.traceback)
-if not ok then
-	failures += 1
-	table.insert(lines, `FAIL stopped early: {message}`)
-end
-table.insert(lines, if failures == 0 then "PASSED" else `{failures} FAILED`)
-local report = table.concat(lines, "\n")
-print(report)
-StudioTestService:EndTest(report)
+Harness.run("Phase1", run)
