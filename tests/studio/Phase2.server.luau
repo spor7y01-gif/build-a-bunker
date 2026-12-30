@@ -307,49 +307,14 @@ local function run()
 
 	-- A heavily built plot: halls on every other layer with rock between the rows, and as many
 	-- structures as are allowed.
-	local open = assert(CellSet.new(Grid.count(size)))
-	local dug = 0
-	for y = 3, size.y - 1, 2 do
-		for x = 0, size.x - 1 do
-			for z = 0, size.z - 1 do
-				if x % 3 ~= 2 or z % 5 == 0 then
-					open.add(Grid.toIndex(size, x, y, z))
-					dug += 1
-				end
-			end
-		end
-	end
-	local layout = BunkerLayout.new(open.has)
-	for y = 3, size.y - 1, 2 do
-		for x = 0, size.x - 1 do
-			for z = 0, size.z - 1 do
-				local structure = StructureCatalog[(x + z) % #StructureCatalog + 1]
-				if not layout.placeError(structure.id, x, y, z, x % 4) then
-					layout.add({
-						id = layout.nextId(),
-						structureId = structure.id,
-						x = x,
-						y = y,
-						z = z,
-						rotation = x % 4,
-						tier = 1,
-						paint = 0,
-					})
-				end
-			end
-		end
-	end
+	local heavy = Harness.heavyBunker()
 	local bot: any = { UserId = -1, Name = "Bot", DisplayName = "Bot" }
-	local text = layout.encode()
 	local longestFrame = 0
 	local frames = game:GetService("RunService").Heartbeat:Connect(function(seconds: number)
 		longestFrame = math.max(longestFrame, seconds)
 	end)
 	local began = os.clock()
-	check(
-		"a heavily built plot loads",
-		PlotService.assign(bot, { seed = 5, excavated = open.serialize(), layout = text, tier = 5 })
-	)
+	check("a heavily built plot loads", PlotService.assign(bot, heavy.bunker))
 	local seconds = os.clock() - began
 	-- The frame that finishes the load is only reported in the next one.
 	task.wait(0.2)
@@ -357,7 +322,7 @@ local function run()
 	local botPlot = PlotService.getPlotId(bot) :: number
 	local big = PlotService.getContents(botPlot) :: any
 	Harness.note(
-		`heavy plot: {dug} cells dug, {#layout.all()} structures, {#text} characters saved, `
+		`heavy plot: {heavy.dug} cells dug, {heavy.structures} structures, {#heavy.bunker.layout} characters saved, `
 			.. `{Harness.countParts(big.Cells)} cell parts, `
 			.. `{Harness.countParts(big.Structures)} structure parts, `
 			.. `{math.round(seconds * 1000)} ms to load, longest frame {math.round(

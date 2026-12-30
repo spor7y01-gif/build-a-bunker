@@ -4,6 +4,8 @@
 local LogService = game:GetService("LogService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
 local StudioTestService = game:GetService("StudioTestService")
 local Workspace = game:GetService("Workspace")
 
@@ -68,6 +70,29 @@ local function flood()
 	end
 end
 
+-- How long the frames of this client take for a while, in milliseconds.
+local function measure(seconds: number): any
+	local times: { number } = {}
+	local connection = RunService.Heartbeat:Connect(function(passed: number)
+		table.insert(times, passed * 1000)
+	end)
+	task.wait(seconds)
+	connection:Disconnect()
+	table.sort(times)
+	local parts = 0
+	for _, item in Workspace:GetDescendants() do
+		parts += if item:IsA("BasePart") then 1 else 0
+	end
+	return {
+		typical = times[math.ceil(#times / 2)],
+		slow = times[math.ceil(#times * 0.99)],
+		longest = times[#times],
+		parts = parts,
+		memory = Stats:GetTotalMemoryUsageMb(),
+		received = Stats.DataReceiveKbps,
+	}
+end
+
 local commands = ReplicatedStorage:WaitForChild("TestCommand") :: RemoteEvent
 commands.OnClientEvent:Connect(function(name: string, ...: any)
 	if name == "Leave" then
@@ -75,6 +100,8 @@ commands.OnClientEvent:Connect(function(name: string, ...: any)
 	elseif name == "Flood" then
 		flood()
 		commands:FireServer()
+	elseif name == "Measure" then
+		commands:FireServer(measure(...))
 	elseif name == "Look" then
 		commands:FireServer(look())
 	else

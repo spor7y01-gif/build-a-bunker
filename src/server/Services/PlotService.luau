@@ -381,6 +381,10 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 	plotByOwner[player] = plot
 	publishState(plot)
 
+	-- In the world from the start, under its closed hatch. Adding a finished bunker of 12,000 parts at the end
+	-- would stop the whole server for a third of a second.
+	contents.Parent = WorldService.getFolder()
+
 	local sliceEndsAt = os.clock() + SaveConfig.loadSliceSeconds
 	-- Lets a frame pass when this one has had enough. Returns false when the player has left.
 	local function carryOn(): boolean
@@ -445,7 +449,6 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 	end
 
 	PlotBuilder.buildStarter(contents, plot.site.origin, plot.id)
-	contents.Parent = WorldService.getFolder()
 	plot.site.hatch.Parent = nil
 	home.loading = false
 	refreshStorage(home)

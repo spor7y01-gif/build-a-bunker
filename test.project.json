@@ -89,6 +89,9 @@
         },
         "Release": {
           "$path": "tests/studio/Release.server.luau"
+        },
+        "Performance": {
+          "$path": "tests/studio/Performance.server.luau"
         }
       }
     },

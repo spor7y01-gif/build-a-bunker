@@ -104,10 +104,11 @@ function Water.start()
 	task.spawn(function()
 		while true do
 			-- Bunkers come and go with their owners.
+			local world = Workspace:FindFirstChild("World")
 			for _, site in WorldConfig.plots do
 				local known = bunkers[site.id]
-				if not known or not known.Parent then
-					bunkers[site.id] = Workspace:FindFirstChild(`Bunker{site.id}`, true) :: Instance
+				if world and (not known or not known.Parent) then
+					bunkers[site.id] = world:FindFirstChild(`Bunker{site.id}`) :: Instance
 				end
 			end
 			task.wait(SEARCH_SECONDS)
