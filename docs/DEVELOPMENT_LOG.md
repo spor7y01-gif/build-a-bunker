@@ -39,8 +39,8 @@ Newest entry first.
 - `Phase1` to `Phase6` pass. `Phase3` passed three times in a row after its fix, the others once.
 - By eye on a PC window: the main menu, all 13 pages, the HUD, build catalog, an earthquake with warning, results and repair button,
   buying a tool upgrade, claiming the daily reward, larger text and solid panels.
-- A script opened every page on two phones, each on its side and upright, and looked for text that does not fit, things outside
-  the screen and overlaps. By eye there: some pages, building, a flood and its results.
+- A script opened every page on two phones, each on its side and upright, a tablet and a simulated Xbox, partly with the largest
+  text, and looked for text that does not fit and things outside the screen. By eye there: some pages, building, a flood and its results.
 - By eye on a tablet and a simulated Xbox: one page each. Opening the menu with a simulated gamepad selects a button.
 
 **Checked outside Studio**
@@ -50,7 +50,6 @@ Newest entry first.
 **Not checked**
 
 - **A real phone and a real gamepad.** Studio shows sizes, not how it feels to tap, or whether the D-pad moves well between buttons.
-- The Xbox and tablet sizes for the pages not looked at, and the largest text size.
 - Whether sound effects follow the volume setting by ear.
 - Frame rate on a slow phone with the encyclopedia open.
 - Leaderboards and profiles of other players by eye.
