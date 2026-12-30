@@ -6,7 +6,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
-local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local SocialConfig = require(ReplicatedStorage.Shared.Config.SocialConfig)
 local WorldConfig = require(ReplicatedStorage.Shared.Config.WorldConfig)
 local Miniature = require(ReplicatedStorage.Shared.Util.Miniature)
@@ -19,11 +18,12 @@ local SessionService = require(script.Parent.SessionService)
 local VisitService = require(script.Parent.VisitService)
 local WorldService = require(script.Parent.WorldService)
 
-local size = GameConfig.plotCells
 local MOST_BOXES = 160
 -- The room above a pedestal.
-local WIDTH_STUDS = 7
+local WIDTH_STUDS = 5.4
 local HEIGHT_STUDS = 5
+-- So that a single room does not become a giant one.
+local MOST_STUDS_PER_CELL = 1.3
 -- Matches the pedestals that SurfaceBuilder makes: across, and how high the top is.
 local PLACES = { { x = 0, top = 5.4 }, { x = -11, top = 3.8 }, { x = 11, top = 3.8 } }
 local COLORS: { [string]: string } = {
@@ -138,30 +138,40 @@ end
 local function build(place: number, candidate: Candidate): Model
 	local spot = PLACES[place]
 	local deepest = PlotService.getDeepestLayer(candidate.plotId)
-	local scale = math.min(WIDTH_STUDS / math.max(size.x, size.z), HEIGHT_STUDS / (deepest + 1))
 	local bottom = station * CFrame.new(spot.x, spot.top + 0.3, 2)
 	local model = Instance.new("Model")
 	model.Name = "Miniature"
 	local boxes = Miniature.boxes(function(x: number, y: number, z: number): boolean
 		return PlotService.isOpen(candidate.plotId, x, y, z)
 	end, deepest, PlotService.getPlacements(candidate.plotId), MOST_BOXES)
+	local middleX, middleZ, wide, deep = Miniature.bounds(boxes)
+	local scale = math.min(
+		WIDTH_STUDS / math.max(wide, deep),
+		HEIGHT_STUDS / (deepest + 1),
+		MOST_STUDS_PER_CELL
+	)
+	Kit.disc(model, 3.9, 0.3, station * CFrame.new(spot.x, spot.top, 2), {
+		name = "Ground",
+		color = WorldConfig.palette.darkMetal,
+		decoration = true,
+	})
 	for _, box in boxes do
 		Kit.part(
 			model,
 			Vector3.new(box.w, box.h, box.d) * scale,
 			bottom
 				* CFrame.new(
-					(box.x - size.x / 2) * scale,
+					(box.x - middleX) * scale,
 					(deepest + 1 - box.y) * scale,
-					(box.z - size.z / 2) * scale
+					(box.z - middleZ) * scale
 				),
 			{ name = box.kind, color = COLORS[box.kind], decoration = true }
 		)
 	end
 	local plate = Kit.part(
 		model,
-		Vector3.new(8, 1.6, 0.3),
-		station * CFrame.new(spot.x, spot.top - 1.6, -0.4),
+		Vector3.new(6, 1.6, 0.3),
+		station * CFrame.new(spot.x, spot.top - 1.6, -2.6),
 		{ name = "Plate", color = WorldConfig.palette.darkMetal, decoration = true }
 	)
 	Kit.label(

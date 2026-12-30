@@ -116,7 +116,13 @@ function TutorialController.Start()
 			or Layers.isOpen("Challenge")
 			or (
 				DeviceController.current() == "Touch"
-				and (warned or Layers.isOpen("Build") or Layers.isOpen("Results"))
+				and (
+					warned
+					or Layers.isOpen("Build")
+					or Layers.isOpen("Results")
+					or Layers.isOpen("Request")
+					or Layers.isOpen("Down")
+				)
 			)
 		gui.Enabled = step ~= nil and Preferences.isOn("ShowTips") and not covered
 		if step then

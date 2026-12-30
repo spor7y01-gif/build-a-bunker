@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SocialConfig = require(Shared.Config.SocialConfig)
 local UiTheme = require(Shared.Config.UiTheme)
 local HudController = require(script.Parent.HudController)
+local Layers = require(script.Parent.Parent.Ui.Layers)
 local Widgets = require(script.Parent.Parent.Ui.Widgets)
 
 local REFRESH_SECONDS = 0.2
@@ -82,6 +83,7 @@ function RescueController.Start()
 	local function refresh()
 		local mine = left(localPlayer)
 		gui.Enabled = mine ~= nil
+		Layers.set("Down", gui.Enabled)
 		if mine then
 			detail.Text = `Somebody can still help you up, for {math.ceil(mine)} more seconds.`
 			bar.set(mine / SocialConfig.downSeconds, color.accent)

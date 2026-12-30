@@ -98,15 +98,21 @@ local function buildRequests(playerGui: Instance)
 				GuiService.SelectedObject = nil
 			end
 			gui.Enabled = false
+			Layers.set("Request", false)
 			return
 		end
 		local request = first.request
 		text.Text = if request.kind == "Trade"
 			then `{request.fromName} wants to trade with you`
 			else `{request.fromName} offers you a blueprint of {request.detail}`
-		gui.Enabled = not Layers.isOpen("Title")
+		gui.Enabled = not Layers.isOpen("Title") and not Layers.isOpen("Trade")
+		Layers.set("Request", gui.Enabled)
 		-- Saying no is where a gamepad starts, so that a press meant for the game agrees to nothing.
-		if DeviceController.current() == "Gamepad" and not GuiService.SelectedObject then
+		if
+			gui.Enabled
+			and DeviceController.current() == "Gamepad"
+			and not GuiService.SelectedObject
+		then
 			GuiService.SelectedObject = no
 		end
 	end

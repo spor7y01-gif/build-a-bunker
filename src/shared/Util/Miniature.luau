@@ -74,4 +74,20 @@ function Miniature.boxes(
 	return boxes
 end
 
+-- The middle and size of what the boxes take up, in cells.
+function Miniature.bounds(boxes: { Box }): (number, number, number, number)
+	local minX, maxX = math.huge, -math.huge
+	local minZ, maxZ = math.huge, -math.huge
+	for _, box in boxes do
+		minX = math.min(minX, box.x - box.w / 2)
+		maxX = math.max(maxX, box.x + box.w / 2)
+		minZ = math.min(minZ, box.z - box.d / 2)
+		maxZ = math.max(maxZ, box.z + box.d / 2)
+	end
+	if #boxes == 0 then
+		return size.x / 2, size.z / 2, size.x, size.z
+	end
+	return (minX + maxX) / 2, (minZ + maxZ) / 2, maxX - minX, maxZ - minZ
+end
+
 return Miniature

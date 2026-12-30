@@ -208,6 +208,8 @@ return {
 			return true
 		end, 9, {}, 25)
 		assert(#all == 25)
+		local x, z, wide, deep = Miniature.bounds(boxes)
+		assert(x == 4 and z == 3.5 and wide == 4 and deep == 1)
 	end,
 
 	["version 7 gets quests and visitors, and keeps its place in the tutorial"] = function()

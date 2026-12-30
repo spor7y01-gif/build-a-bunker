@@ -84,10 +84,10 @@ return function(openPlayer: (player: Player) -> ()): (tab: MenuPanel.Tab) -> () 
 					row.setSwatch(if entry.onStage then color.heading else color.line)
 					row.setText(
 						`{player.DisplayName}{if isMine then " (you)" else ""}, ★ {entry.stars}`,
-						`{tier.displayName}, {PlayerState.plural(
+						`{tier.displayName}, up to {PlayerState.plural(
 							PlayerState.numberOf(player, "Stat_mostStructures"),
 							"structure"
-						)} at most.{if entry.onStage then " Shown in the hub." else ""}`
+						)}.{if entry.onStage then " Shown in the hub." else ""}`
 					)
 					row.setButton("Stars", if isMine then nil else "Give stars", true)
 					row.setButton("Visit", if isMine then nil else "Visit", true)
