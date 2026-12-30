@@ -11,6 +11,7 @@ export type StationSite = {
 	z: number,
 	facing: number,
 	colorHex: string,
+	isOpen: boolean, -- False shows "Opening soon".
 }
 export type Cell = { x: number, y: number, z: number }
 
@@ -31,7 +32,7 @@ local plots: { PlotSite } = {
 	{ id = 12, x = -240, z = 240, facing = 0 },
 }
 
--- Reserved for later phases, which look a station up by id.
+-- EconomyService looks these up by id. The closed ones are reserved for later phases.
 local stations: { StationSite } = {
 	{
 		id = "ToolShop",
@@ -40,6 +41,7 @@ local stations: { StationSite } = {
 		z = -96,
 		facing = 2,
 		colorHex = "#F28C38",
+		isOpen = true,
 	},
 	{
 		id = "ResourceExchange",
@@ -48,6 +50,7 @@ local stations: { StationSite } = {
 		z = 0,
 		facing = 1,
 		colorHex = "#2FB5A8",
+		isOpen = true,
 	},
 	{
 		id = "Tutorial",
@@ -56,6 +59,7 @@ local stations: { StationSite } = {
 		z = 96,
 		facing = 0,
 		colorHex = "#F2C84B",
+		isOpen = false,
 	},
 	{
 		id = "BunkerShowcase",
@@ -64,6 +68,7 @@ local stations: { StationSite } = {
 		z = 0,
 		facing = 3,
 		colorHex = "#8E6BD9",
+		isOpen = false,
 	},
 }
 
@@ -121,6 +126,8 @@ local builtInSlots: { { x: number, y: number, z: number, slot: string, side: num
 	-- The hazard frame and sign at the dig site.
 	{ x = 7, y = 1, z = 9, slot = "Wall", side = 2 },
 	{ x = 7, y = 1, z = 10, slot = "Ceiling", side = 0 },
+	-- The Sell Box.
+	{ x = 8, y = 1, z = 8, slot = "Body", side = 0 },
 }
 for x = 6, 8 do
 	for z = 6, 8 do
@@ -128,6 +135,9 @@ for x = 6, 8 do
 		table.insert(builtInSlots, { x = x, y = 1, z = z, slot = "Ceiling", side = 0 })
 	end
 end
+
+-- Where the owner sells without walking to the hub.
+local sellBoxCell: Cell = { x = 8, y = 1, z = 8 }
 
 -- Furniture in a bunker that has never been saved. Players can move or sell it.
 local starterStructures: { { id: string, x: number, y: number, z: number, rotation: number } } = {
@@ -140,6 +150,7 @@ return table.freeze({
 	noBuildCells = noBuildCells,
 	builtInSlots = builtInSlots,
 	starterStructures = starterStructures,
+	sellBoxCell = sellBoxCell,
 	stations = stations,
 	starterOpenCells = starterOpenCells,
 	protectedCells = protectedCells,

@@ -5,15 +5,27 @@ export type Bunker = {
 	seed: number, -- Decides where ore is. Never send it to a client.
 	excavated: string, -- Serialized CellSet.
 	layout: string, -- From BunkerLayout. Empty until the bunker is first saved.
+	tier: number, -- Position in BunkerTierCatalog.
 }
 
 export type PlayerData = {
 	version: number,
 	cash: number,
-	ownedTools: { string },
-	equippedTool: string,
+	-- Everything carried or stored, by material id. WalletService works out where it is.
 	backpack: { [string]: number },
+	tools: { [string]: number }, -- Owned tools, with their upgrade level.
+	equippedTool: string, -- The digging tool in use.
 	bunkers: { Bunker },
+
+	xp: number, -- In total. The level is worked out from it.
+	stats: { [string]: number },
+	tutorialStep: number, -- The step to do next. One past the last when finished.
+	achievements: { [string]: boolean },
+	-- Structures unlocked so far. They stay unlocked if the requirements change later.
+	unlocks: { [string]: boolean },
+	cosmetics: { [string]: boolean }, -- Nothing gives any before Phase 7.
+	daily: { lastDay: number, claims: number }, -- Days since 1970 in UTC.
+
 	-- Receipts already granted, newest last, so a repeated receipt is never granted twice.
 	purchaseIds: { string },
 }
@@ -29,6 +41,24 @@ local migrations: { Migration } = {
 			bunker.layout = ""
 		end
 	end,
+	-- 2 to 3: tool upgrades, bunker tiers and progression.
+	function(data: any)
+		data.tools = {}
+		for _, toolId in data.ownedTools do
+			data.tools[toolId] = 1
+		end
+		data.ownedTools = nil
+		for _, bunker in data.bunkers do
+			bunker.tier = 1
+		end
+		data.xp = 0
+		data.stats = {}
+		data.tutorialStep = 1
+		data.achievements = {}
+		data.unlocks = {}
+		data.cosmetics = {}
+		data.daily = { lastDay = 0, claims = 0 }
+	end,
 }
 
 local PlayerSchema = {}
@@ -43,10 +73,17 @@ function PlayerSchema.newPlayer(
 	return {
 		version = PlayerSchema.CURRENT_VERSION,
 		cash = startingCash,
-		ownedTools = { startingToolId },
-		equippedTool = startingToolId,
 		backpack = {},
-		bunkers = { { seed = seed, excavated = "", layout = "" } },
+		tools = { [startingToolId] = 1 },
+		equippedTool = startingToolId,
+		bunkers = { { seed = seed, excavated = "", layout = "", tier = 1 } },
+		xp = 0,
+		stats = {},
+		tutorialStep = 1,
+		achievements = {},
+		unlocks = {},
+		cosmetics = {},
+		daily = { lastDay = 0, claims = 0 },
 		purchaseIds = {},
 	}
 end
@@ -70,7 +107,10 @@ function PlayerSchema.migrate(data: any, steps: { Migration }?): (boolean, strin
 
 	while data.version < target do
 		local from = data.version
-		pending[from](data)
+		local ok, message = pcall(pending[from], data)
+		if not ok then
+			return false, `saved data could not be upgraded from version {from}: {message}`
+		end
 		data.version = from + 1
 	end
 	return true, nil

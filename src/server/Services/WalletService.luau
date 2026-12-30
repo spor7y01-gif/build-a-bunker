@@ -1,59 +1,99 @@
 --!strict
--- The only place that changes a player's cash and backpack. Clients see the result as attributes on
--- their Player: Cash, BackpackUsed, BackpackCapacity and one Material_<id> for each kind carried.
+-- The only place that changes a player's cash and materials. Clients see the result as attributes on
+-- their Player: Cash, BackpackUsed, BackpackCapacity, StorageCapacity and one Material_<id> for each
+-- kind they have.
+--
+-- Each resource fills the bunker's storage first. What does not fit there takes backpack space, as rock
+-- and ore always do.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local BunkerTierCatalog = require(ReplicatedStorage.Shared.Config.BunkerTierCatalog)
 local MaterialCatalog = require(ReplicatedStorage.Shared.Config.MaterialCatalog)
 local BuildCost = require(ReplicatedStorage.Shared.Util.BuildCost)
 local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
 local NetworkService = require(script.Parent.NetworkService)
 
 type Cost = BuildCost.Cost
+type Wallet = { data: PlayerSchema.PlayerData, crateStorage: number }
 
 local WalletService = { Name = "WalletService" }
 
-local wallets: { [Player]: PlayerSchema.PlayerData } = {}
+local wallets: { [Player]: Wallet } = {}
 
-local function used(data: PlayerSchema.PlayerData): number
+local function capacity(wallet: Wallet): number
+	return BunkerTierCatalog[wallet.data.bunkers[1].tier].backpackCapacity
+end
+
+local function storage(wallet: Wallet): number
+	return BunkerTierCatalog[wallet.data.bunkers[1].tier].storagePerResource + wallet.crateStorage
+end
+
+local function inBackpack(wallet: Wallet, material: MaterialCatalog.Material): number
+	local count = wallet.data.backpack[material.id] or 0
+	return if material.group == "Haul" then count else math.max(0, count - storage(wallet))
+end
+
+local function used(wallet: Wallet): number
 	local total = 0
-	for _, count in data.backpack do
-		total += count
+	for _, material in MaterialCatalog do
+		total += inBackpack(wallet, material)
 	end
 	return total
 end
 
-local function publish(player: Player, data: PlayerSchema.PlayerData)
-	player:SetAttribute("Cash", data.cash)
-	player:SetAttribute("BackpackUsed", used(data))
-	player:SetAttribute("BackpackCapacity", GameConfig.backpackCapacity)
+local function publish(player: Player, wallet: Wallet)
+	player:SetAttribute("Cash", wallet.data.cash)
+	player:SetAttribute("BackpackUsed", used(wallet))
+	player:SetAttribute("BackpackCapacity", capacity(wallet))
+	player:SetAttribute("StorageCapacity", storage(wallet))
 	for _, material in MaterialCatalog do
-		player:SetAttribute(`Material_{material.id}`, data.backpack[material.id])
+		player:SetAttribute(`Material_{material.id}`, wallet.data.backpack[material.id])
 	end
+end
+
+local function add(wallet: Wallet, materialId: string, count: number)
+	local total = (wallet.data.backpack[materialId] or 0) + count
+	wallet.data.backpack[materialId] = if total > 0 then total else nil
 end
 
 -- SessionService calls these when the player's data arrives and before it goes.
 function WalletService.open(player: Player, data: PlayerSchema.PlayerData)
-	wallets[player] = data
-	publish(player, data)
+	local wallet: Wallet = { data = data, crateStorage = 0 }
+	wallets[player] = wallet
+	publish(player, wallet)
 end
 
 function WalletService.close(player: Player)
 	wallets[player] = nil
 end
 
+-- Call after the bunker's tier or its storage crates change. Without `crateStorage` the crates stay.
+function WalletService.refreshCapacity(player: Player, crateStorage: number?)
+	local wallet = wallets[player]
+	if wallet then
+		wallet.crateStorage = crateStorage or wallet.crateStorage
+		publish(player, wallet)
+	end
+end
+
+function WalletService.count(player: Player, materialId: string): number
+	local wallet = wallets[player]
+	return if wallet then wallet.data.backpack[materialId] or 0 else 0
+end
+
 -- What the player lacks for a cost, as text to show them, or nil when they can pay.
 function WalletService.shortfall(player: Player, cost: Cost): string?
-	local data = wallets[player]
-	if not data then
+	local wallet = wallets[player]
+	if not wallet then
 		return "your data is not loaded"
 	end
-	if data.cash < cost.cash then
-		return `needs ${cost.cash - data.cash} more`
+	if wallet.data.cash < cost.cash then
+		return `needs ${cost.cash - wallet.data.cash} more`
 	end
 	for _, material in MaterialCatalog do
-		local missing = (cost.materials[material.id] or 0) - (data.backpack[material.id] or 0)
+		local missing = (cost.materials[material.id] or 0)
+			- (wallet.data.backpack[material.id] or 0)
 		if missing > 0 then
 			return `needs {missing} more {material.displayName}`
 		end
@@ -63,49 +103,85 @@ end
 
 -- Takes the whole cost, or nothing. Returns false when the player cannot pay.
 function WalletService.spend(player: Player, cost: Cost): boolean
-	local data = wallets[player]
-	if not data or WalletService.shortfall(player, cost) then
+	local wallet = wallets[player]
+	if not wallet or WalletService.shortfall(player, cost) then
 		return false
 	end
-	data.cash -= cost.cash
+	wallet.data.cash -= cost.cash
 	for id, count in cost.materials do
-		local left = (data.backpack[id] or 0) - count
-		data.backpack[id] = if left > 0 then left else nil
+		add(wallet, id, -count)
 	end
-	publish(player, data)
+	publish(player, wallet)
 	return true
 end
 
--- Gives back a cost. Returned materials may go over the backpack's limit instead of being lost.
+-- Gives cash and materials. Materials may go over the backpack's limit instead of being lost.
 function WalletService.grant(player: Player, cost: Cost)
-	local data = wallets[player]
-	if not data then
+	local wallet = wallets[player]
+	if not wallet then
 		return
 	end
-	data.cash += cost.cash
+	wallet.data.cash += cost.cash
 	for id, count in cost.materials do
-		data.backpack[id] = (data.backpack[id] or 0) + count
+		add(wallet, id, count)
 	end
-	publish(player, data)
+	publish(player, wallet)
 end
 
--- Puts one piece of material in the backpack. Returns false when it is full.
+-- Swaps one thing for another in a single step. Returns why it did not happen, or nil. A trade that
+-- would overfill the backpack is refused.
+function WalletService.trade(player: Player, takes: Cost, gives: Cost): string?
+	local wallet = wallets[player]
+	local missing = WalletService.shortfall(player, takes)
+	if not wallet or missing then
+		return missing
+	end
+	local before = used(wallet)
+	for id, count in takes.materials do
+		add(wallet, id, -count)
+	end
+	for id, count in gives.materials do
+		add(wallet, id, count)
+	end
+	local after = used(wallet)
+	-- Someone who is over the limit may still make trades that take up no more space.
+	if after > capacity(wallet) and after > before then
+		for id, count in gives.materials do
+			add(wallet, id, -count)
+		end
+		for id, count in takes.materials do
+			add(wallet, id, count)
+		end
+		return "you have no room for that"
+	end
+	wallet.data.cash += gives.cash - takes.cash
+	publish(player, wallet)
+	return nil
+end
+
+-- Takes one piece of material that was dug up. Returns false when there is no room.
 function WalletService.collect(player: Player, materialId: string): boolean
-	local data = wallets[player]
-	if not data or used(data) >= GameConfig.backpackCapacity then
+	local wallet = wallets[player]
+	if not wallet then
 		return false
 	end
-	data.backpack[materialId] = (data.backpack[materialId] or 0) + 1
-	publish(player, data)
+	local before = used(wallet)
+	add(wallet, materialId, 1)
+	local after = used(wallet)
+	if after > before and after > capacity(wallet) then
+		add(wallet, materialId, -1)
+		return false
+	end
+	publish(player, wallet)
 	return true
 end
 
 function WalletService.Init()
 	NetworkService.bind("DiscardMaterial", function(player: Player, materialId: string)
-		local data = wallets[player]
-		if data and data.backpack[materialId] then
-			data.backpack[materialId] = nil
-			publish(player, data)
+		local wallet = wallets[player]
+		if wallet and wallet.data.backpack[materialId] then
+			wallet.data.backpack[materialId] = nil
+			publish(player, wallet)
 		end
 	end)
 end

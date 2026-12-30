@@ -115,7 +115,7 @@ local recipes: { Kit.Recipe } = {
 		description = "Rock with bright ore showing through, used as the pickup for ores.",
 		systems = "Digging, resource collection",
 		kind = "Prop",
-		variants = { "Copper", "Iron", "GlowCrystal" },
+		variants = { "Copper", "Iron", "GlowCrystal", "Wood", "Scrap", "Supplies" },
 		parts = {
 			block("Rock", { 1.2, 0.9, 1 }, { 0, 0.5, 0 }, { rotation = { 12, 20, 8 } }),
 			block(
@@ -134,7 +134,7 @@ local recipes: { Kit.Recipe } = {
 		description = "Nuggets that sit on the exposed face of an ore cell.",
 		systems = "Digging, exposed cell faces",
 		kind = "Prop",
-		variants = { "Copper", "Iron" },
+		variants = { "Copper", "Iron", "Wood", "Scrap", "Supplies" },
 		parts = {
 			block("Ore", { 1.7, 1.4, 0.9 }, { 0, 4.3, 0 }, { rotation = { 10, 15, 25 } }),
 			block("Ore", { 1.2, 1.1, 0.8 }, { -1.9, 5.6, 0 }, { rotation = { 20, 0, 50 } }),

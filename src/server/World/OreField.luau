@@ -5,7 +5,7 @@
 type Material = {
 	id: string,
 	minLayer: number,
-	kind: "base" | "ore",
+	kind: "base" | "ore" | "made",
 	oreChance: number,
 }
 

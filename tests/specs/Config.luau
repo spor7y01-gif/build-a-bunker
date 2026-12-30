@@ -43,13 +43,17 @@ return {
 
 	["each tool costs more and digs faster than the last"] = function()
 		assert(ToolCatalog[1].id == GameConfig.startingToolId and ToolCatalog[1].price == 0)
-		for i = 2, #ToolCatalog do
-			local last, tool = ToolCatalog[i - 1], ToolCatalog[i]
+		local digging = {}
+		for _, tool in ToolCatalog do
+			if tool.kind == "Dig" then
+				table.insert(digging, tool)
+			end
+		end
+		for i = 2, #digging do
+			local last, tool = digging[i - 1], digging[i]
+			assert(tool.unlockLevel >= last.unlockLevel, tool.id)
 			assert(tool.price > last.price, tool.id)
-			assert(
-				tool.digPower / tool.cooldownSeconds > last.digPower / last.cooldownSeconds,
-				tool.id
-			)
+			assert(tool.power / tool.cooldownSeconds > last.power / last.cooldownSeconds, tool.id)
 		end
 	end,
 

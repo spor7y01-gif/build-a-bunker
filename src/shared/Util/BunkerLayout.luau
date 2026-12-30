@@ -3,6 +3,7 @@
 -- keeps the real one, and a client keeps a copy to color its placement preview.
 
 local BuildConfig = require("../Config/BuildConfig")
+local BunkerTierCatalog = require("../Config/BunkerTierCatalog")
 local GameConfig = require("../Config/GameConfig")
 local StructureCatalog = require("../Config/StructureCatalog")
 local TierCatalog = require("../Config/TierCatalog")
@@ -83,6 +84,22 @@ local BunkerLayout = {}
 
 function BunkerLayout.structure(structureId: string): Structure?
 	return byId[structureId]
+end
+
+-- What a locked structure needs, for messages and the catalog.
+function BunkerLayout.lockText(structure: Structure): string
+	local tier = BunkerTierCatalog[structure.unlockTier]
+	if structure.unlockTier > 1 and structure.unlockLayer > 0 then
+		return `needs a {tier.displayName} and layer {structure.unlockLayer + 1}`
+	elseif structure.unlockTier > 1 then
+		return `needs a {tier.displayName}`
+	end
+	return `needs layer {structure.unlockLayer + 1}`
+end
+
+-- How much damage a structure of this material tier can take.
+function BunkerLayout.durability(structureId: string, tier: number): number
+	return byId[structureId].durability * TierCatalog[tier].durabilityFactor
 end
 
 function BunkerLayout.back(rotation: number): (number, number)

@@ -7,8 +7,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local BunkerTierCatalog = require(ReplicatedStorage.Shared.Config.BunkerTierCatalog)
 local MaterialCatalog = require(ReplicatedStorage.Shared.Config.MaterialCatalog)
 local PaintCatalog = require(ReplicatedStorage.Shared.Config.PaintCatalog)
+local SaveConfig = require(ReplicatedStorage.Shared.Config.SaveConfig)
 local TierCatalog = require(ReplicatedStorage.Shared.Config.TierCatalog)
 local WorldConfig = require(ReplicatedStorage.Shared.Config.WorldConfig)
 local BuildCost = require(ReplicatedStorage.Shared.Util.BuildCost)
@@ -43,6 +45,10 @@ type Home = {
 	cells: CellRenderer.CellRenderer,
 	structures: StructureRenderer.StructureRenderer,
 	contents: Folder,
+	-- True until everything saved is in place. Nobody may change or save the bunker before that.
+	loading: boolean,
+	-- Durability missing from damaged structures, by placement. Not saved.
+	wear: { [number]: number },
 }
 
 type Plot = {
@@ -80,7 +86,9 @@ local function publishState(plot: Plot)
 	plot.state:SetAttribute("OwnerUserId", if owner then owner.UserId else 0)
 	plot.state:SetAttribute("OwnerName", if owner then owner.DisplayName else "")
 	if owner then
-		plot.site.setSign(`{owner.DisplayName}'s\nBunker`, OWNED_COLOR)
+		local bunker = (plot.home :: Home).bunker
+		local tier = BunkerTierCatalog[bunker.tier]
+		plot.site.setSign(`{owner.DisplayName}'s\n{tier.displayName}`, OWNED_COLOR)
 	else
 		plot.site.setSign("Vacant Plot", VACANT_COLOR)
 	end
@@ -112,9 +120,21 @@ local function refreshWall(home: Home, placement: Placement)
 	end
 end
 
+-- 1 is as good as new. Only damaged structures carry the attribute.
+local function publishWear(home: Home, placementId: number)
+	local placement = home.layout.get(placementId)
+	local model = home.structures.get(placementId)
+	if placement and model then
+		local wear = home.wear[placementId]
+		local most = BunkerLayout.durability(placement.structureId, placement.tier)
+		model:SetAttribute("Condition", if wear then 1 - math.min(1, wear / most) else nil)
+	end
+end
+
 local function show(home: Home, placement: Placement, model: Model)
 	home.layout.add(placement)
 	home.structures.show(placement, model)
+	publishWear(home, placement.id)
 	refreshWall(home, placement)
 end
 
@@ -143,6 +163,9 @@ local function enter(player: Player, plotId: any): (Home?, string?)
 	end
 	if not PlotRules.canBuild(plot.access, player.UserId) then
 		return nil, NO_PERMISSION
+	end
+	if plot.home.loading then
+		return nil, "this bunker is still loading"
 	end
 	return plot.home, nil
 end
@@ -173,8 +196,20 @@ local function evacuate(plot: Plot)
 	end
 end
 
+-- Storage crates add to what the owner can store.
+local function refreshStorage(home: Home)
+	local slots = 0
+	for _, placement in home.layout.all() do
+		local structure = BunkerLayout.structure(placement.structureId)
+		slots += if structure then structure.storageSlots else 0
+	end
+	WalletService.refreshCapacity(home.owner, slots)
+end
+
 -- Gives the player the first free plot and builds their bunker in it. Returns false when the server
--- has no free plot. Does not yield, so two players joining together cannot get the same one.
+-- has no free plot, the save cannot be read, or the player leaves meanwhile. The plot is taken before
+-- this first yields, so two players joining together cannot get the same one. A large bunker takes
+-- several frames, so that joining does not freeze the server.
 function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolean
 	assert(not plotByOwner[player], `{player.Name} already has a plot`)
 	local free: Plot? = nil
@@ -232,10 +267,23 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 		),
 		structures = StructureRenderer.new(structures, plot.id),
 		contents = contents,
+		loading = true,
+		wear = {},
 	}
 	plot.home = home
 	plot.access = { ownerUserId = player.UserId, builders = {} }
 	plotByOwner[player] = plot
+	publishState(plot)
+
+	local sliceEndsAt = os.clock() + SaveConfig.loadSliceSeconds
+	-- Lets a frame pass when this one has had enough. Returns false when the player has left.
+	local function carryOn(): boolean
+		if os.clock() >= sliceEndsAt then
+			task.wait()
+			sliceEndsAt = os.clock() + SaveConfig.loadSliceSeconds
+		end
+		return plot.home == home
+	end
 
 	for _, cell in WorldConfig.starterOpenCells do
 		open.add(Grid.toIndex(size, cell.x, cell.y, cell.z))
@@ -246,6 +294,9 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 	for index = 0, Grid.count(size) - 1 do
 		if open.has(index) then
 			openCell(home, Grid.fromIndex(size, index))
+			if not carryOn() then
+				return false
+			end
 		end
 	end
 	for y = 0, size.y - 1 do
@@ -272,6 +323,9 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 			else
 				show(home, placement, home.structures.build(placement))
 				progress = true
+				if not carryOn() then
+					return false
+				end
 			end
 		end
 		waiting = later
@@ -283,20 +337,20 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 		WalletService.grant(player, BuildCost.place(structure))
 	end
 
-	PlotBuilder.buildStarter(contents, plot.site.origin)
+	PlotBuilder.buildStarter(contents, plot.site.origin, plot.id)
 	contents.Parent = WorldService.getFolder()
 	plot.site.hatch.Parent = nil
-
-	publishState(plot)
+	home.loading = false
+	refreshStorage(home)
 	return true
 end
 
--- Copies the current state of the player's bunker into their save data. Phase 3 calls this before
--- each save.
+-- Copies the current state of the player's bunker into their save data. SessionService calls this
+-- before each save. A bunker that is still loading is left as it was saved.
 function PlotService.writeBack(player: Player)
 	local plot = plotByOwner[player]
 	local home = if plot then plot.home else nil
-	if home then
+	if home and not home.loading then
 		home.bunker.excavated = home.open.serialize()
 		home.bunker.layout = home.layout.encode()
 	end
@@ -333,6 +387,27 @@ end
 function PlotService.getDeepestLayer(plotId: any): number
 	local plot = getPlot(plotId)
 	return if plot and plot.home then plot.home.deepestLayer else 0
+end
+
+function PlotService.countStructures(plotId: any): number
+	local plot = getPlot(plotId)
+	return if plot and plot.home then #plot.home.layout.all() else 0
+end
+
+-- Shows the bunker's current tier on its sign.
+function PlotService.refreshSign(owner: Player)
+	local plot = plotByOwner[owner]
+	if plot then
+		publishState(plot)
+	end
+end
+
+-- Tells clients which structures can be built in the owner's bunker. ProgressService decides.
+function PlotService.setUnlocks(owner: Player, structureIds: { string })
+	local plot = plotByOwner[owner]
+	if plot and plot.home then
+		plot.home.contents:SetAttribute("Unlocks", table.concat(structureIds, ","))
+	end
 end
 
 -- Where new pickups and other temporary things in a bunker go. Cleared with the plot.
@@ -467,6 +542,7 @@ function PlotService.placeStructure(
 		return nil, "someone is standing there"
 	end
 	show(home, placement, model)
+	refreshStorage(home)
 	return placement, nil
 end
 
@@ -486,6 +562,8 @@ function PlotService.removeStructure(
 	end
 	local placement = assert(home.layout.get(placementId))
 	hide(home, placement)
+	home.wear[placementId] = nil
+	refreshStorage(home)
 	return placement, nil
 end
 
@@ -557,7 +635,41 @@ function PlotService.restyleStructure(
 	end
 	home.layout.restyle(placementId, tier, paint)
 	home.structures.restyle(assert(home.layout.get(placementId)))
+	publishWear(home, placementId)
 	return before, nil
+end
+
+-- Takes durability from a structure. It stays standing at zero, so damage never destroys a bunker.
+-- Disasters are to call this in Phase 4.
+function PlotService.damageStructure(plotId: any, placementId: number, amount: number)
+	local plot = getPlot(plotId)
+	local home = if plot then plot.home else nil
+	local placement = if home then home.layout.get(placementId) else nil
+	if home and placement and amount > 0 then
+		local most = BunkerLayout.durability(placement.structureId, placement.tier)
+		home.wear[placementId] = math.min(most, (home.wear[placementId] or 0) + amount)
+		publishWear(home, placementId)
+	end
+end
+
+-- Returns durability to a structure. The caller checks tool, distance and cooldown.
+function PlotService.repairStructure(
+	player: Player,
+	plotId: any,
+	placementId: number,
+	amount: number
+): (boolean, string?)
+	local home, denied = enter(player, plotId)
+	if not home then
+		return false, denied
+	end
+	local wear = home.wear[placementId]
+	if not wear then
+		return false, "nothing to repair"
+	end
+	home.wear[placementId] = if wear > amount then wear - amount else nil
+	publishWear(home, placementId)
+	return true, nil
 end
 
 -- Anyone may use a door, so visitors are never locked in. Returns false when there is no such door.

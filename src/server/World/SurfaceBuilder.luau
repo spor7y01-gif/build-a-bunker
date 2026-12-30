@@ -304,7 +304,19 @@ local function buildHub(parent: Instance): SpawnLocation
 				decoration = true,
 			})
 		end
-		Kit.label(title, `{station.displayName}\nOpening soon`, station.colorHex)
+		if station.isOpen then
+			Kit.label(title, station.displayName, station.colorHex)
+			-- In front of the counter, at the height of a character.
+			local spot = Kit.part(model, Vector3.one, base * CFrame.new(0, 4.5, -5), {
+				name = "PromptSpot",
+				color = palette.darkMetal,
+				transparency = 1,
+				decoration = true,
+			})
+			Kit.prompt(spot, station.displayName, "Open", station.id)
+		else
+			Kit.label(title, `{station.displayName}\nOpening soon`, station.colorHex)
+		end
 	end
 
 	local spawnPad = Kit.spawnPad(hub, CFrame.new(0, 0.2, 36), 10, "#6FC3E8")

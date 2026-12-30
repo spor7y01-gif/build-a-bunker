@@ -1,18 +1,19 @@
 --!strict
--- Digging: gives players their tool, checks each swing, and drops what they dig up for them to
--- collect. PlotService decides which cells may be dug.
+-- Digging: checks each swing, and drops what players dig up for them to collect. PlotService decides
+-- which cells may be dug, and ToolService which tool is in hand.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AssetCatalog = require(ReplicatedStorage.Shared.Config.AssetCatalog)
 local BuildConfig = require(ReplicatedStorage.Shared.Config.BuildConfig)
-local ToolCatalog = require(ReplicatedStorage.Shared.Config.ToolCatalog)
+local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
 local AssetLibrary = require(ReplicatedStorage.Shared.Util.AssetLibrary)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
-local SessionService = require(script.Parent.SessionService)
+local ProgressService = require(script.Parent.ProgressService)
+local ToolService = require(script.Parent.ToolService)
 local WalletService = require(script.Parent.WalletService)
 
 -- Messages do not arrive evenly spaced, so a swing may come this early. The next one then has to wait
@@ -30,31 +31,6 @@ local DigService = { Name = "DigService" }
 local nextSwingAt: { [Player]: number } = {}
 local nextFullNoticeAt: { [Player]: number } = {}
 local pickups: { Pickup } = {} -- Oldest first.
-
-local function toolFor(player: Player): ToolCatalog.Tool?
-	local data = SessionService.getData(player)
-	for _, tool in ToolCatalog do
-		if data and tool.id == data.equippedTool then
-			return tool
-		end
-	end
-	return nil
-end
-
-local function giveTool(player: Player)
-	local entry = toolFor(player)
-	local backpack = player:FindFirstChildOfClass("Backpack")
-	if not entry or not backpack then
-		return
-	end
-	local tool = AssetLibrary.clone(AssetCatalog.tools[entry.id]) :: Tool
-	tool.Name = entry.displayName
-	tool.CanBeDropped = false
-	tool:SetAttribute("ToolId", entry.id)
-	-- DigController takes it in hand. Equipping it here leaves it loose until the player's device runs
-	-- the character, and on a slow device it falls out of the world before that.
-	tool.Parent = backpack
-end
 
 local function removePickup(pickup: Pickup)
 	local index = table.find(pickups, pickup)
@@ -99,14 +75,9 @@ local function dropPickup(plotId: number, materialId: string, x: number, y: numb
 end
 
 local function onDig(player: Player, plotId: number, x: number, y: number, z: number)
-	local entry = toolFor(player)
+	local entry, power = ToolService.held(player, "Dig")
 	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local held = character and character:FindFirstChildOfClass("Tool")
-	if not entry or not character or not humanoid or humanoid.Health <= 0 then
-		return
-	end
-	if not held or held:GetAttribute("ToolId") ~= entry.id then
+	if not entry or not character then
 		return
 	end
 	-- Cells outside the grid are refused by PlotService, but need a plot to measure from.
@@ -123,7 +94,7 @@ local function onDig(player: Player, plotId: number, x: number, y: number, z: nu
 		return
 	end
 
-	local ok, reason, material = PlotService.damageCell(player, plotId, x, y, z, entry.digPower)
+	local ok, reason, material = PlotService.damageCell(player, plotId, x, y, z, power)
 	if not ok then
 		if reason ~= "already dug" then
 			NetworkService.notify(player, "Bad", `Can't dig here: {reason}`)
@@ -133,6 +104,12 @@ local function onDig(player: Player, plotId: number, x: number, y: number, z: nu
 	nextSwingAt[player] = math.max(now, readyAt) + entry.cooldownSeconds
 	if material then
 		dropPickup(plotId, material.id, x, y, z)
+		ProgressService.record(player, "cellsDug", 1)
+		ProgressService.addXp(player, material.hardness * ProgressionConfig.xpPerHardness)
+		local owner = PlotService.getOwner(plotId)
+		if owner then
+			ProgressService.raise(owner, "deepestLayer", PlotService.getDeepestLayer(plotId) + 1)
+		end
 	end
 end
 
@@ -168,20 +145,6 @@ function DigService.Init()
 end
 
 function DigService.Start()
-	local function watch(player: Player)
-		player.CharacterAdded:Connect(function(character: Model)
-			-- The backpack is refilled after this event, and a tool given before that is lost.
-			character:WaitForChild("Humanoid", 10)
-			task.wait()
-			if player.Character == character then
-				giveTool(player)
-			end
-		end)
-	end
-	Players.PlayerAdded:Connect(watch)
-	for _, player in Players:GetPlayers() do
-		watch(player)
-	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		nextSwingAt[player] = nil
 		nextFullNoticeAt[player] = nil

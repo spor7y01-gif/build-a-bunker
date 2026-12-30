@@ -21,6 +21,7 @@ local PlotSpace = require(Shared.Util.PlotSpace)
 local Aim = require(script.Parent.Parent.Aim)
 local BuildPanel = require(script.Parent.Parent.Ui.BuildPanel)
 local BunkerMirror = require(script.Parent.Parent.BunkerMirror)
+local HeldTool = require(script.Parent.Parent.HeldTool)
 local PlacementPreview = require(script.Parent.Parent.PlacementPreview)
 local DeviceController = require(script.Parent.DeviceController)
 local HudController = require(script.Parent.HudController)
@@ -154,8 +155,8 @@ local function findSpot(structureId: string, movingId: number?): Spot?
 		problem = "only the owner can let you build here"
 	elseif distance > BuildConfig.buildReachStuds then
 		problem = "it is too far away"
-	elseif not movingId and mirror.deepestLayer() < structure.unlockLayer then
-		problem = `dig down to layer {structure.unlockLayer + 1} to unlock it`
+	elseif not movingId and not mirror.isUnlocked(structureId) then
+		problem = BunkerLayout.lockText(structure)
 	elseif not movingId then
 		problem = problem or shortfall(BuildCost.place(structure))
 	end
@@ -202,14 +203,17 @@ local function describe(model: Model): BuildPanel.Selection?
 	end
 	local tier = model:GetAttribute("Tier") :: number
 	local entry = TierCatalog[tier]
-	local durability = structure.durability * entry.durabilityFactor
+	local durability = BunkerLayout.durability(structure.id, tier)
+	local condition = model:GetAttribute("Condition") :: number?
 	local upgrade = BuildCost.upgrade(structure, tier)
 	local refund = BuildCost.refund(structure, tier)
 	return {
 		title = if structure.hasTiers
 			then `{entry.displayName} {structure.displayName}`
 			else structure.displayName,
-		detail = `{structure.description} Durability {durability}.`,
+		detail = if condition
+			then `Damaged: {math.floor(durability * condition)} of {durability} durability left.`
+			else `{structure.description} Durability {durability}.`,
 		upgradeLabel = if upgrade
 			then `{TierCatalog[tier + 1].displayName} {BuildPanel.priceText(
 				upgrade.cash,
@@ -356,7 +360,9 @@ local function render()
 	local character = localPlayer.Character
 	local plotId = if character then PlotSpace.locate(character:GetPivot().Position) else nil
 	local mirror = if plotId then BunkerMirror.get(plotId) else nil
-	panel.setLocks(if mirror then mirror.deepestLayer() else 0)
+	if mirror then
+		panel.setLocks(mirror.isUnlocked)
+	end
 end
 
 local function confirm()
@@ -404,7 +410,9 @@ local function setBuilding(on: boolean)
 	browsing = true
 	buildInput.Enabled = on
 	panel.setVisible(on)
-	HudController.closeBackpack()
+	if on then
+		HudController.closeMenus()
+	end
 	hold(nil, nil)
 	outline.Adornee = nil
 	toggleButton.Text = if on then "Done" else "Build"
@@ -419,13 +427,17 @@ local function setBuilding(on: boolean)
 		if on then
 			humanoid:UnequipTools()
 		else
-			local backpack = localPlayer:FindFirstChildOfClass("Backpack")
-			local tool = if backpack then backpack:FindFirstChildOfClass("Tool") else nil
+			local tool = HeldTool.digging()
 			if tool then
 				humanoid:EquipTool(tool)
 			end
 		end
 	end
+end
+
+-- For other menus that need the screen.
+function BuildController.stop()
+	setBuilding(false)
 end
 
 -- Runs one of the named actions. Keys, gamepad buttons and on-screen buttons all end up here.

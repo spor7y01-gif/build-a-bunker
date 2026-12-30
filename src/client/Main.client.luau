@@ -8,9 +8,12 @@ local DeviceController = require(script.Parent.Controllers.DeviceController)
 local DigController = require(script.Parent.Controllers.DigController)
 local HudController = require(script.Parent.Controllers.HudController)
 local MachineController = require(script.Parent.Controllers.MachineController)
+local MenuController = require(script.Parent.Controllers.MenuController)
 local NetworkController = require(script.Parent.Controllers.NetworkController)
 local PlotController = require(script.Parent.Controllers.PlotController)
+local RepairController = require(script.Parent.Controllers.RepairController)
 local ToolAnimationController = require(script.Parent.Controllers.ToolAnimationController)
+local TutorialController = require(script.Parent.Controllers.TutorialController)
 
 Lifecycle.run({
 	NetworkController,
@@ -20,6 +23,9 @@ Lifecycle.run({
 	ToolAnimationController,
 	DigController,
 	BuildController,
+	RepairController,
 	MachineController,
+	MenuController,
+	TutorialController,
 })
 NetworkController.send("ClientReady")

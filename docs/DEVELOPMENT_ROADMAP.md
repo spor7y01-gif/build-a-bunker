@@ -54,13 +54,19 @@ The phases below follow Jaden's plan of 2026-12-30, which replaced the earlier f
 **Exit check:** a layout survives being turned into save data and back, and visitors cannot change it. The
 `Phase2` test in `tests/studio` covers both and passes.
 
-## Phase 3: Economy, inventory, tools and saving
+## Phase 3: Economy, inventory, tools and saving (built, not yet tried with Roblox's data store)
 
-- Cash, resources, tool shop, exchange, levels, daily and tutorial rewards, first achievements
-- Saving with versions, retries, session locking and autosave. `SessionService` is the place to add it
+- [x] Cash, resources, selling, buying and smelting at the Sell Box and Resource Exchange
+- [x] Tool shop, five upgrade levels per tool, repair wrench (on sale from Phase 4)
+- [x] Levels, five bunker tiers, unlocks, tutorial, daily rewards and 11 achievements
+- [x] Menu with inventory, bunker, tools and trade
+- [x] Saving with versions, retries, a lock per visit, autosave and a warning when it fails
+- [ ] Publish a private place and check saving, rejoining and a server shutdown with the real data store
+- [ ] Have new players try the first minutes, and time them
 
 **Exit check:** a new player reaches the first real upgrade in about 60 seconds, leaves, rejoins and finds
-everything as it was.
+everything as it was. The `Phase3` test passes this with the stand-in store. A scripted player that never
+hesitates needs 17 seconds.
 
 ## Phase 4: Disasters
 
@@ -100,7 +106,7 @@ everything as it was.
 
 ## Performance budget
 
-Targets. Measured values are from Studio on a desktop PC, with Phase 1 and 2 content only.
+Targets. Measured values are from Studio on a desktop PC, with Phase 1 to 3 content only.
 
 | Measure | Target | Measured |
 |---|---|---|
@@ -108,12 +114,12 @@ Targets. Measured values are from Studio on a desktop PC, with Phase 1 and 2 con
 | Visible parts from one player's position | under 5,000 | 2,486 in the whole world with 12 plots owned. One heavily built plot has 10,110, most of it hidden or out of range |
 | Server heartbeat with 12 players | 60 per second | 60 with 3 clients and 9 stand-ins |
 | Saved data per player | under 100 KB | 3 KB for the layout of 600 structures, plus 2 KB for digging |
-| Loading a bunker | under 100 ms | 280 to 405 ms for that heavily built plot, in one go |
+| Longest frame while a bunker loads | under 50 ms | 29 ms for that heavily built plot, which takes 1.1 s in all |
 
 ## Main risks
 
 | Risk | Plan |
 |---|---|
-| Large excavations create too many parts | Create exposed cells only. Phase 3 should spread the loading of a large bunker over several frames |
+| Large excavations create too many parts | Create exposed cells only, and spread the loading of a large bunker over many frames |
 | Lost or duplicated saves | Session locking, and refusing to save data that failed to migrate |
 | Scope grows before the loop is fun | Finish each phase's exit check before starting the next |

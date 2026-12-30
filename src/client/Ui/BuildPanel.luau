@@ -11,6 +11,8 @@ local PaintCatalog = require(Shared.Config.PaintCatalog)
 local StructureCatalog = require(Shared.Config.StructureCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local AssetLibrary = require(Shared.Util.AssetLibrary)
+local BunkerLayout = require(Shared.Util.BunkerLayout)
+local Progression = require(Shared.Util.Progression)
 local Widgets = require(script.Parent.Widgets)
 
 type Structure = StructureCatalog.Structure
@@ -34,7 +36,7 @@ export type BuildPanel = {
 	-- `compact` hides the catalog on touch screens, where it would cover what is being aimed at.
 	setPage: (selection: Selection?, touch: boolean, compact: boolean) -> (),
 	setHint: (text: string, bad: boolean) -> (),
-	setLocks: (deepestLayer: number) -> (),
+	setLocks: (isUnlocked: (structureId: string) -> boolean) -> (),
 	setPicked: (structureId: string?) -> (),
 	setTouchButtons: (names: { string }) -> (),
 	firstButton: () -> GuiObject?,
@@ -85,11 +87,7 @@ local function picture(parent: Instance, structure: Structure): ViewportFrame
 end
 
 function BuildPanel.priceText(cash: number, materials: { [string]: number }): string
-	local text = `${cash}`
-	for id, count in materials do
-		text ..= ` + {count} {id}`
-	end
-	return text
+	return Progression.costText({ cash = cash, materials = materials })
 end
 
 function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
@@ -170,7 +168,7 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		lock.TextXAlignment = Enum.TextXAlignment.Center
 		lock.BackgroundTransparency = 0.3
 		lock.BackgroundColor3 = Color3.fromHex(palette.bedrock)
-		lock.Text = `Dig to layer {structure.unlockLayer + 1}`
+		lock.Text = BunkerLayout.lockText(structure)
 		lock.Visible = false
 		Widgets.rounded(lock, 10)
 
@@ -363,9 +361,9 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 			hint.Visible = text ~= ""
 			hint.TextColor3 = Color3.fromHex(if bad then "#FF9C8F" else palette.cream)
 		end,
-		setLocks = function(deepestLayer: number)
+		setLocks = function(isUnlocked: (structureId: string) -> boolean)
 			for _, structure in StructureCatalog do
-				lockOf[structure.id].Visible = structure.unlockLayer > deepestLayer
+				lockOf[structure.id].Visible = not isUnlocked(structure.id)
 			end
 		end,
 		setPicked = function(structureId: string?)

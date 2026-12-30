@@ -1,25 +1,33 @@
 --!strict
--- Everything that can fill an underground cell.
+-- Everything a player can carry: rock and ore to sell, and the resources that things are built from.
 
 export type Material = {
 	id: string,
 	displayName: string,
 	colorHex: string,
+	-- "Haul" always takes backpack space. "Resource" goes to the bunker's storage first, and only what
+	-- does not fit there takes backpack space.
+	group: "Haul" | "Resource",
 	hardness: number, -- Digging power needed in total to break one cell.
 	sellPrice: number,
+	buyPrice: number, -- At the Resource Exchange. 0 is not for sale. Keep it above sellPrice.
 	minLayer: number, -- First layer where it appears; 0 is just below the surface.
-	-- "base" materials fill a layer. "ore" materials replace base cells at oreChance.
-	kind: "base" | "ore",
+	-- "base" materials fill a layer. "ore" materials replace base cells at oreChance. "made" ones are
+	-- never found in the ground.
+	kind: "base" | "ore" | "made",
 	oreChance: number,
 }
 
+-- The order decides which cells hold ore, so changing it moves the ore in every existing bunker.
 local materials: { Material } = {
 	{
 		id = "Dirt",
 		displayName = "Dirt",
 		colorHex = "#9C6B3F",
+		group = "Haul",
 		hardness = 2,
 		sellPrice = 1,
+		buyPrice = 0,
 		minLayer = 0,
 		kind = "base",
 		oreChance = 0,
@@ -28,8 +36,10 @@ local materials: { Material } = {
 		id = "Clay",
 		displayName = "Clay",
 		colorHex = "#C9784E",
+		group = "Haul",
 		hardness = 4,
 		sellPrice = 3,
+		buyPrice = 0,
 		minLayer = 4,
 		kind = "base",
 		oreChance = 0,
@@ -38,8 +48,10 @@ local materials: { Material } = {
 		id = "Stone",
 		displayName = "Stone",
 		colorHex = "#7F8A99",
+		group = "Resource",
 		hardness = 8,
 		sellPrice = 6,
+		buyPrice = 14,
 		minLayer = 10,
 		kind = "base",
 		oreChance = 0,
@@ -48,8 +60,10 @@ local materials: { Material } = {
 		id = "Copper",
 		displayName = "Copper Ore",
 		colorHex = "#E08A4B",
+		group = "Haul",
 		hardness = 6,
 		sellPrice = 12,
+		buyPrice = 0,
 		minLayer = 2,
 		kind = "ore",
 		oreChance = 0.08,
@@ -58,8 +72,10 @@ local materials: { Material } = {
 		id = "Iron",
 		displayName = "Iron Ore",
 		colorHex = "#D9C7B8",
+		group = "Haul",
 		hardness = 12,
 		sellPrice = 30,
+		buyPrice = 0,
 		minLayer = 8,
 		kind = "ore",
 		oreChance = 0.06,
@@ -68,11 +84,61 @@ local materials: { Material } = {
 		id = "GlowCrystal",
 		displayName = "Glow Crystal",
 		colorHex = "#5CF2E3",
+		group = "Haul",
 		hardness = 24,
 		sellPrice = 120,
+		buyPrice = 0,
 		minLayer = 18,
 		kind = "ore",
 		oreChance = 0.02,
+	},
+	{
+		id = "Wood",
+		displayName = "Wood",
+		colorHex = "#C08A4E",
+		group = "Resource",
+		hardness = 2,
+		sellPrice = 4,
+		buyPrice = 10,
+		minLayer = 2,
+		kind = "ore",
+		oreChance = 0.06,
+	},
+	{
+		id = "Scrap",
+		displayName = "Scrap",
+		colorHex = "#B5523B",
+		group = "Resource",
+		hardness = 4,
+		sellPrice = 4,
+		buyPrice = 10,
+		minLayer = 2,
+		kind = "ore",
+		oreChance = 0.05,
+	},
+	{
+		id = "Supplies",
+		displayName = "Supplies",
+		colorHex = "#6FBF5B",
+		group = "Resource",
+		hardness = 4,
+		sellPrice = 25,
+		buyPrice = 60,
+		minLayer = 3,
+		kind = "ore",
+		oreChance = 0.015,
+	},
+	{
+		id = "Metal",
+		displayName = "Metal",
+		colorHex = "#A9B9C9",
+		group = "Resource",
+		hardness = 1,
+		sellPrice = 32,
+		buyPrice = 75,
+		minLayer = 0,
+		kind = "made",
+		oreChance = 0,
 	},
 }
 
