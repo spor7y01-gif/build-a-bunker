@@ -4,12 +4,15 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
+local BuildConfig = require(ReplicatedStorage.Shared.Config.BuildConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
 local SpawnService = require(script.Parent.SpawnService)
+local WalletService = require(script.Parent.WalletService)
 
 local MAX_SEED = 2 ^ 31 - 1
 
@@ -31,11 +34,12 @@ local function onJoin(player: Player)
 		return
 	end
 	local playerData = PlayerSchema.newPlayer(
-		GameConfig.startingCash,
+		if RunService:IsStudio() then BuildConfig.studioStartingCash else GameConfig.startingCash,
 		GameConfig.startingToolId,
 		math.random(MAX_SEED)
 	)
 	data[player] = playerData
+	WalletService.open(player, playerData)
 	if not PlotService.assign(player, playerData.bunkers[1]) then
 		warn(`[SessionService] {player.Name} has no plot and joined as a visitor`)
 	end
@@ -44,6 +48,7 @@ end
 
 local function onLeave(player: Player)
 	PlotService.release(player)
+	WalletService.close(player)
 	data[player] = nil
 	ready[player] = nil
 end

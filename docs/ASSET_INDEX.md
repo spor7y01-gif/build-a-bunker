@@ -25,42 +25,42 @@ Sizes are width × height × depth in studs. A model has a few colliding parts, 
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.Shovel` | Pointed digging shovel with a D-shaped handle. | made | 1.3 × 6.1 × 0.4 | 8 | SmoothPlastic | RustyTool, SteelTool | None | Tools, digging | Original, project-owned |
-| `model.Pickaxe` | Two-ended pickaxe for hard rock. | made | 0.6 × 4.3 × 4.4 | 7 | Metal, SmoothPlastic | One | None | Tools, digging | Original, project-owned |
-| `model.PowerDrill` | Two-handed drill with a stepped bit and a clip-on battery. | made | 1.9 × 2.5 × 4.5 | 10 | Metal, Neon, SmoothPlastic | One | DrillBit | Tools, digging | Original, project-owned |
+| `model.Shovel` | Pointed digging shovel with a D-shaped handle. | checked | 1.3 × 6.1 × 0.4 | 8 | SmoothPlastic | RustyTool, SteelTool | None | Tools, digging | Original, project-owned |
+| `model.Pickaxe` | Two-ended pickaxe for hard rock. | checked | 0.6 × 4.3 × 4.4 | 7 | Metal, SmoothPlastic | One | None | Tools, digging | Original, project-owned |
+| `model.PowerDrill` | Two-handed drill with a stepped bit and a clip-on battery. | checked | 1.9 × 2.5 × 4.5 | 10 | Metal, Neon, SmoothPlastic | One | DrillBit | Tools, digging | Original, project-owned |
 | `model.RepairWrench` | Oversized open-ended wrench for repairs. | made | 1.4 × 4.4 × 0.3 | 6 | Metal, SmoothPlastic | One | None | Tools, repairs | Original, project-owned |
 
 ### Bunker architecture
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.WallPanel` | Solid wall with a skirting rail, a top rail and two ribs. | made | 8 × 8 × 0.6 | 5 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, structural upgrades | Original, project-owned |
-| `model.DoorwayWall` | Wall with an open doorway wide enough for two players. | made | 8 × 8 × 0.8 | 6 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, structural upgrades | Original, project-owned |
-| `model.FloorPanel` | Flat floor tile with a raised border. | made | 8 × 0.2 × 8 | 2 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, structural upgrades | Original, project-owned |
-| `model.CeilingPanel` | Ceiling tile carried by two beams. | made | 8 × 0.7 × 8 | 3 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, structural upgrades | Original, project-owned |
+| `model.WallPanel` | Solid wall with a skirting rail, a top rail and two ribs. | checked | 8 × 8 × 0.6 | 5 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, structural upgrades | Original, project-owned |
+| `model.DoorwayWall` | Wall with an open doorway wide enough for two players. | checked | 8 × 8 × 0.8 | 6 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, structural upgrades | Original, project-owned |
+| `model.FloorPanel` | Flat floor tile with a raised border. | checked | 8 × 0.2 × 8 | 2 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, structural upgrades | Original, project-owned |
+| `model.CeilingPanel` | Ceiling tile carried by two beams. | checked | 8 × 0.7 × 8 | 3 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, structural upgrades | Original, project-owned |
 | `model.SupportPillar` | Square post with braced head and foot. | made | 3.4 × 8 × 3.2 | 5 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, ceiling support | Original, project-owned |
 | `model.Stairs` | One-cell flight that climbs from front to back. | checked | 7.6 × 7.7 × 8 | 11 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, movement | Original, project-owned |
 | `model.Ladder` | Wall ladder that stacks from cell to cell. | checked | 3 × 8 × 0.4 | 9 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, movement | Original, project-owned |
-| `model.WallLamp` | Caged work light mounted high on a wall. | made | 1.8 × 1 × 0.9 | 5 | Neon, SmoothPlastic | One | None | Construction, power | Original, project-owned |
+| `model.WallLamp` | Caged work light mounted high on a wall. | checked | 1.8 × 1 × 0.9 | 5 | Neon, SmoothPlastic | One | None | Construction, power | Original, project-owned |
 
 ### Doors and hatches
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.BlastDoor` | Heavy hinged door with a wheel lock and hazard-orange frame. | made | 8 × 8 × 1.8 | 15 | Metal, Neon, SmoothPlastic | One | DoorLeaf | Construction, disasters | Original, project-owned |
+| `model.BlastDoor` | Heavy hinged door with a wheel lock and hazard-orange frame. | checked | 8 × 8 × 1.8 | 15 | Metal, Neon, SmoothPlastic | One | DoorLeaf | Construction, disasters | Original, project-owned |
 
 ### Power generation
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.HandCrankGenerator` | Starter generator with a copper coil and a big orange crank wheel. | made | 6 × 4.8 × 5.1 | 10 | Metal, Neon, SmoothPlastic | One | CrankWheel | Power | Original, project-owned |
+| `model.HandCrankGenerator` | Starter generator with a copper coil and a big orange crank wheel. | checked | 6 × 4.8 × 5.1 | 10 | Metal, Neon, SmoothPlastic | One | CrankWheel | Power | Original, project-owned |
 | `model.BatteryBank` | Rack of four cells with charge lights. | made | 6.4 × 6.2 × 3.5 | 9 | Neon, SmoothPlastic | One | None | Power storage (Phase 5) | Original, project-owned |
 
 ### Ventilation
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.VentFan` | Box fan in a duct frame with four paddle blades. | made | 7 × 7.4 × 2.5 | 11 | Metal, Neon, SmoothPlastic | One | FanBlade | Air | Original, project-owned |
+| `model.VentFan` | Box fan in a duct frame with four paddle blades. | checked | 7 × 7.4 × 2.5 | 11 | Metal, Neon, SmoothPlastic | One | FanBlade | Air | Original, project-owned |
 
 ### Water purification
 
@@ -86,11 +86,11 @@ Sizes are width × height × depth in studs. A model has a few colliding parts, 
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.StorageCrate` | Banded wooden crate with a lifting lid. | made | 5.8 × 4.2 × 4.4 | 8 | Metal, SmoothPlastic | One | Lid | Storage | Original, project-owned |
-| `model.BunkBed` | Two-level metal bunk with blue blankets. | made | 7.6 × 7 × 4 | 12 | Metal, SmoothPlastic | One | None | Construction, comfort | Original, project-owned |
-| `model.Table` | Plain wooden table on steel legs. | made | 6.4 × 3 × 3.8 | 5 | SmoothPlastic | One | None | Construction, comfort | Original, project-owned |
-| `model.Stool` | Round shop stool with a padded seat. | made | 1.9 × 2 × 1.9 | 3 | Metal, SmoothPlastic | One | None | Construction, comfort | Original, project-owned |
-| `model.Shelf` | Tall steel shelf stocked with tins and boxes. | made | 6.3 × 6.6 × 1.8 | 11 | Metal, SmoothPlastic | One | None | Construction, storage | Original, project-owned |
+| `model.StorageCrate` | Banded wooden crate with a lifting lid. | checked | 5.8 × 4.2 × 4.4 | 8 | Metal, SmoothPlastic | One | Lid | Storage | Original, project-owned |
+| `model.BunkBed` | Two-level metal bunk with blue blankets. | checked | 7.6 × 7 × 4 | 12 | Metal, SmoothPlastic | One | None | Construction, comfort | Original, project-owned |
+| `model.Table` | Plain wooden table on steel legs. | checked | 6.4 × 3 × 3.8 | 5 | SmoothPlastic | One | None | Construction, comfort | Original, project-owned |
+| `model.Stool` | Round shop stool with a padded seat. | checked | 1.9 × 2 × 1.9 | 3 | Metal, SmoothPlastic | One | None | Construction, comfort | Original, project-owned |
+| `model.Shelf` | Tall steel shelf stocked with tins and boxes. | checked | 6.3 × 6.6 × 1.8 | 11 | Metal, SmoothPlastic | One | None | Construction, storage | Original, project-owned |
 
 ### Structural materials
 

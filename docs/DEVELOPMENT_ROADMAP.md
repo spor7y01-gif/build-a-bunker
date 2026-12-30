@@ -21,7 +21,7 @@ A phase is finished when its exit check passes in Roblox Studio, not when its co
 - [x] Reference library for 26 categories, asset index and generation scripts
 - [x] First models for digging, tools, construction, furniture and early machines
 - [x] First 12 sounds and 12 icons, as files
-- [ ] Check every model in Roblox Studio
+- [ ] Check every model in Roblox Studio (18 done)
 - [ ] Upload the sounds and icons, and fill in their ids
 - [x] Swing motions for the shovels, pickaxe and wrench, and a drill hold
 - [ ] Dig dust, disaster effects
@@ -42,14 +42,17 @@ The phases below follow Jaden's plan of 2026-12-30, which replaced the earlier f
 
 **Exit check:** the multi-client test in `tests/studio` passes. It does.
 
-## Phase 2: Digging and building
+## Phase 2: Digging and building (done, except checks on real devices)
 
-- Digging with range and cooldown checks on top of `PlotService.dig`, ore from the secret seed, pickups
-- Construction catalog, placement preview, rotation, moving, removal, recolor, upgrades, undo
-- Compact bunker layouts, with controls for keyboard, gamepad and touch
-- Measure a fully dug plot, and merge cell faces if it needs too many parts
+- [x] Digging with range and cooldown checks, ore from the secret seed, pickups
+- [x] Catalog of 18 structures, three building materials and 10 paints
+- [x] Placement preview, rotation, moving, selling, recolor, upgrades, undo
+- [x] Compact bunker layouts, with controls for keyboard, gamepad and touch
+- [x] Measure a heavily dug plot. Cell faces are not merged, because it stays near the target
+- [ ] Try it with a real gamepad and on a real phone
 
-**Exit check:** a layout survives being turned into save data and back, and visitors cannot change it.
+**Exit check:** a layout survives being turned into save data and back, and visitors cannot change it. The
+`Phase2` test in `tests/studio` covers both and passes.
 
 ## Phase 3: Economy, inventory, tools and saving
 
@@ -97,19 +100,20 @@ everything as it was.
 
 ## Performance budget
 
-Targets. Measured values are from Studio on a desktop PC, with Phase 1 content only.
+Targets. Measured values are from Studio on a desktop PC, with Phase 1 and 2 content only.
 
 | Measure | Target | Measured |
 |---|---|---|
 | Frame rate on a low-end phone | 30 | not yet |
-| Visible parts from one player's position | under 5,000 | 2,306 in the whole world with 12 plots owned |
+| Visible parts from one player's position | under 5,000 | 2,486 in the whole world with 12 plots owned. One heavily built plot has 10,110, most of it hidden or out of range |
 | Server heartbeat with 12 players | 60 per second | 60 with 3 clients and 9 stand-ins |
-| Saved data per player | under 100 KB | not yet |
+| Saved data per player | under 100 KB | 3 KB for the layout of 600 structures, plus 2 KB for digging |
+| Loading a bunker | under 100 ms | 280 to 405 ms for that heavily built plot, in one go |
 
 ## Main risks
 
 | Risk | Plan |
 |---|---|
-| Large excavations create too many parts | Create exposed cells only; measure a fully dug plot in Phase 2 |
+| Large excavations create too many parts | Create exposed cells only. Phase 3 should spread the loading of a large bunker over several frames |
 | Lost or duplicated saves | Session locking, and refusing to save data that failed to migrate |
 | Scope grows before the loop is fun | Finish each phase's exit check before starting the next |

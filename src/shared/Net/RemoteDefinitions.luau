@@ -9,6 +9,23 @@ export type RemoteDefinition = {
 	validate: (...any) -> boolean,
 }
 
+-- True when there are exactly `count` arguments and all are whole numbers of a sensible size.
+local function integers(count: number, ...: any): boolean
+	if select("#", ...) ~= count then
+		return false
+	end
+	for _, value in { ... } do
+		if type(value) ~= "number" or value % 1 ~= 0 or math.abs(value) > 1e6 then
+			return false
+		end
+	end
+	return true
+end
+
+local function isId(value: any): boolean
+	return type(value) == "string" and #value > 0 and #value <= 40
+end
+
 local definitions: { [string]: RemoteDefinition } = {
 	-- The client has started its controllers and can receive state.
 	ClientReady = {
@@ -29,6 +46,87 @@ local definitions: { [string]: RemoteDefinition } = {
 				and type(userId) == "number"
 				and userId == userId
 				and type(allowed) == "boolean"
+		end,
+	},
+
+	-- One swing at a cell: plot, x, y, z. DigService also holds each player to their tool's speed.
+	Dig = {
+		burst = 6,
+		perSecond = 8,
+		validate = function(...: any): boolean
+			return integers(4, ...)
+		end,
+	},
+
+	-- Throws away everything carried of one material.
+	DiscardMaterial = {
+		burst = 6,
+		perSecond = 2,
+		validate = function(...: any): boolean
+			return select("#", ...) == 1 and isId((...))
+		end,
+	},
+
+	-- Structure, plot, x, y, z, rotation.
+	PlaceStructure = {
+		burst = 10,
+		perSecond = 6,
+		validate = function(...: any): boolean
+			return isId((...)) and integers(5, select(2, ...))
+		end,
+	},
+
+	-- Plot, placement, x, y, z, rotation.
+	MoveStructure = {
+		burst = 6,
+		perSecond = 4,
+		validate = function(...: any): boolean
+			return integers(6, ...)
+		end,
+	},
+
+	-- Plot, placement.
+	SellStructure = {
+		burst = 6,
+		perSecond = 4,
+		validate = function(...: any): boolean
+			return integers(2, ...)
+		end,
+	},
+
+	-- Plot, placement.
+	UpgradeStructure = {
+		burst = 6,
+		perSecond = 4,
+		validate = function(...: any): boolean
+			return integers(2, ...)
+		end,
+	},
+
+	-- Plot, placement, paint code.
+	PaintStructure = {
+		burst = 8,
+		perSecond = 4,
+		validate = function(...: any): boolean
+			return integers(3, ...)
+		end,
+	},
+
+	-- Plot, placement. Opens or closes it.
+	ToggleDoor = {
+		burst = 4,
+		perSecond = 2,
+		validate = function(...: any): boolean
+			return integers(2, ...)
+		end,
+	},
+
+	-- Takes back the player's own last building action.
+	UndoBuild = {
+		burst = 5,
+		perSecond = 4,
+		validate = function(...: any): boolean
+			return select("#", ...) == 0
 		end,
 	},
 }

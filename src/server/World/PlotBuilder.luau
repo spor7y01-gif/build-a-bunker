@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local WorldConfig = require(ReplicatedStorage.Shared.Config.WorldConfig)
 local PlotLayout = require(ReplicatedStorage.Shared.Util.PlotLayout)
+local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
 local Kit = require(script.Parent.Kit)
 
 export type Site = {
@@ -98,7 +99,7 @@ local function buildFence(parent: Instance, origin: CFrame)
 end
 
 function PlotBuilder.buildSite(parent: Instance, site: WorldConfig.PlotSite): Site
-	local origin = CFrame.new(site.x, 0, site.z) * CFrame.Angles(0, site.facing * math.pi / 2, 0)
+	local origin = PlotSpace.originOf(site)
 	local model = Kit.model(parent, `Plot{site.id}`)
 
 	local lawn = PlotLayout.centeredRect(0, 0, width, depth)
@@ -289,26 +290,6 @@ local function buildRoom(parent: Instance, origin: CFrame)
 		})
 	end
 	Kit.lamp(room, center * CFrame.new(0, cellStuds - 1, 0), 30)
-
-	-- A cot along the left wall, supplies on the right.
-	Kit.part(
-		room,
-		Vector3.new(4, 1.4, 8),
-		center * CFrame.new(-9, 1.1, 0),
-		{ name = "Cot", color = palette.wood }
-	)
-	Kit.part(room, Vector3.new(3.6, 0.6, 7.6), center * CFrame.new(-9, 2.1, 0), {
-		name = "Blanket",
-		color = "#D9534F",
-		decoration = true,
-	})
-	Kit.part(room, Vector3.new(3, 0.6, 1.6), center * CFrame.new(-9, 2.6, -2.8), {
-		name = "Pillow",
-		color = palette.cream,
-		decoration = true,
-	})
-	Kit.crate(room, center * CFrame.new(9, 0.4, 3), 3.4)
-	Kit.crate(room, center * CFrame.new(9, 0.4, -1.4) * CFrame.Angles(0, 0.25, 0), 2.6)
 end
 
 local function buildDigSite(parent: Instance, origin: CFrame)

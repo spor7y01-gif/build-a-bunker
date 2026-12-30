@@ -26,6 +26,17 @@ return {
 		assert(newer.gems == nil and newer.money == 5, "ran a step it had already passed")
 	end,
 
+	["version 1 gets an empty layout and keeps its digging"] = function()
+		local old: any = {
+			version = 1,
+			bunkers = { { seed = 9, excavated = "ff", structures = {} } },
+		}
+		assert(PlayerSchema.migrate(old))
+		local bunker = old.bunkers[1]
+		assert(bunker.layout == "" and bunker.structures == nil)
+		assert(bunker.seed == 9 and bunker.excavated == "ff")
+	end,
+
 	["unreadable or newer saves are refused"] = function()
 		for _, bad in { {}, "x", { version = 0 }, { version = 1.5 }, { version = 99 } } :: { any } do
 			assert(not PlayerSchema.migrate(bad), "accepted a bad save")

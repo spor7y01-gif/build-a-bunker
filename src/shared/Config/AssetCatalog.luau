@@ -22,7 +22,18 @@ local tools: { [string]: ModelRef } = {
 }
 
 local structures: { [string]: ModelRef } = {
+	WallPanel = { model = "WallPanel" },
+	DoorwayWall = { model = "DoorwayWall" },
+	FloorPanel = { model = "FloorPanel" },
+	CeilingPanel = { model = "CeilingPanel" },
 	SupportPillar = { model = "SupportPillar" },
+	Ladder = { model = "Ladder" },
+	Stairs = { model = "Stairs" },
+	WallLamp = { model = "WallLamp" },
+	BunkBed = { model = "BunkBed" },
+	Table = { model = "Table" },
+	Stool = { model = "Stool" },
+	Shelf = { model = "Shelf" },
 	BlastDoor = { model = "BlastDoor" },
 	HandCrankGenerator = { model = "HandCrankGenerator" },
 	VentFan = { model = "VentFan" },

@@ -11,4 +11,13 @@ function NetworkController.send(name: string, ...: any)
 	remote:FireServer(...)
 end
 
+-- Short lines from the server for the player to read. `kind` is "Good" or "Bad".
+function NetworkController.onNotice(listener: (kind: string, message: string) -> ())
+	task.spawn(function()
+		local notice = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Notice")
+		assert(notice:IsA("RemoteEvent"), "Notice is not a RemoteEvent")
+		notice.OnClientEvent:Connect(listener)
+	end)
+end
+
 return NetworkController

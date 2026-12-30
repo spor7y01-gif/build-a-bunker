@@ -1,21 +1,49 @@
 --!strict
--- Owns every plot: who has it, who may build on it, and which cells are dug. Any system that changes
--- a bunker must go through this service, so ownership is always checked in one place.
+-- Owns every plot: who has it, who may build on it, which cells are dug and what stands in them. Any
+-- system that changes a bunker must go through this service, so ownership is always checked in one
+-- place. It knows nothing about costs, tools or distance, which belong to DigService and BuildService.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local MaterialCatalog = require(ReplicatedStorage.Shared.Config.MaterialCatalog)
+local PaintCatalog = require(ReplicatedStorage.Shared.Config.PaintCatalog)
+local TierCatalog = require(ReplicatedStorage.Shared.Config.TierCatalog)
 local WorldConfig = require(ReplicatedStorage.Shared.Config.WorldConfig)
+local BuildCost = require(ReplicatedStorage.Shared.Util.BuildCost)
+local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
 local CellSet = require(ReplicatedStorage.Shared.Util.CellSet)
 local Grid = require(ReplicatedStorage.Shared.Util.Grid)
-local PlotLayout = require(ReplicatedStorage.Shared.Util.PlotLayout)
 local PlotRules = require(ReplicatedStorage.Shared.Util.PlotRules)
+local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
 local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
 local CellRenderer = require(script.Parent.Parent.World.CellRenderer)
+local OreField = require(script.Parent.Parent.World.OreField)
 local PlotBuilder = require(script.Parent.Parent.World.PlotBuilder)
+local StructureRenderer = require(script.Parent.Parent.World.StructureRenderer)
 local NetworkService = require(script.Parent.NetworkService)
+local WalletService = require(script.Parent.WalletService)
 local WorldService = require(script.Parent.WorldService)
+
+type Placement = BunkerLayout.Placement
+type Material = MaterialCatalog.Material
+
+-- What exists only while a plot is owned.
+type Home = {
+	owner: Player,
+	bunker: PlayerSchema.Bunker,
+	open: CellSet.CellSet,
+	-- The same cells again, one set per layer. Each is published as an attribute on `contents`, so
+	-- digging one cell sends 64 characters instead of the whole plot.
+	layers: { [number]: CellSet.CellSet },
+	deepestLayer: number,
+	damage: { [number]: number },
+	layout: BunkerLayout.BunkerLayout,
+	cells: CellRenderer.CellRenderer,
+	structures: StructureRenderer.StructureRenderer,
+	contents: Folder,
+}
 
 type Plot = {
 	id: number,
@@ -23,17 +51,14 @@ type Plot = {
 	-- Attributes on this are how clients learn who owns the plot and who may build.
 	state: Configuration,
 	access: PlotRules.Access,
-	owner: Player?,
-	bunker: PlayerSchema.Bunker?,
-	open: CellSet.CellSet?,
-	renderer: CellRenderer.CellRenderer?,
-	contents: Folder?, -- Everything that exists only while the plot is owned.
+	home: Home?,
 }
 
 local size = GameConfig.plotCells
 local VACANT_COLOR = WorldConfig.palette.concrete
 local OWNED_COLOR = WorldConfig.palette.lamp
-local NOT_OWNED = "the plot has no owner"
+local NO_BUNKER = "no bunker here"
+local NO_PERMISSION = "no permission"
 
 local PlotService = { Name = "PlotService" }
 
@@ -51,7 +76,7 @@ local function getPlot(plotId: any): Plot?
 end
 
 local function publishState(plot: Plot)
-	local owner = plot.owner
+	local owner = if plot.home then plot.home.owner else nil
 	plot.state:SetAttribute("OwnerUserId", if owner then owner.UserId else 0)
 	plot.state:SetAttribute("OwnerName", if owner then owner.DisplayName else "")
 	if owner then
@@ -66,11 +91,71 @@ local function setBuilder(plot: Plot, userId: number, allowed: boolean)
 	plot.state:SetAttribute(`Builder_{userId}`, if allowed then true else nil)
 end
 
-local function openCell(plot: Plot, x: number, y: number, z: number)
-	local open = assert(plot.open, NOT_OWNED)
-	local renderer = assert(plot.renderer, NOT_OWNED)
-	open.add(Grid.toIndex(size, x, y, z))
-	renderer.reveal(x, y, z)
+local function publishLayer(home: Home, y: number)
+	home.contents:SetAttribute(`Open_{y}`, home.layers[y].serialize())
+end
+
+local function openCell(home: Home, x: number, y: number, z: number)
+	home.open.add(Grid.toIndex(size, x, y, z))
+	home.layers[y].add(x + z * size.x)
+	if y > home.deepestLayer then
+		home.deepestLayer = y
+		home.contents:SetAttribute("DeepestLayer", y)
+	end
+	home.cells.reveal(x, y, z)
+end
+
+local function refreshWall(home: Home, placement: Placement)
+	local structure = BunkerLayout.structure(placement.structureId)
+	if structure and structure.slot == "Wall" then
+		home.cells.refreshSide(placement.x, placement.y, placement.z, placement.rotation)
+	end
+end
+
+local function show(home: Home, placement: Placement, model: Model)
+	home.layout.add(placement)
+	home.structures.show(placement, model)
+	refreshWall(home, placement)
+end
+
+local function hide(home: Home, placement: Placement)
+	home.layout.remove(placement.id)
+	home.structures.remove(placement.id)
+	refreshWall(home, placement)
+end
+
+local function characterPositions(): { Vector3 }
+	local positions: { Vector3 } = {}
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if character and character.PrimaryPart then
+			table.insert(positions, character:GetPivot().Position)
+		end
+	end
+	return positions
+end
+
+-- The plot's bunker if the player may change it, or nil and the reason they may not.
+local function enter(player: Player, plotId: any): (Home?, string?)
+	local plot = getPlot(plotId)
+	if not plot or not plot.home then
+		return nil, NO_BUNKER
+	end
+	if not PlotRules.canBuild(plot.access, player.UserId) then
+		return nil, NO_PERMISSION
+	end
+	return plot.home, nil
+end
+
+local function digError(home: Home, x: any, y: any, z: any): string?
+	return PlotRules.digError(size, home.open.has, function(index: number): boolean
+		return protected[index] == true
+	end, x, y, z) or home.layout.digError(x, y, z)
+end
+
+local function dig(home: Home, x: number, y: number, z: number)
+	openCell(home, x, y, z)
+	publishLayer(home, y)
 end
 
 -- Moves anyone in the bunker to the hub. Without this, visitors would be left inside solid ground
@@ -94,7 +179,7 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 	assert(not plotByOwner[player], `{player.Name} already has a plot`)
 	local free: Plot? = nil
 	for _, plot in plots do
-		if not plot.owner then
+		if not plot.home then
 			free = plot
 			break
 		end
@@ -111,28 +196,93 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 		return false
 	end
 
-	plot.owner = player
-	plot.bunker = bunker
-	plot.open = open
-	plot.access = { ownerUserId = player.UserId, builders = {} }
-	plotByOwner[player] = plot
+	local saved, problem = BunkerLayout.read(bunker.layout)
+	if not saved then
+		warn(`[PlotService] could not read the layout of {player.Name}: {problem}`)
+		return false
+	end
 
 	local contents = Instance.new("Folder")
 	contents.Name = `Bunker{plot.id}`
+	contents:SetAttribute("PlotId", plot.id)
 	local cells = Instance.new("Folder")
 	cells.Name = "Cells"
 	cells.Parent = contents
-	plot.contents = contents
-	plot.renderer = CellRenderer.new(cells, plot.site.origin, open.has)
+	local structures = Instance.new("Folder")
+	structures.Name = "Structures"
+	structures.Parent = contents
+
+	local layout = BunkerLayout.new(open.has)
+	local home: Home = {
+		owner = player,
+		bunker = bunker,
+		open = open,
+		layers = {},
+		deepestLayer = 0,
+		damage = {},
+		layout = layout,
+		cells = CellRenderer.new(
+			cells,
+			plot.id,
+			open.has,
+			layout.hasWall,
+			function(x: number, y: number, z: number): Material
+				return OreField.at(MaterialCatalog, bunker.seed, Grid.toIndex(size, x, y, z), y)
+			end
+		),
+		structures = StructureRenderer.new(structures, plot.id),
+		contents = contents,
+	}
+	plot.home = home
+	plot.access = { ownerUserId = player.UserId, builders = {} }
+	plotByOwner[player] = plot
 
 	for _, cell in WorldConfig.starterOpenCells do
 		open.add(Grid.toIndex(size, cell.x, cell.y, cell.z))
 	end
+	for y = 0, size.y - 1 do
+		home.layers[y] = assert(CellSet.new(size.x * size.z))
+	end
 	for index = 0, Grid.count(size) - 1 do
 		if open.has(index) then
-			openCell(plot, Grid.fromIndex(size, index))
+			openCell(home, Grid.fromIndex(size, index))
 		end
 	end
+	for y = 0, size.y - 1 do
+		publishLayer(home, y)
+	end
+
+	-- A structure may hang on another one that comes later in the list, so keep going while any fit.
+	local waiting = saved
+	local progress = true
+	while progress and #waiting > 0 do
+		progress = false
+		local later: { Placement } = {}
+		for _, placement in waiting do
+			if
+				layout.placeError(
+					placement.structureId,
+					placement.x,
+					placement.y,
+					placement.z,
+					placement.rotation
+				)
+			then
+				table.insert(later, placement)
+			else
+				show(home, placement, home.structures.build(placement))
+				progress = true
+			end
+		end
+		waiting = later
+	end
+	-- Only a change to the catalog or the rules can cause this. The owner gets their money back.
+	for _, placement in waiting do
+		warn(`[PlotService] {placement.structureId} no longer fits in the bunker of {player.Name}`)
+		local structure = assert(BunkerLayout.structure(placement.structureId))
+		WalletService.grant(player, BuildCost.place(structure))
+	end
+
 	PlotBuilder.buildStarter(contents, plot.site.origin)
 	contents.Parent = WorldService.getFolder()
 	plot.site.hatch.Parent = nil
@@ -141,30 +291,62 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 	return true
 end
 
+-- Copies the current state of the player's bunker into their save data. Phase 3 calls this before
+-- each save.
+function PlotService.writeBack(player: Player)
+	local plot = plotByOwner[player]
+	local home = if plot then plot.home else nil
+	if home then
+		home.bunker.excavated = home.open.serialize()
+		home.bunker.layout = home.layout.encode()
+	end
+end
+
 -- Writes the bunker back to its save data and clears the plot for the next player.
 function PlotService.release(player: Player)
 	local plot = plotByOwner[player]
-	if not plot then
+	local home = if plot then plot.home else nil
+	if not plot or not home then
 		return
 	end
 	evacuate(plot)
-
-	local bunker = assert(plot.bunker, NOT_OWNED)
-	bunker.excavated = assert(plot.open, NOT_OWNED).serialize()
+	PlotService.writeBack(player)
 
 	for userId in table.clone(plot.access.builders) do
 		setBuilder(plot, userId, false)
 	end
-	assert(plot.contents, NOT_OWNED):Destroy()
+	home.contents:Destroy()
 	plot.site.hatch.Parent = WorldService.getFolder()
-	plot.contents = nil
-	plot.renderer = nil
-	plot.open = nil
-	plot.bunker = nil
-	plot.owner = nil
+	plot.home = nil
 	plot.access = { ownerUserId = nil, builders = {} }
 	plotByOwner[player] = nil
 	publishState(plot)
+end
+
+-- Nil when nobody owns the plot.
+function PlotService.getOwner(plotId: any): Player?
+	local plot = getPlot(plotId)
+	return if plot and plot.home then plot.home.owner else nil
+end
+
+-- The deepest layer that has been dug. The first layer is 0.
+function PlotService.getDeepestLayer(plotId: any): number
+	local plot = getPlot(plotId)
+	return if plot and plot.home then plot.home.deepestLayer else 0
+end
+
+-- Where new pickups and other temporary things in a bunker go. Cleared with the plot.
+function PlotService.getContents(plotId: any): Folder?
+	local plot = getPlot(plotId)
+	return if plot and plot.home then plot.home.contents else nil
+end
+
+function PlotService.isOpen(plotId: any, x: any, y: any, z: any): boolean
+	local plot = getPlot(plotId)
+	return plot ~= nil
+		and plot.home ~= nil
+		and Grid.contains(size, x, y, z)
+		and plot.home.open.has(Grid.toIndex(size, x, y, z))
 end
 
 function PlotService.getPlotId(player: Player): number?
@@ -196,48 +378,217 @@ function PlotService.setBuilder(owner: Player, targetUserId: number, allowed: bo
 	return true
 end
 
--- Digs one cell. Returns false and a reason when it is not allowed. The caller is responsible for
--- tool, distance and cooldown checks, which arrive with digging in Phase 2.
+-- Opens one cell at once. Returns false and a reason when it is not allowed.
 function PlotService.dig(player: Player, plotId: any, x: any, y: any, z: any): (boolean, string?)
-	local plot = getPlot(plotId)
-	if not plot or not plot.open then
-		return false, "no bunker here"
+	local home, denied = enter(player, plotId)
+	if not home then
+		return false, denied
 	end
-	if not PlotRules.canBuild(plot.access, player.UserId) then
-		return false, "no permission"
-	end
-	local reason = PlotRules.digError(size, plot.open.has, function(index: number): boolean
-		return protected[index] == true
-	end, x, y, z)
+	local reason = digError(home, x, y, z)
 	if reason then
 		return false, reason
 	end
-	openCell(plot, x, y, z)
+	dig(home, x, y, z)
 	return true, nil
+end
+
+-- Hits a cell with a tool. Damage stays until the cell breaks, and builders share it. Returns whether
+-- the hit counted, why not, and the material when the cell broke. The caller is responsible for tool,
+-- distance and cooldown checks.
+function PlotService.damageCell(
+	player: Player,
+	plotId: any,
+	x: any,
+	y: any,
+	z: any,
+	power: number
+): (boolean, string?, Material?)
+	local home, denied = enter(player, plotId)
+	if not home then
+		return false, denied, nil
+	end
+	local reason = digError(home, x, y, z)
+	if reason then
+		return false, reason, nil
+	end
+
+	local index = Grid.toIndex(size, x, y, z)
+	local material = OreField.at(MaterialCatalog, home.bunker.seed, index, y)
+	local damage = (home.damage[index] or 0) + power
+	if damage < material.hardness then
+		home.damage[index] = damage
+		home.contents:SetAttribute(`Damage_{index}`, damage / material.hardness)
+		return true, nil, nil
+	end
+	home.damage[index] = nil
+	home.contents:SetAttribute(`Damage_{index}`, nil)
+	dig(home, x, y, z)
+	return true, nil, material
+end
+
+function PlotService.getPlacement(plotId: any, placementId: any): Placement?
+	local plot = getPlot(plotId)
+	return if plot and plot.home then plot.home.layout.get(placementId) else nil
+end
+
+-- Adds a structure. `restored` brings back one that was removed, with its old id and look. Returns the
+-- placement, or nil and the reason it does not fit.
+function PlotService.placeStructure(
+	player: Player,
+	plotId: any,
+	structureId: string,
+	x: number,
+	y: number,
+	z: number,
+	rotation: number,
+	restored: Placement?
+): (Placement?, string?)
+	local home, denied = enter(player, plotId)
+	if not home then
+		return nil, denied
+	end
+	local reason = home.layout.placeError(structureId, x, y, z, rotation)
+	if reason then
+		return nil, reason
+	end
+	local placement: Placement = {
+		id = if restored then restored.id else home.layout.nextId(),
+		structureId = structureId,
+		x = x,
+		y = y,
+		z = z,
+		rotation = rotation,
+		tier = if restored then restored.tier else 1,
+		paint = if restored then restored.paint else 0,
+	}
+	local model = home.structures.build(placement)
+	if StructureRenderer.traps(model, structureId, characterPositions()) then
+		model:Destroy()
+		return nil, "someone is standing there"
+	end
+	show(home, placement, model)
+	return placement, nil
+end
+
+-- Returns the structure that was removed, or nil and the reason it cannot go.
+function PlotService.removeStructure(
+	player: Player,
+	plotId: any,
+	placementId: number
+): (Placement?, string?)
+	local home, denied = enter(player, plotId)
+	if not home then
+		return nil, denied
+	end
+	local reason = home.layout.removeError(placementId)
+	if reason then
+		return nil, reason
+	end
+	local placement = assert(home.layout.get(placementId))
+	hide(home, placement)
+	return placement, nil
+end
+
+-- Returns the structure as it was before the move, or nil and the reason it cannot move there.
+function PlotService.moveStructure(
+	player: Player,
+	plotId: any,
+	placementId: number,
+	x: number,
+	y: number,
+	z: number,
+	rotation: number
+): (Placement?, string?)
+	local home, denied = enter(player, plotId)
+	if not home then
+		return nil, denied
+	end
+	local reason = home.layout.removeError(placementId)
+	if reason then
+		return nil, reason
+	end
+	local before = assert(home.layout.get(placementId))
+	reason = home.layout.placeError(before.structureId, x, y, z, rotation, placementId)
+	if reason then
+		return nil, reason
+	end
+
+	local after = table.clone(before)
+	after.x, after.y, after.z, after.rotation = x, y, z, rotation
+	-- A new model, because clients turn the moving pieces of the old one.
+	local model = home.structures.build(after)
+	if StructureRenderer.traps(model, after.structureId, characterPositions()) then
+		model:Destroy()
+		return nil, "someone is standing there"
+	end
+	hide(home, before)
+	show(home, after, model)
+	return before, nil
+end
+
+-- Changes what a structure is made of and its color. Returns how it was before.
+function PlotService.restyleStructure(
+	player: Player,
+	plotId: any,
+	placementId: number,
+	tier: number,
+	paint: number
+): (Placement?, string?)
+	local home, denied = enter(player, plotId)
+	if not home then
+		return nil, denied
+	end
+	local before = home.layout.get(placementId)
+	if not before then
+		return nil, "it is no longer there"
+	end
+	local structure = assert(BunkerLayout.structure(before.structureId))
+	if tier ~= before.tier and not (structure.hasTiers and TierCatalog[tier]) then
+		return nil, "it cannot be upgraded"
+	end
+	if paint ~= before.paint then
+		local known = paint == 0
+		for _, entry in PaintCatalog do
+			known = known or entry.code == paint
+		end
+		if not known or not structure.paintSlot then
+			return nil, "it cannot be painted"
+		end
+	end
+	home.layout.restyle(placementId, tier, paint)
+	home.structures.restyle(assert(home.layout.get(placementId)))
+	return before, nil
+end
+
+-- Anyone may use a door, so visitors are never locked in. Returns false when there is no such door.
+function PlotService.toggleDoor(plotId: any, placementId: number): boolean
+	local plot = getPlot(plotId)
+	local home = if plot then plot.home else nil
+	local placement = if home then home.layout.get(placementId) else nil
+	local structure = if placement then BunkerLayout.structure(placement.structureId) else nil
+	local model = if home then home.structures.get(placementId) else nil
+	if not model or not structure or not structure.canOpen then
+		return false
+	end
+	local opening = model:GetAttribute("Open") ~= true
+	for _, piece in model:GetDescendants() do
+		if piece:IsA("Model") and piece:GetAttribute("Motion") == "Swing" then
+			for _, part in piece:GetDescendants() do
+				-- Remembers which parts block, so closing brings back the recipe's own collision.
+				if part:IsA("BasePart") and (part.CanCollide or part:GetAttribute("Blocks")) then
+					part:SetAttribute("Blocks", true)
+					part.CanCollide = not opening
+				end
+			end
+		end
+	end
+	model:SetAttribute("Open", opening)
+	return true
 end
 
 -- The plot and cell at a world position. The cell is nil on the surface.
 function PlotService.locate(position: Vector3): (number?, Vector3?)
-	for _, plot in plots do
-		local point = plot.site.origin:PointToObjectSpace(position)
-		local halfX = size.x * GameConfig.cellSizeStuds / 2
-		local halfZ = size.z * GameConfig.cellSizeStuds / 2
-		if math.abs(point.X) <= halfX and math.abs(point.Z) <= halfZ then
-			local x, y, z = PlotLayout.cellAt(
-				size,
-				GameConfig.cellSizeStuds,
-				WorldConfig.surfaceCapStuds,
-				point.X,
-				point.Y,
-				point.Z
-			)
-			if x and y and z then
-				return plot.id, Vector3.new(x, y, z)
-			end
-			return plot.id, nil
-		end
-	end
-	return nil, nil
+	return PlotSpace.locate(position)
 end
 
 function PlotService.Init()

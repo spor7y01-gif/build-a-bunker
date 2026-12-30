@@ -59,7 +59,16 @@
         "$path": "src/server"
       },
       "Tests": {
-        "$path": "tests/studio/Phase1.server.luau"
+        "$className": "Folder",
+        "Harness": {
+          "$path": "tests/studio/Harness.luau"
+        },
+        "Phase1": {
+          "$path": "tests/studio/Phase1.server.luau"
+        },
+        "Phase2": {
+          "$path": "tests/studio/Phase2.server.luau"
+        }
       }
     },
     "StarterPlayer": {
