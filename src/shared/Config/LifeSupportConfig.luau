@@ -59,9 +59,9 @@ return table.freeze({
 
 	-- Temperature in degrees Celsius. Machines give off heat, and rock takes some of it away.
 	comfortTemperature = 18,
-	rockCooling = 3,
+	rockCooling = 4,
 	rockCoolingPerCell = 0.02,
-	mostRockCooling = 9,
+	mostRockCooling = 10,
 	degreesPerHeat = 4,
 	-- What a Space Heater gives against the cold, for each point of its heat.
 	degreesPerWarmth = 4,

@@ -75,7 +75,8 @@ end
 local function wornCount(plotId: number): (number, number)
 	local worn, broken = 0, 0
 	for _, model in (PlotService.getContents(plotId) :: any).Structures:GetChildren() do
-		worn += if model:GetAttribute("Condition") then 1 else 0
+		-- Machines also wear a little by running, which is not what is counted here.
+		worn += if (model:GetAttribute("Condition") or 1) < 0.97 then 1 else 0
 		broken += if model:GetAttribute("Broken") then 1 else 0
 	end
 	return worn, broken

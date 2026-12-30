@@ -144,11 +144,36 @@ function BunkerSystems.canSwitch(structure: StructureCatalog.Structure): boolean
 	return structure.power ~= 0
 end
 
+-- Generators, batteries and Junction Boxes, which pass power on to what is near.
+function BunkerSystems.carriesPower(structure: StructureCatalog.Structure): boolean
+	return structure.carriesPower == true or structure.power > 0 or structure.chargeStorage ~= nil
+end
+
 local function inReach(a: Placement, b: Placement): boolean
 	local reach = LifeSupportConfig.powerReachCells
 	return math.abs(a.x - b.x) <= reach
 		and math.abs(a.z - b.z) <= reach
 		and math.abs(a.y - b.y) <= LifeSupportConfig.powerReachLayers
+end
+
+-- Whether something at this cell could get power, for the preview while building.
+function BunkerSystems.isNearPower(
+	placements: { Placement },
+	x: number,
+	y: number,
+	z: number
+): boolean
+	for _, placement in placements do
+		if
+			BunkerSystems.carriesPower(byId[placement.structureId])
+			and math.abs(placement.x - x) <= LifeSupportConfig.powerReachCells
+			and math.abs(placement.z - z) <= LifeSupportConfig.powerReachCells
+			and math.abs(placement.y - y) <= LifeSupportConfig.powerReachLayers
+		then
+			return true
+		end
+	end
+	return false
 end
 
 type Network = {
@@ -227,7 +252,7 @@ local function powerPlant(source: Source): Plant
 			table.insert(machines, placement.id)
 		end
 		local problem = trouble(placement, structure)
-		local carries = structure.carriesPower or structure.power > 0 or structure.chargeStorage
+		local carries = BunkerSystems.carriesPower(structure)
 		if carries and problem ~= "Broken" and problem ~= "Flooded" then
 			table.insert(nodes, placement)
 		end

@@ -136,6 +136,7 @@ local function publish(
 		Temperature = math.round(state.temperature),
 		Integrity = math.round(report.integrity * 100),
 		Faults = report.faults,
+		Tripped = if state.trippedSeconds > 0 then 1 else 0,
 	}
 	for name, value in values do
 		-- Setting an attribute to the value it has sends nothing.
