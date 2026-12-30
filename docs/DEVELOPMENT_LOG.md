@@ -26,7 +26,7 @@ Newest entry first.
 
 - Phase 7: prices and purchases in the premium shop (`Shop.connect`), and the second bunker (`TitleController.refresh`). Until then
   every product says Not on sale.
-- Phase 8: daily and weekly quests, leaderboards over all servers, and trading between players. The pages say so.
+- Phase 8: daily and weekly quests, leaderboards over all servers, and trading between players. The first two say so on their pages. Trading has no screen yet.
 - Icons of our own, once they are uploaded, replace the shapes in `Ui/Icons`.
 
 **Fixed on the way**
