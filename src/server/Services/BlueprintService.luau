@@ -3,6 +3,7 @@
 -- BuildService piece by piece, so a blueprint follows every rule and costs exactly what its pieces cost.
 -- Clients see how many pieces are in each one as Blueprint_<n> on their Player.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildCost = require(ReplicatedStorage.Shared.Util.BuildCost)
@@ -14,6 +15,7 @@ local BuildService = require(script.Parent.BuildService)
 local EntitlementService = require(script.Parent.EntitlementService)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
+local RequestService = require(script.Parent.RequestService)
 local SessionService = require(script.Parent.SessionService)
 local WalletService = require(script.Parent.WalletService)
 
@@ -153,7 +155,52 @@ local function onBuild(player: Player, index: number)
 	)
 end
 
+-- The first place for a blueprint that this player has and does not use.
+local function freePlace(player: Player): number?
+	local data = SessionService.getData(player)
+	for index = 1, if data then EntitlementService.get(player).blueprints else 0 do
+		local text = (data :: PlayerSchema.PlayerData).blueprints[index]
+		if not text or text == "" then
+			return index
+		end
+	end
+	return nil
+end
+
+-- Offers a copy to another player whose pass includes blueprints. It holds no prices and no ownership, only
+-- what stands where, so whoever builds from it still needs every unlock and pays for every piece.
+local function onShare(player: Player, index: number, userId: number)
+	local data = SessionService.getData(player)
+	local other = Players:GetPlayerByUserId(userId)
+	local text = if data then data.blueprints[index] else nil
+	if not other or other == player or not text or text == "" then
+		return
+	end
+	if index > EntitlementService.get(player).blueprints then
+		return refuse(player, "blueprints come with the Bunker Architect pass")
+	end
+	if not freePlace(other) then
+		return refuse(player, `{other.DisplayName} has no free place for a blueprint`)
+	end
+	local count = Blueprint.count(text)
+	RequestService.ask(player, other, "Blueprint", `{count} pieces`, function()
+		local place = freePlace(other)
+		local theirs = SessionService.getData(other)
+		if not place or not theirs then
+			return refuse(other, "you have no free place for a blueprint")
+		end
+		while #theirs.blueprints < place do
+			table.insert(theirs.blueprints, "")
+		end
+		theirs.blueprints[place] = text
+		publish(other, theirs)
+		NetworkService.notify(other, "Good", `Saved as blueprint {place}`)
+		NetworkService.notify(player, "Good", `{other.DisplayName} took your blueprint`)
+	end)
+end
+
 function BlueprintService.Init()
+	NetworkService.bind("ShareBlueprint", onShare)
 	SessionService.onOpened(publish)
 	NetworkService.bind("SaveBlueprint", onSave)
 	NetworkService.bind("BuildBlueprint", onBuild)

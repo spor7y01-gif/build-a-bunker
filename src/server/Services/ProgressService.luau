@@ -2,7 +2,8 @@
 -- Experience, stats, the tutorial, achievements, daily rewards, bunker tiers and what is unlocked.
 -- Other services report what happened, and this decides what it earns. Clients see attributes on their
 -- Player: Xp, TutorialStep, DailyDay, DailyClaims, BunkerTier, BunkerCount, ActiveBunker, Bunker<n>Tier,
--- VisitStartedAt, Stat_<name> and Achievement_<id>.
+-- VisitStartedAt, TutorialSkipped, Stat_<name> and Achievement_<id>, where a finished collection is
+-- Achievement_Set_<id>.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -24,6 +25,23 @@ local ProgressService = { Name = "ProgressService" }
 
 local open: { [Player]: PlayerSchema.PlayerData } = {}
 local openedAt: { [Player]: number } = {}
+local recordListeners: { (player: Player, stat: string, amount: number) -> () } = {}
+local stepListeners: { (player: Player, index: number, step: ProgressionConfig.Step) -> () } = {}
+
+-- Calls `listener` whenever a stat goes up, with how much.
+function ProgressService.onRecorded(listener: (player: Player, stat: string, amount: number) -> ())
+	table.insert(recordListeners, listener)
+end
+
+-- Calls `listener` whenever a player finishes a step of the tutorial. An index of 0 means that they skipped
+-- the rest, from this step on.
+function ProgressService.onStep(listener: (
+	player: Player,
+	index: number,
+	step: ProgressionConfig.Step
+) -> ())
+	table.insert(stepListeners, listener)
+end
 
 local function today(): number
 	return os.time() // SECONDS_PER_DAY
@@ -32,6 +50,7 @@ end
 local function publish(player: Player, data: PlayerSchema.PlayerData)
 	player:SetAttribute("Xp", data.xp)
 	player:SetAttribute("TutorialStep", data.tutorialStep)
+	player:SetAttribute("TutorialSkipped", if data.tutorialSkippedAt > 0 then true else nil)
 	player:SetAttribute("DailyDay", data.daily.lastDay)
 	player:SetAttribute("DailyClaims", data.daily.claims)
 	player:SetAttribute("BunkerTier", PlayerSchema.activeBunker(data).tier)
@@ -63,8 +82,12 @@ local function settle(player: Player, data: PlayerSchema.PlayerData)
 			break
 		end
 		-- Marked first, so the reward cannot come round again.
+		local index = data.tutorialStep
 		data.tutorialStep += 1
 		give(player, step.reward)
+		for _, listener in stepListeners do
+			listener(player, index, step)
+		end
 		NetworkService.notify(player, "Good", `{step.displayName}: +{rewardText(step.reward)}`)
 	end
 	for _, entry in ProgressionConfig.achievements do
@@ -75,6 +98,24 @@ local function settle(player: Player, data: PlayerSchema.PlayerData)
 				player,
 				"Good",
 				`Achievement: {entry.displayName}! +{rewardText(entry.reward)}`
+			)
+		end
+	end
+	for _, collection in ProgressionConfig.collections do
+		local key = `Set_{collection.id}`
+		local complete = not data.achievements[key]
+		for _, entry in ProgressionConfig.achievements do
+			if entry.collection == collection.id and not data.achievements[entry.id] then
+				complete = false
+			end
+		end
+		if complete then
+			data.achievements[key] = true
+			give(player, collection.reward)
+			NetworkService.notify(
+				player,
+				"Good",
+				`{collection.displayName} collection complete! +{rewardText(collection.reward)}`
 			)
 		end
 	end
@@ -95,7 +136,15 @@ local function refreshUnlocks(player: Player, data: PlayerSchema.PlayerData, qui
 			end
 			continue
 		end
-		if
+		if structure.trophy then
+			if
+				not data.unlocks[structure.id]
+				and (data.stats[`intact_{structure.trophy}`] or 0) > 0
+			then
+				data.unlocks[structure.id] = true
+				table.insert(new, structure.displayName)
+			end
+		elseif
 			not data.unlocks[structure.id]
 			and layer > structure.unlockLayer
 			and PlayerSchema.activeBunker(data).tier >= structure.unlockTier
@@ -187,8 +236,19 @@ function ProgressService.record(player: Player, stat: string, amount: number)
 	local data = open[player]
 	if data then
 		data.stats[stat] = (data.stats[stat] or 0) + amount
+		if string.sub(stat, 1, 7) == "intact_" then
+			refreshUnlocks(player, data) -- The first one earns a trophy.
+		end
 		settle(player, data)
+		for _, listener in recordListeners do
+			listener(player, stat, amount)
+		end
 	end
+end
+
+function ProgressService.getStat(player: Player, stat: string): number
+	local data = open[player]
+	return if data then data.stats[stat] or 0 else 0
 end
 
 -- Raises a stat that remembers the best so far. Returns how much it went up by.
@@ -203,6 +263,9 @@ function ProgressService.raise(player: Player, stat: string, value: number): num
 		refreshUnlocks(player, data)
 	end
 	settle(player, data)
+	for _, listener in recordListeners do
+		listener(player, stat, value - before)
+	end
 	return value - before
 end
 
@@ -273,7 +336,33 @@ local function onClaimDaily(player: Player)
 	NetworkService.notify(player, "Good", `Daily reward: +{rewardText(reward)}`)
 end
 
+-- Puts the tutorial away. Nothing in the game depends on it, and it can be taken up again.
+local function onSkipTutorial(player: Player)
+	local data = open[player]
+	local past = #ProgressionConfig.tutorial + 1
+	if data and data.tutorialStep < past then
+		data.tutorialSkippedAt = data.tutorialStep
+		data.tutorialStep = past
+		publish(player, data)
+		for _, listener in stepListeners do
+			listener(player, 0, ProgressionConfig.tutorial[data.tutorialSkippedAt])
+		end
+	end
+end
+
+-- Goes on where the player left off, so no step can be paid twice.
+local function onResumeTutorial(player: Player)
+	local data = open[player]
+	if data and data.tutorialSkippedAt > 0 then
+		data.tutorialStep = data.tutorialSkippedAt
+		data.tutorialSkippedAt = 0
+		settle(player, data)
+	end
+end
+
 function ProgressService.Init()
+	NetworkService.bind("SkipTutorial", onSkipTutorial)
+	NetworkService.bind("ResumeTutorial", onResumeTutorial)
 	EntitlementService.onChanged(function(player: Player)
 		local data = open[player]
 		if data then

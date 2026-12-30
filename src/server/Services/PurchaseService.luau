@@ -45,11 +45,11 @@ local givers: { [string]: Giver } = {
 	ServerBoost = function(player: Player, reward: Reward): boolean
 		return BoostService.add(player, "Server", reward.amount)
 	end,
-	-- Quests has none until Phase 8 sets it, so such a receipt would stay open and be refunded by Roblox
-	-- instead of being kept for nothing.
+	-- QuestService sets the one for Quests.
 }
 
--- For systems that deliver a reward of their own. Phase 8 calls this for "Quests" from its Init.
+-- For systems that deliver a reward of their own. Call it from an Init. A receipt
+-- without a giver stays open, and Roblox refunds it.
 function PurchaseService.setReward(kind: string, giver: Giver)
 	assert(not givers[kind], `"{kind}" already has a giver`)
 	givers[kind] = giver

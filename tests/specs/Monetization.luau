@@ -50,7 +50,8 @@ local function offer(key: string): MonetizationConfig.Offer
 end
 
 local function situation(changes: { [string]: any }?): StoreRules.Situation
-	local now: any = { phase = "Calm", saveState = nil, owned = false, boostSeconds = 0 }
+	local now: any =
+		{ phase = "Calm", saveState = nil, owned = false, boostSeconds = 0, extraQuests = 0 }
 	for key, value in changes or {} do
 		now[key] = value
 	end
@@ -165,7 +166,6 @@ return {
 		assert(StoreRules.isAvailable(entry))
 		entry.comingSoon = "Later"
 		assert(not StoreRules.isAvailable(entry))
-		assert(offer("ExtraQuests").comingSoon ~= nil, "quests are Phase 8")
 	end,
 
 	["nothing is sold during a disaster, twice, or without saving"] = function()
@@ -181,6 +181,9 @@ return {
 		local most = MonetizationConfig.mostBoostSeconds
 		assert(StoreRules.problem(boost, situation({ boostSeconds = most })))
 		assert(StoreRules.problem(cash, situation({ boostSeconds = most })) == nil)
+		local quests = offer("ExtraQuests")
+		assert(StoreRules.problem(quests, situation({ extraQuests = 2 })) == nil)
+		assert(StoreRules.problem(quests, situation({ extraQuests = 3 })))
 	end,
 
 	["a player shows a look they own, or none"] = function()

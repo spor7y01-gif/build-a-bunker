@@ -109,6 +109,9 @@ local function onDig(player: Player, plotId: number, x: number, y: number, z: nu
 	if material then
 		dropPickup(plotId, material.id, x, y, z)
 		ProgressService.record(player, "cellsDug", 1)
+		if material.kind == "ore" then
+			ProgressService.record(player, "oreDug", 1)
+		end
 		local xp = material.hardness
 			* ProgressionConfig.xpPerHardness
 			* LifeSupportService.xpFactor(plotId)

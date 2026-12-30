@@ -1,6 +1,7 @@
 --!strict
 -- What a player can change about how the game looks, sounds and moves. The choices are saved, so an id is
--- permanent once released. None of them changes the rules of the game.
+-- permanent once released. None of them changes the rules of the game. Two concern the server: whether
+-- others may ask to trade, and whether Telemetry may count what this player does.
 
 export type Value = boolean | number
 export type Choice = { value: number, label: string }
@@ -66,6 +67,18 @@ local settings: { Setting } = {
 		id = "ShowMeters",
 		displayName = "Show bunker meters",
 		description = "Power, air and problems, while you are in a bunker.",
+		default = true,
+	},
+	{
+		id = "TradeRequests",
+		displayName = "Requests from players",
+		description = "Whether others may ask you to trade, or offer you a blueprint.",
+		default = true,
+	},
+	{
+		id = "ShareStatistics",
+		displayName = "Share game statistics",
+		description = "Helps us see which parts of the game work. It never includes your name or chat.",
 		default = true,
 	},
 }

@@ -32,7 +32,7 @@ local plots: { PlotSite } = {
 	{ id = 12, x = -240, z = 240, facing = 0 },
 }
 
--- EconomyService looks these up by id. The closed ones are reserved for later phases.
+-- EconomyService looks these up by id. MenuController says which page each one opens.
 local stations: { StationSite } = {
 	{
 		id = "ToolShop",
@@ -59,7 +59,7 @@ local stations: { StationSite } = {
 		z = 96,
 		facing = 0,
 		colorHex = "#F2C84B",
-		isOpen = false,
+		isOpen = true,
 	},
 	{
 		id = "BunkerShowcase",
@@ -68,7 +68,7 @@ local stations: { StationSite } = {
 		z = 0,
 		facing = 3,
 		colorHex = "#8E6BD9",
-		isOpen = false,
+		isOpen = true,
 	},
 }
 

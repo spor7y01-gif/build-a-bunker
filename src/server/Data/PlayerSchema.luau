@@ -11,6 +11,9 @@ export type Bunker = {
 	systems: { charge: number, fuel: number, water: number, food: number, off: string },
 }
 
+-- A quest from QuestCatalog that was handed out, and how far it is.
+export type Quest = { id: string, progress: number, done: boolean }
+
 export type PlayerData = {
 	version: number,
 	cash: number,
@@ -38,6 +41,27 @@ export type PlayerData = {
 	-- are never saved.
 	looks: { [string]: string },
 	blueprints: { string }, -- Saved rooms, from Blueprint. An empty one is "".
+
+	-- Who may do what in this player's bunkers. `visits` is an id from SocialConfig.
+	access: {
+		visits: string,
+		friendsBuild: boolean,
+		helpersDig: boolean,
+		helpersRemove: boolean, -- What they did not place themselves.
+		showcase: boolean,
+	},
+	-- Days and weeks are counted since 1970 in UTC. Bought quests are in `extra` until they are done.
+	quests: {
+		day: number,
+		daily: { Quest },
+		week: number,
+		weekly: { Quest },
+		extra: { Quest },
+		swapDay: number, -- When the free swap was last used.
+	},
+	-- Bunkers this player rated, by their owner's user id, oldest first.
+	rated: { { owner: number, stars: number } },
+	tutorialSkippedAt: number, -- The step they left off at, or 0.
 
 	-- Receipts already granted, newest last, so a repeated receipt is never granted twice.
 	purchaseIds: { string },
@@ -97,6 +121,32 @@ local migrations: { Migration } = {
 		data.blueprints = {}
 		data.cosmetics = nil
 	end,
+	-- 7 to 8: visitors, quests, ratings, and two new tutorial steps in the fifth and sixth place.
+	function(data: any)
+		data.access = {
+			visits = "Everyone",
+			friendsBuild = false,
+			helpersDig = true,
+			helpersRemove = false,
+			showcase = true,
+		}
+		data.quests = { day = 0, daily = {}, week = 0, weekly = {}, extra = {}, swapDay = 0 }
+		data.rated = {}
+		data.tutorialSkippedAt = 0
+		-- Whoever was past a step stays past it, so that no reward comes twice.
+		local step = data.tutorialStep or 1
+		data.tutorialStep = if step > 6 then 10 elseif step == 6 then 8 else step
+		-- Disasters they came through before these were counted.
+		local stats = data.stats or {}
+		data.stats = stats
+		for stat, count in table.clone(stats) do
+			local id = string.match(stat, "^survived_(%w+)$")
+			if id and count > 0 then
+				stats[`seen_{id}`] = 1
+				stats.disastersSeen = (stats.disastersSeen or 0) + 1
+			end
+		end
+	end,
 }
 
 local PlayerSchema = {}
@@ -151,6 +201,16 @@ function PlayerSchema.newPlayer(
 		repairKits = 0,
 		looks = {},
 		blueprints = {},
+		access = {
+			visits = "Everyone",
+			friendsBuild = false,
+			helpersDig = true,
+			helpersRemove = false,
+			showcase = true,
+		},
+		quests = { day = 0, daily = {}, week = 0, weekly = {}, extra = {}, swapDay = 0 },
+		rated = {},
+		tutorialSkippedAt = 0,
 		purchaseIds = {},
 	}
 end

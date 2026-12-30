@@ -1,6 +1,6 @@
 --!strict
 -- Keeps what a player chose in the settings menu. Their client reads it as Setting_<id> attributes on
--- their Player, and nothing on the server depends on it.
+-- their Player. TradeService and Telemetry read theirs there too.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

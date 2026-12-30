@@ -165,6 +165,7 @@ local function onRefine(player: Player, recipeId: string, count: number)
 		"Good",
 		`You made {Progression.costText({ cash = 0, materials = gives })}`
 	)
+	ProgressService.record(player, "smelted", count)
 end
 
 function EconomyService.Init()

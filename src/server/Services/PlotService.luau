@@ -28,7 +28,6 @@ local CellRenderer = require(script.Parent.Parent.World.CellRenderer)
 local OreField = require(script.Parent.Parent.World.OreField)
 local PlotBuilder = require(script.Parent.Parent.World.PlotBuilder)
 local StructureRenderer = require(script.Parent.Parent.World.StructureRenderer)
-local NetworkService = require(script.Parent.NetworkService)
 local WalletService = require(script.Parent.WalletService)
 local WorldService = require(script.Parent.WorldService)
 
@@ -51,6 +50,8 @@ type Home = {
 	contents: Folder,
 	-- True until everything saved is in place. Nobody may change or save the bunker before that.
 	loading: boolean,
+	-- Who placed what during this visit, by placement. See `helperError`.
+	placedBy: { [number]: number },
 	-- Durability missing from damaged structures, by placement.
 	wear: { [number]: number },
 	-- What the bunker can stand up to. Nil after anything changed, until somebody asks.
@@ -62,12 +63,16 @@ type Home = {
 	pricing: boolean,
 }
 
+-- What players who may build are allowed to do besides building.
+export type HelperRules = { dig: boolean, remove: boolean }
+
 type Plot = {
 	id: number,
 	site: PlotBuilder.Site,
 	-- Attributes on this are how clients learn who owns the plot and who may build.
 	state: Configuration,
 	access: PlotRules.Access,
+	helpers: HelperRules,
 	home: Home?,
 }
 
@@ -241,6 +246,29 @@ local function enter(player: Player, plotId: any): (Home?, string?)
 	return plot.home, nil
 end
 
+-- Why somebody who may build here may still not change this structure. Helpers can always take back or
+-- move what they placed themselves.
+local function helperError(plotId: any, home: Home, player: Player, placementId: number): string?
+	local plot = getPlot(plotId)
+	if
+		not plot
+		or player == home.owner
+		or plot.helpers.remove
+		or home.placedBy[placementId] == player.UserId
+	then
+		return nil
+	end
+	return "the owner lets helpers change only what they placed themselves"
+end
+
+local function helperDigError(plotId: any, home: Home, player: Player): string?
+	local plot = getPlot(plotId)
+	if not plot or player == home.owner or plot.helpers.dig then
+		return nil
+	end
+	return "the owner does not let helpers dig"
+end
+
 local function digError(home: Home, x: any, y: any, z: any): string?
 	return PlotRules.digError(size, home.open.has, function(index: number): boolean
 		return protected[index] == true
@@ -339,6 +367,7 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 		structures = StructureRenderer.new(structures, plot.id),
 		contents = contents,
 		loading = true,
+		placedBy = {},
 		-- A saved placement's id is its position in the layout. The starter furniture's is too.
 		wear = WearCodec.decode(bunker.wear),
 		report = nil,
@@ -348,6 +377,7 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 	}
 	plot.home = home
 	plot.access = { ownerUserId = player.UserId, builders = {} }
+	plot.helpers = { dig = true, remove = false }
 	plotByOwner[player] = plot
 	publishState(plot)
 
@@ -452,6 +482,12 @@ function PlotService.release(player: Player)
 	for userId in table.clone(plot.access.builders) do
 		setBuilder(plot, userId, false)
 	end
+	-- What VisitService wrote for this owner.
+	for name in plot.state:GetAttributes() do
+		if name == "Visits" or string.match(name, "^Named_") or string.match(name, "^Blocked_") then
+			plot.state:SetAttribute(name, nil)
+		end
+	end
 	home.contents:Destroy()
 	plot.site.hatch.Parent = WorldService.getFolder()
 	plot.home = nil
@@ -523,7 +559,33 @@ function PlotService.canBuild(player: Player, plotId: any): boolean
 	return plot ~= nil and PlotRules.canBuild(plot.access, player.UserId)
 end
 
--- Lets the owner allow or stop another player in this server from building.
+-- Where clients read who owns a plot and who may do what there.
+function PlotService.getState(plotId: any): Configuration?
+	local plot = getPlot(plotId)
+	return if plot then plot.state else nil
+end
+
+-- On the surface, in front of the way in.
+function PlotService.getGate(plotId: number): CFrame
+	return (getPlot(plotId) :: Plot).site.spawnPad.CFrame
+end
+
+-- What helpers in the owner's bunker may do.
+function PlotService.setHelperRules(owner: Player, rules: HelperRules)
+	local plot = plotByOwner[owner]
+	if plot then
+		plot.helpers = rules
+	end
+end
+
+-- Whether a door stands open.
+function PlotService.isDoorOpen(plotId: any, placementId: number): boolean
+	local plot = getPlot(plotId)
+	local model = if plot and plot.home then plot.home.structures.get(placementId) else nil
+	return model ~= nil and model:GetAttribute("Open") == true
+end
+
+-- Lets another player in this server build in the owner's bunker, or stops them. VisitService decides.
 function PlotService.setBuilder(owner: Player, targetUserId: number, allowed: boolean): boolean
 	local plot = plotByOwner[owner]
 	if not plot or targetUserId == owner.UserId then
@@ -532,7 +594,9 @@ function PlotService.setBuilder(owner: Player, targetUserId: number, allowed: bo
 	if not Players:GetPlayerByUserId(targetUserId) then
 		return false
 	end
-	setBuilder(plot, targetUserId, allowed)
+	if (plot.access.builders[targetUserId] == true) ~= allowed then
+		setBuilder(plot, targetUserId, allowed)
+	end
 	return true
 end
 
@@ -542,7 +606,7 @@ function PlotService.dig(player: Player, plotId: any, x: any, y: any, z: any): (
 	if not home then
 		return false, denied
 	end
-	local reason = digError(home, x, y, z)
+	local reason = helperDigError(plotId, home, player) or digError(home, x, y, z)
 	if reason then
 		return false, reason
 	end
@@ -565,7 +629,7 @@ function PlotService.damageCell(
 	if not home then
 		return false, denied, nil
 	end
-	local reason = digError(home, x, y, z)
+	local reason = helperDigError(plotId, home, player) or digError(home, x, y, z)
 	if reason then
 		return false, reason, nil
 	end
@@ -625,6 +689,7 @@ function PlotService.placeStructure(
 		return nil, "someone is standing there"
 	end
 	show(home, placement, model)
+	home.placedBy[placement.id] = player.UserId
 	refreshStorage(home)
 	return placement, nil
 end
@@ -639,7 +704,8 @@ function PlotService.removeStructure(
 	if not home then
 		return nil, denied
 	end
-	local reason = home.layout.removeError(placementId)
+	local reason = helperError(plotId, home, player, placementId)
+		or home.layout.removeError(placementId)
 	if reason then
 		return nil, reason
 	end
@@ -665,7 +731,8 @@ function PlotService.moveStructure(
 	if not home then
 		return nil, denied
 	end
-	local reason = home.layout.removeError(placementId)
+	local reason = helperError(plotId, home, player, placementId)
+		or home.layout.removeError(placementId)
 	if reason then
 		return nil, reason
 	end
@@ -703,6 +770,13 @@ function PlotService.restyleStructure(
 	local before = home.layout.get(placementId)
 	if not before then
 		return nil, "it is no longer there"
+	end
+	-- Upgrading somebody's wall at your own cost is a gift, but painting it may not be.
+	local denial = if paint ~= before.paint
+		then helperError(plotId, home, player, placementId)
+		else nil
+	if denial then
+		return nil, denial
 	end
 	local structure = assert(BunkerLayout.structure(before.structureId))
 	if tier ~= before.tier and not Tiers.get(structure, tier) then
@@ -947,20 +1021,17 @@ function PlotService.Init()
 			site = site,
 			state = state,
 			access = { ownerUserId = nil, builders = {} },
+			helpers = { dig = true, remove = false },
 		}
 		table.insert(plots, plot)
 		publishState(plot)
 	end
 	sites.Parent = WorldService.getFolder()
 	states.Parent = ReplicatedStorage
-
-	NetworkService.bind("SetBuilder", function(player: Player, userId: number, allowed: boolean)
-		PlotService.setBuilder(player, userId, allowed)
-	end)
 end
 
 function PlotService.Start()
-	-- Permission does not outlast a visit, so an owner never has a builder they cannot see listed.
+	-- Permission does not outlast a visit. VisitService forgets it as well.
 	Players.PlayerRemoving:Connect(function(player: Player)
 		for _, plot in plots do
 			if plot.access.builders[player.UserId] then

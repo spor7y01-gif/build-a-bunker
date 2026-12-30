@@ -97,6 +97,9 @@ function BunkerLayout.lockText(structure: Structure): string
 	if pass then
 		return `comes with the {pass.displayName} pass`
 	end
+	if structure.trophy then
+		return "is earned by coming through this disaster with nothing broken"
+	end
 	local tier = BunkerTierCatalog[structure.unlockTier]
 	if structure.unlockTier > 1 and structure.unlockLayer > 0 then
 		return `needs a {tier.displayName} and layer {structure.unlockLayer + 1}`

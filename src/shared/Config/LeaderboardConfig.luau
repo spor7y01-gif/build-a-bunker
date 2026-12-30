@@ -1,6 +1,7 @@
 --!strict
--- What players are ranked by. Each names a stat that ProgressService publishes on every Player, so the
--- ranking of this server needs nothing more. Rankings over all servers come with Phase 8.
+-- What players are ranked by. Each names a stat that ProgressService publishes on every Player, which is
+-- all the ranking of this server needs. LeaderboardService keeps the ranking over all servers. An id names
+-- a data store, so it is permanent once released.
 
 export type Board = {
 	id: string,
@@ -25,6 +26,8 @@ local boards: { Board } = {
 	},
 	{ id = "Earned", displayName = "Cash earned", attribute = "Stat_cashEarned", unit = "$" },
 	{ id = "Experience", displayName = "Experience", attribute = "Xp", unit = "XP" },
+	{ id = "Stars", displayName = "Best loved bunker", attribute = "Stat_stars", unit = "stars" },
+	{ id = "Rescues", displayName = "Players helped up", attribute = "Stat_rescues", unit = "" },
 }
 
 return boards

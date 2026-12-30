@@ -14,6 +14,8 @@ local StructureCatalog = require("../../src/shared/Config/StructureCatalog")
 local ToolCatalog = require("../../src/shared/Config/ToolCatalog")
 local ToolUpgradeConfig = require("../../src/shared/Config/ToolUpgradeConfig")
 
+local QuestCatalog = require("../../src/shared/Config/QuestCatalog")
+
 local STATS: { [string]: boolean } = {
 	cellsDug = true,
 	deepestLayer = true,
@@ -29,6 +31,20 @@ local STATS: { [string]: boolean } = {
 	mostRunning = true,
 	bestMachine = true,
 	comfortMinutes = true,
+	disastersSeen = true,
+	hardSurvived = true,
+	coopSurvivals = true,
+	rescues = true,
+	oreDug = true,
+	smelted = true,
+	roomsSealed = true,
+	drillsPassed = true,
+	bunkersVisited = true,
+	contestsFinished = true,
+	contestsWon = true,
+	tradesDone = true,
+	questsDone = true,
+	stars = true,
 }
 for _, disaster in DisasterCatalog do
 	STATS[`survived_{disaster.id}`] = true
@@ -152,7 +168,14 @@ return {
 
 	["goals count stats that exist and rewards are real"] = function()
 		local seen = {}
-		for _, list in { ProgressionConfig.tutorial, ProgressionConfig.achievements } do
+		for _, list in
+			{
+				ProgressionConfig.tutorial,
+				ProgressionConfig.achievements,
+				QuestCatalog.daily,
+				QuestCatalog.weekly,
+			} :: { { any } }
+		do
 			for _, entry in list do
 				assert(not seen[entry.id], `duplicate {entry.id}`)
 				seen[entry.id] = true

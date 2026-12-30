@@ -321,14 +321,12 @@ local offers: { Offer } = {
 		kind = "DeveloperProduct",
 		robloxId = 0,
 		displayName = "Additional Daily Quests",
-		description = "Three more daily quests for today.",
+		description = "Three more daily quests.",
 		category = "Services",
-		benefits = { "3 more daily quests today" },
-		fine = "Quests are not part of the game yet, so this cannot be bought.",
+		benefits = { "3 more daily quests, which stay until you finish them" },
+		fine = "The same kind of quests that everyone gets for free each day, with the same rewards.",
 		pictures = { { kind = "Icon", id = "Quests" } },
 		reward = { kind = "Quests", amount = 3 },
-		-- Phase 8 takes this out once it has called PurchaseService.setReward("Quests", ...).
-		comingSoon = "Opens together with daily quests",
 	},
 }
 
