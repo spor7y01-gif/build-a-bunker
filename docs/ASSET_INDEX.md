@@ -113,50 +113,50 @@ Sizes are width × height × depth in studs. A model has a few colliding parts, 
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.RetroFridge` | Rounded two-door fridge with chrome handles. | made | 3.4 × 7.4 × 3 | 8 | Metal, SmoothPlastic | RetroAtomic | None | Furniture collections | Original, project-owned |
-| `model.RetroRadio` | Console radio on splayed legs with a glowing dial. | made | 4.6 × 6.1 × 2.4 | 14 | Metal, Neon, SmoothPlastic | RetroAtomic | None | Furniture collections | Original, project-owned |
+| `model.RetroFridge` | Rounded two-door fridge with chrome handles. | checked | 3.4 × 7.4 × 3 | 8 | Metal, SmoothPlastic | RetroAtomic | None | Furniture collections | Original, project-owned |
+| `model.RetroRadio` | Console radio on splayed legs with a glowing dial. | checked | 4.6 × 6.1 × 2.4 | 14 | Metal, Neon, SmoothPlastic | RetroAtomic | None | Furniture collections | Original, project-owned |
 
 ### Futuristic interiors
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.HoloTable` | Round table that projects a small turning world. | made | 5.6 × 5.3 × 5.6 | 9 | Neon, SmoothPlastic | Futuristic | World | Furniture collections | Original, project-owned |
-| `model.SleepPod` | Curved sleeping pod with a glass hood and light strips. | made | 7.1 × 4 × 3.7 | 9 | Glass, Neon, SmoothPlastic | Futuristic | None | Furniture collections | Original, project-owned |
+| `model.HoloTable` | Round table that projects a small turning world. | checked | 5.6 × 5.3 × 5.6 | 9 | Neon, SmoothPlastic | Futuristic | World | Furniture collections | Original, project-owned |
+| `model.SleepPod` | Curved sleeping pod with a glass hood and light strips. | checked | 7.1 × 4 × 3.7 | 9 | Glass, Neon, SmoothPlastic | Futuristic | None | Furniture collections | Original, project-owned |
 
 ### Military interiors
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.MapTable` | Planning table with a map, flags and a green lamp. | made | 6.6 × 4.9 × 4.4 | 14 | Metal, SmoothPlastic | Military | None | Furniture collections | Original, project-owned |
-| `model.FieldLocker` | Three steel lockers with a helmet on top. | made | 5.7 × 7.1 × 2.2 | 13 | Metal, SmoothPlastic | Military | None | Furniture collections | Original, project-owned |
+| `model.MapTable` | Planning table with a map, flags and a green lamp. | checked | 6.6 × 4.9 × 4.4 | 14 | Metal, SmoothPlastic | Military | None | Furniture collections | Original, project-owned |
+| `model.FieldLocker` | Three steel lockers with a helmet on top. | checked | 5.7 × 7.1 × 2.2 | 13 | Metal, SmoothPlastic | Military | None | Furniture collections | Original, project-owned |
 
 ### Luxury interiors
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.GrandPiano` | Black grand piano with an open lid and a bench. | made | 6.1 × 6.6 × 7.5 | 14 | Metal, SmoothPlastic | LuxuryBillionaire | None | Furniture collections | Original, project-owned |
-| `model.VelvetSofa` | Deep velvet sofa with rolled arms and gold feet. | made | 7.5 × 4.2 × 3.5 | 12 | Metal, SmoothPlastic | LuxuryBillionaire | None | Furniture collections | Original, project-owned |
+| `model.GrandPiano` | Black grand piano with an open lid and a bench. | checked | 6.1 × 6.6 × 7.5 | 14 | Metal, SmoothPlastic | LuxuryBillionaire | None | Furniture collections | Original, project-owned |
+| `model.VelvetSofa` | Deep velvet sofa with rolled arms and gold feet. | checked | 7.5 × 4.2 × 3.5 | 12 | Metal, SmoothPlastic | LuxuryBillionaire | None | Furniture collections | Original, project-owned |
 
 ### Cozy interiors
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.Armchair` | Stuffed armchair with a knitted blanket over one arm. | made | 5 × 4.6 × 3.7 | 11 | SmoothPlastic | CozyShelter | None | Furniture collections | Original, project-owned |
-| `model.Bookcase` | Wooden bookcase with books, a plant and a small lamp. | made | 6.3 × 7.1 × 1.8 | 15 | Neon, SmoothPlastic | CozyShelter | None | Furniture collections | Original, project-owned |
+| `model.Armchair` | Stuffed armchair with a knitted blanket over one arm. | checked | 5 × 4.6 × 3.7 | 11 | SmoothPlastic | CozyShelter | None | Furniture collections | Original, project-owned |
+| `model.Bookcase` | Wooden bookcase with books, a plant and a small lamp. | checked | 6.3 × 7.1 × 1.8 | 15 | Neon, SmoothPlastic | CozyShelter | None | Furniture collections | Original, project-owned |
 
 ### Steampunk interiors
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.BrassBoiler` | Riveted brass boiler with a gauge, a valve and a firebox. | made | 5.6 × 7.9 × 4.4 | 14 | Metal, Neon, SmoothPlastic | Steampunk | Valve | Furniture collections | Original, project-owned |
-| `model.GearClock` | Wall clock with turning gears and a warm backlight. | made | 4 × 3.4 × 0.8 | 11 | Metal, Neon, SmoothPlastic | Steampunk | BigGear, SmallGear | Furniture collections | Original, project-owned |
+| `model.BrassBoiler` | Riveted brass boiler with a gauge, a valve and a firebox. | checked | 5.6 × 7.9 × 4.4 | 14 | Metal, Neon, SmoothPlastic | Steampunk | Valve | Furniture collections | Original, project-owned |
+| `model.GearClock` | Wall clock with turning gears and a warm backlight. | checked | 4 × 3.4 × 0.8 | 11 | Metal, Neon, SmoothPlastic | Steampunk | BigGear, SmallGear | Furniture collections | Original, project-owned |
 
 ### Player cosmetics
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.HardHat` | Gold hard hat with a brim and a lamp. | made | 1.7 × 1.5 × 1.8 | 6 | Metal, Neon, SmoothPlastic | GoldenTool | None | Looks | Original, project-owned |
-| `model.HelperRobot` | Small floating robot with a screen face and a carrying claw. | made | 2.5 × 2.5 × 1.9 | 13 | Metal, Neon, SmoothPlastic | One | None | Looks, robot assistant | Original, project-owned |
+| `model.HardHat` | Gold hard hat with a brim and a lamp. | checked | 1.7 × 1.5 × 1.8 | 6 | Metal, Neon, SmoothPlastic | GoldenTool | None | Looks | Original, project-owned |
+| `model.HelperRobot` | Small floating robot with a screen face and a carrying claw. | checked | 2.5 × 2.5 × 1.9 | 13 | Metal, Neon, SmoothPlastic | One | None | Looks, robot assistant | Original, project-owned |
 
 ## Sound design
 

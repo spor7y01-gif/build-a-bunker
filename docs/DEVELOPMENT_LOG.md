@@ -35,13 +35,16 @@ Newest entry first.
 
 **Checked in Studio, with the stand-in store and the pretend shop**
 
-@@STUDIO@@
+- `Phase7` passes with two clients, twice in a row on the final code: duplicate receipts, five at the same moment, failed saves, leaving before the save
+  and coming back, unpaid requests of every kind, all rewards but the quests, passes that end, blueprints, and switching bunkers.
+- `Phase1`, `Phase2`, `Phase3` and `Phase6` pass on the final code. `Phase4` and `Phase5` passed before the last small client changes. Some runs
+  started right after another test returned nothing. All of them passed when started a few seconds later.
 - By eye on a PC window: all new models, the shop with details, buying, Owned and Not on sale, the build catalog's Collections tab, the Bunker and
   Inventory pages, and the name tag, hat and robot on a player. On a simulated iPhone 7 on its side: the shop, its details and the build catalog.
 
 **Checked outside Studio**
 
-- @@LUNE@@ Lune tests, formatting, lint, type check and both builds.
+- 135 Lune tests, formatting, lint, type check and both builds.
 
 **Not checked**
 
