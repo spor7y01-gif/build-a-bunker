@@ -1,0 +1,190 @@
+--!strict
+-- Furniture, storage and the loose rock that digging leaves behind.
+local Kit = require("./Kit")
+local block, wedge, cylinder = Kit.block, Kit.wedge, Kit.cylinder
+
+local cell = { x = 1, y = 1, z = 1 }
+
+local recipes: { Kit.Recipe } = {
+	{
+		id = "StorageCrate",
+		category = "Furniture",
+		description = "Banded wooden crate with a lifting lid.",
+		systems = "Storage",
+		kind = "Structure",
+		sizeCells = cell,
+		motions = { Lid = { kind = "Swing", axis = { 1, 0, 0 }, amount = 70 } },
+		parts = {
+			block("Wood", { 5.6, 3.4, 4 }, { 0, 1.7, 0 }, { collide = true }),
+			block("Frame", { 0.5, 3.45, 4.2 }, { -2, 1.74, 0 }),
+			block("Frame", { 0.5, 3.45, 4.2 }, { 2, 1.74, 0 }),
+			block("Trim", { 1, 0.9, 0.2 }, { 0, 2.8, -2.08 }),
+			cylinder("Metal", 0.3, 5, "x", { 0, 3.55, 2.05 }, { group = "Lid" }),
+			block("Wood", { 5.8, 0.6, 4.3 }, { 0, 3.8, 0 }, { group = "Lid", collide = true }),
+			block("Frame", { 0.52, 0.65, 4.4 }, { -2, 3.84, 0 }, { group = "Lid" }),
+			block("Frame", { 0.52, 0.65, 4.4 }, { 2, 3.84, 0 }, { group = "Lid" }),
+		},
+	},
+	{
+		id = "BunkBed",
+		category = "Furniture",
+		description = "Two-level metal bunk with blue blankets.",
+		systems = "Construction, comfort",
+		kind = "Structure",
+		sizeCells = cell,
+		parts = {
+			block("Frame", { 0.4, 7, 0.4 }, { -3.6, 3.5, 0 }),
+			block("Frame", { 0.4, 7, 0.4 }, { 3.6, 3.5, 0 }),
+			block("Frame", { 0.4, 7, 0.4 }, { -3.6, 3.5, 3.6 }),
+			block("Frame", { 0.4, 7, 0.4 }, { 3.6, 3.5, 3.6 }),
+			block("Metal", { 7, 0.3, 3.5 }, { 0, 1.2, 1.8 }),
+			block("Metal", { 7, 0.3, 3.5 }, { 0, 4.8, 1.8 }),
+			block("Linen", { 6.8, 0.6, 3.3 }, { 0, 1.65, 1.8 }, { collide = true }),
+			block("Linen", { 6.8, 0.6, 3.3 }, { 0, 5.25, 1.8 }, { collide = true }),
+			block("Fabric", { 4.5, 0.7, 3.6 }, { 1.2, 1.68, 1.8 }),
+			block("Fabric", { 4.5, 0.7, 3.6 }, { 1.2, 5.28, 1.8 }),
+			block("Linen", { 1.3, 0.4, 2.2 }, { -2.5, 2.1, 1.8 }, { name = "Pillow" }),
+			block("Linen", { 1.3, 0.4, 2.2 }, { -2.5, 5.7, 1.8 }, { name = "Pillow" }),
+		},
+	},
+	{
+		id = "Table",
+		category = "Furniture",
+		description = "Plain wooden table on steel legs.",
+		systems = "Construction, comfort",
+		kind = "Structure",
+		sizeCells = cell,
+		parts = {
+			block("Wood", { 6.4, 0.4, 3.8 }, { 0, 2.8, 0 }, { collide = true }),
+			block("Frame", { 0.35, 2.6, 0.35 }, { -2.8, 1.3, -1.5 }),
+			block("Frame", { 0.35, 2.6, 0.35 }, { 2.8, 1.3, -1.5 }),
+			block("Frame", { 0.35, 2.6, 0.35 }, { -2.8, 1.3, 1.5 }),
+			block("Frame", { 0.35, 2.6, 0.35 }, { 2.8, 1.3, 1.5 }),
+		},
+	},
+	{
+		id = "Stool",
+		category = "Furniture",
+		description = "Round shop stool with a padded seat.",
+		systems = "Construction, comfort",
+		kind = "Structure",
+		sizeCells = cell,
+		parts = {
+			cylinder("Trim", 1.9, 0.4, "y", { 0, 1.8, 0 }, { collide = true }),
+			cylinder("Metal", 0.4, 1.6, "y", { 0, 0.8, 0 }),
+			cylinder("Frame", 1.6, 0.3, "y", { 0, 0.15, 0 }),
+		},
+	},
+	{
+		id = "Shelf",
+		category = "Furniture",
+		description = "Tall steel shelf stocked with tins and boxes.",
+		systems = "Construction, storage",
+		kind = "Structure",
+		sizeCells = cell,
+		parts = {
+			block("Frame", { 0.3, 6.6, 1.8 }, { -3, 3.3, 3 }, { collide = true }),
+			block("Frame", { 0.3, 6.6, 1.8 }, { 3, 3.3, 3 }, { collide = true }),
+			block("Metal", { 5.7, 0.25, 1.7 }, { 0, 0.7, 3 }, { collide = true }),
+			block("Metal", { 5.7, 0.25, 1.7 }, { 0, 2.7, 3 }, { collide = true }),
+			block("Metal", { 5.7, 0.25, 1.7 }, { 0, 4.7, 3 }, { collide = true }),
+			block("Wood", { 1.7, 1.2, 1.3 }, { -1.7, 1.425, 3 }),
+			block("Body", { 2, 0.9, 1.3 }, { 1.4, 1.275, 3 }),
+			cylinder("Cap", 0.8, 1, "y", { -2, 3.325, 2.9 }),
+			cylinder("Cap", 0.8, 1, "y", { -1, 3.325, 2.9 }),
+			block("Trim", { 1.8, 1.1, 1.2 }, { 1.4, 3.375, 3 }),
+			cylinder("Liquid", 1, 1.3, "y", { 0, 5.475, 3 }),
+		},
+	},
+	{
+		id = "RockChunk",
+		category = "Structural materials",
+		description = "Small tumbled rock, used as the pickup for dirt, clay and stone.",
+		systems = "Digging, resource collection",
+		kind = "Prop",
+		variants = { "Stone", "Dirt", "Clay" },
+		parts = {
+			block("Rock", { 1.2, 0.9, 1 }, { 0, 0.5, 0 }, { rotation = { 12, 20, 8 } }),
+			block("Rock", { 0.8, 0.8, 0.9 }, { 0.45, 0.42, 0.2 }, { rotation = { 35, 40, 10 } }),
+			wedge("Rock", { 0.7, 0.6, 0.8 }, { -0.45, 0.35, -0.2 }, { rotation = { 0, 65, 14 } }),
+		},
+	},
+	{
+		id = "OreChunk",
+		category = "Structural materials",
+		description = "Rock with bright ore showing through, used as the pickup for ores.",
+		systems = "Digging, resource collection",
+		kind = "Prop",
+		variants = { "Copper", "Iron", "GlowCrystal" },
+		parts = {
+			block("Rock", { 1.2, 0.9, 1 }, { 0, 0.5, 0 }, { rotation = { 12, 20, 8 } }),
+			block(
+				"OreCore",
+				{ 0.6, 0.6, 0.6 },
+				{ 0.35, 0.85, -0.15 },
+				{ rotation = { 40, 30, 20 } }
+			),
+			block("Ore", { 0.5, 0.5, 0.5 }, { -0.4, 0.6, -0.4 }, { rotation = { 20, 50, 35 } }),
+			block("Ore", { 0.45, 0.45, 0.45 }, { 0.1, 0.45, 0.55 }, { rotation = { 50, 10, 30 } }),
+		},
+	},
+	{
+		id = "OreDeposit",
+		category = "Structural materials",
+		description = "Nuggets that sit on the exposed face of an ore cell.",
+		systems = "Digging, exposed cell faces",
+		kind = "Prop",
+		variants = { "Copper", "Iron" },
+		parts = {
+			block("Ore", { 1.7, 1.4, 0.9 }, { 0, 4.3, 0 }, { rotation = { 10, 15, 25 } }),
+			block("Ore", { 1.2, 1.1, 0.8 }, { -1.9, 5.6, 0 }, { rotation = { 20, 0, 50 } }),
+			block("Ore", { 1, 1.3, 0.7 }, { 2.1, 2.7, 0 }, { rotation = { 0, 25, 70 } }),
+			block("Ore", { 0.8, 0.8, 0.6 }, { 1.7, 6, 0 }, { rotation = { 30, 10, 10 } }),
+			block("Ore", { 0.9, 0.7, 0.6 }, { -1.6, 2.2, 0 }, { rotation = { 0, 20, 35 } }),
+		},
+	},
+	{
+		id = "CrystalCluster",
+		category = "Structural materials",
+		description = "Glowing crystal spikes that sit on the exposed face of a crystal cell.",
+		systems = "Digging, exposed cell faces",
+		kind = "Prop",
+		variants = { "GlowCrystal" },
+		parts = {
+			block(
+				"OreCore",
+				{ 0.9, 0.9, 3.2 },
+				{ 0, 4.2, -0.7 },
+				{ rotation = { 12, 10, 45 }, light = { range = 10, brightness = 0.7 } }
+			),
+			block("Ore", { 0.7, 0.7, 2.4 }, { -0.9, 4.8, -0.5 }, { rotation = { 35, 30, 45 } }),
+			block("Ore", { 0.6, 0.6, 2.2 }, { 0.9, 3.6, -0.4 }, { rotation = { -25, -35, 45 } }),
+			block("Ore", { 0.5, 0.5, 1.6 }, { 0.6, 5.2, -0.3 }, { rotation = { 45, -20, 45 } }),
+		},
+	},
+	{
+		id = "RubblePile",
+		category = "Structural materials",
+		description = "Fallen rock that blocks a cell until it is cleared.",
+		systems = "Ceiling collapse, disasters, repairs",
+		kind = "Structure",
+		sizeCells = cell,
+		variants = { "Stone", "Dirt", "Clay" },
+		parts = {
+			block("Rock", { 4, 2.6, 3.6 }, { 0, 1.84, 0.4 }, {
+				rotation = { 8, 25, 6 },
+				collide = true,
+			}),
+			block("Rock", { 2.6, 2, 2.4 }, { -1.9, 1.3, -1.2 }, {
+				rotation = { 10, 50, 0 },
+				collide = true,
+			}),
+			block("Rock", { 2.2, 1.7, 2.4 }, { 2, 1.1, -1 }, { rotation = { 0, 15, 12 } }),
+			block("Rock", { 2, 1.6, 1.8 }, { 0.5, 3.4, 0.6 }, { rotation = { 25, 35, 15 } }),
+			wedge("Rock", { 1.8, 1.4, 2 }, { -1.7, 0.75, 1.9 }, { rotation = { 0, 140, 0 } }),
+			wedge("Wood", { 0.6, 0.6, 5 }, { 1.2, 2.4, -0.4 }, { rotation = { 30, 60, 0 } }),
+		},
+	},
+}
+
+return recipes

@@ -16,6 +16,18 @@ A phase is finished when its exit check passes in Roblox Studio, not when its co
 **Exit check:** pressing Play prints `[Server] Build a Bunker started` and
 `[SessionService] <name> is ready`, with no errors.
 
+## Asset library (runs beside the phases)
+
+- [x] Reference library for 26 categories, asset index and generation scripts
+- [x] First models for digging, tools, construction, furniture and early machines
+- [x] First 12 sounds and 12 icons, as files
+- [ ] Check every model in Roblox Studio
+- [ ] Upload the sounds and icons, and fill in their ids
+- [ ] Dig swing and drill hold animations, dig dust, disaster effects
+- [ ] Cosmetic sets, after the prototype is playable
+
+**Exit check:** every prototype row in `ASSET_INDEX.md` says checked or uploaded.
+
 ## Phase 1: Minimum playable prototype
 
 One player can go through the whole loop, and it saves. Build in this order, because each step needs
