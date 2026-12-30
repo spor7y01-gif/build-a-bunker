@@ -2,6 +2,30 @@
 
 Newest entry first.
 
+## 2026-12-30: Tool swings
+
+**Added**
+
+- Swing motions for the shovel, pickaxe and wrench, and a two-handed drill hold with a spinning bit.
+  Clicking plays them, holding repeats them, and other players see them.
+- `ToolMotionCatalog`, `PoseTrack`, `ToolAnimationController` and `ToolUseService`.
+
+**Decisions**
+
+- Poses are played by code instead of uploaded animations, so nothing has to be made in Studio's Animation
+  Editor. New R15 characters use `AnimationConstraint` joints, so the code accepts those and `Motor6D`.
+- The digging phase should use the controller's `Impact` event for sounds and dust.
+
+**Checked**
+
+- Lune tests cover the pose maths, that every tool has a motion, that it repeats without a jump, and that
+  it fits the tool's cooldown. The type check passes.
+- The poses were looked at on a block character outside Roblox.
+
+**Not checked**
+
+- Not yet seen in Studio, on a real avatar, or with two players.
+
 ## 2026-12-30: Tool grip fix
 
 - The shovel was held sideways across the chest in Studio, because its handle is a cylinder and Roblox
