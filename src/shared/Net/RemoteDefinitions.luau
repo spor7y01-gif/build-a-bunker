@@ -18,6 +18,19 @@ local definitions: { [string]: RemoteDefinition } = {
 			return select("#", ...) == 0
 		end,
 	},
+
+	-- An owner lets another player build on their plot, or stops them.
+	SetBuilder = {
+		burst = 5,
+		perSecond = 2,
+		validate = function(...: any): boolean
+			local userId, allowed = ...
+			return select("#", ...) == 2
+				and type(userId) == "number"
+				and userId == userId
+				and type(allowed) == "boolean"
+		end,
+	},
 }
 
 return definitions

@@ -1,0 +1,78 @@
+{
+  "name": "BuildABunkerTest",
+  "tree": {
+    "$className": "DataModel",
+    "Lighting": {
+      "$properties": {
+        "Ambient": [
+          0.36,
+          0.37,
+          0.44
+        ],
+        "OutdoorAmbient": [
+          0.46,
+          0.48,
+          0.55
+        ],
+        "Brightness": 1.7,
+        "ExposureCompensation": -0.35,
+        "ClockTime": 10.5,
+        "GlobalShadows": true,
+        "LightingStyle": "Soft",
+        "Technology": "ShadowMap"
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.28,
+          "Offset": 0.2,
+          "Color": [
+            0.78,
+            0.88,
+            0.96
+          ],
+          "Decay": [
+            0.95,
+            0.85,
+            0.72
+          ],
+          "Glare": 0,
+          "Haze": 1
+        }
+      }
+    },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      },
+      "Tests": {
+        "$path": "tests/studio/Phase1.server.luau"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        },
+        "TestClient": {
+          "$path": "tests/studio/TestClient.client.luau"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true
+      }
+    }
+  }
+}

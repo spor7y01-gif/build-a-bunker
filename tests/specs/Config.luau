@@ -77,5 +77,8 @@ return {
 		end
 		assert(RemoteDefinitions.ClientReady.validate())
 		assert(not RemoteDefinitions.ClientReady.validate(nil))
+		assert(RemoteDefinitions.SetBuilder.validate(1, true))
+		assert(not RemoteDefinitions.SetBuilder.validate(0 / 0, true))
+		assert(not RemoteDefinitions.SetBuilder.validate(1, "yes"))
 	end,
 }

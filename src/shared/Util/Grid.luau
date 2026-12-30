@@ -2,7 +2,7 @@
 -- Converts between plot cells and flat indices. Cells are 0-based: x and z run across the plot,
 -- and y is the layer, where 0 is the first layer below the surface.
 
-export type Size = { x: number, y: number, z: number }
+export type Size = { read x: number, read y: number, read z: number }
 
 local Grid = {}
 
