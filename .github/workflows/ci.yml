@@ -11,7 +11,6 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      GITHUB_TOKEN: ${{ github.token }}
       GITHUB_PAT: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +18,8 @@ jobs:
         run: |
           curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash
           echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+          # Rokit ignores GITHUB_TOKEN. Without this, downloads can hit GitHub's anonymous rate limit.
+          "$HOME/.rokit/bin/rokit" authenticate github --skip-parse --token "$GITHUB_PAT"
           "$HOME/.rokit/bin/rokit" install --no-trust-check
       - run: stylua --check src tests
       - run: selene src
