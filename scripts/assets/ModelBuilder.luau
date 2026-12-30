@@ -111,6 +111,9 @@ function ModelBuilder.build(recipe: Kit.Recipe): any
 			if isTool then
 				root.CanBeDropped = false
 				root.RequiresHandle = true
+				-- Holds the tool by the recipe's origin and axes. Without this the hand follows the
+				-- handle's own axes, and a cylinder's run sideways.
+				root.Grip = instance.CFrame:Inverse()
 			else
 				root.PrimaryPart = instance
 				instance.PivotOffset = instance.CFrame:Inverse()
