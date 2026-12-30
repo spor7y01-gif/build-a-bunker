@@ -6,6 +6,7 @@ export type Bunker = {
 	excavated: string, -- Serialized CellSet.
 	layout: string, -- From BunkerLayout. Empty until the bunker is first saved.
 	tier: number, -- Position in BunkerTierCatalog.
+	wear: string, -- Damage, from WearCodec.
 }
 
 export type PlayerData = {
@@ -59,6 +60,12 @@ local migrations: { Migration } = {
 		data.cosmetics = {}
 		data.daily = { lastDay = 0, claims = 0 }
 	end,
+	-- 3 to 4: disasters damage structures, and damage is saved.
+	function(data: any)
+		for _, bunker in data.bunkers do
+			bunker.wear = ""
+		end
+	end,
 }
 
 local PlayerSchema = {}
@@ -76,7 +83,7 @@ function PlayerSchema.newPlayer(
 		backpack = {},
 		tools = { [startingToolId] = 1 },
 		equippedTool = startingToolId,
-		bunkers = { { seed = seed, excavated = "", layout = "", tier = 1 } },
+		bunkers = { { seed = seed, excavated = "", layout = "", tier = 1, wear = "" } },
 		xp = 0,
 		stats = {},
 		tutorialStep = 1,

@@ -11,9 +11,11 @@ local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionCon
 local BuildCost = require(ReplicatedStorage.Shared.Util.BuildCost)
 local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
+local DisasterState = require(script.Parent.Parent.Disasters.DisasterState)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
 local ProgressService = require(script.Parent.ProgressService)
+local RubbleService = require(script.Parent.RubbleService)
 local ToolService = require(script.Parent.ToolService)
 local WalletService = require(script.Parent.WalletService)
 
@@ -132,6 +134,9 @@ local function onPlace(
 			return refuse(player, "this bunker is full, and needs a higher tier to hold more")
 		end
 	end
+	if structure.slot == "Body" and RubbleService.isAt(plotId, x, y, z) then
+		return refuse(player, "clear the rubble first")
+	end
 	local cost = BuildCost.place(structure)
 	local missing = WalletService.shortfall(player, cost)
 	if missing then
@@ -204,6 +209,7 @@ local function onSell(player: Player, plotId: number, placementId: number)
 	if not owner or not target(player, plotId, placementId) then
 		return
 	end
+	local worn = PlotService.getWear(plotId, placementId)
 	local removed, reason = PlotService.removeStructure(player, plotId, placementId)
 	if not removed then
 		return refuse(player, reason)
@@ -232,6 +238,8 @@ local function onSell(player: Player, plotId: number, placementId: number)
 		if not restored then
 			return problem
 		end
+		-- Selling and undoing must not be a free repair.
+		PlotService.damageStructure(plotId, restored.id, worn)
 		WalletService.spend(owner, refund)
 		return nil
 	end)
@@ -299,11 +307,38 @@ local function onRepair(player: Player, plotId: number, placementId: number)
 	if not entry or now < readyAt - EARLY_SECONDS or not target(player, plotId, placementId) then
 		return
 	end
-	local ok, reason = PlotService.repairStructure(player, plotId, placementId, power)
+	local mended, reason = PlotService.repairStructure(player, plotId, placementId, power)
+	if not mended then
+		return refuse(player, reason)
+	end
+	ProgressService.record(player, "repairs", mended)
+	nextRepairAt[player] = math.max(now, readyAt) + entry.cooldownSeconds
+end
+
+-- Pays to mend the player's whole bunker at once, from anywhere, except while a disaster is on.
+local function onRepairAll(player: Player)
+	local plotId = PlotService.getPlotId(player)
+	if not plotId then
+		return
+	end
+	if DisasterState.phase() == "Active" then
+		return refuse(player, "wait until the disaster is over, or use a Repair Wrench")
+	end
+	local price, count = PlotService.getRepairPrice(plotId)
+	if count == 0 then
+		return refuse(player, "nothing to repair")
+	end
+	local cost = { cash = price, materials = {} }
+	local missing = WalletService.shortfall(player, cost)
+	if missing then
+		return refuse(player, missing)
+	end
+	local ok, reason = PlotService.repairAll(player, plotId)
 	if not ok then
 		return refuse(player, reason)
 	end
-	nextRepairAt[player] = math.max(now, readyAt) + entry.cooldownSeconds
+	WalletService.spend(player, cost)
+	NetworkService.notify(player, "Good", `Repaired {count} structures for ${price}`)
 end
 
 local function onUndo(player: Player)
@@ -332,6 +367,7 @@ function BuildService.Init()
 	NetworkService.bind("PaintStructure", onPaint)
 	NetworkService.bind("UndoBuild", onUndo)
 	NetworkService.bind("RepairStructure", onRepair)
+	NetworkService.bind("RepairAll", onRepairAll)
 	NetworkService.bind("ToggleDoor", function(player: Player, plotId: number, placementId: number)
 		if target(player, plotId, placementId) then
 			PlotService.toggleDoor(plotId, placementId)

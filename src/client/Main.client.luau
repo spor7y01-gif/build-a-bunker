@@ -6,6 +6,7 @@ local Lifecycle = require(Shared.Util.Lifecycle)
 local BuildController = require(script.Parent.Controllers.BuildController)
 local DeviceController = require(script.Parent.Controllers.DeviceController)
 local DigController = require(script.Parent.Controllers.DigController)
+local DisasterController = require(script.Parent.Controllers.DisasterController)
 local HudController = require(script.Parent.Controllers.HudController)
 local MachineController = require(script.Parent.Controllers.MachineController)
 local MenuController = require(script.Parent.Controllers.MenuController)
@@ -27,5 +28,6 @@ Lifecycle.run({
 	MachineController,
 	MenuController,
 	TutorialController,
+	DisasterController,
 })
 NetworkController.send("ClientReady")

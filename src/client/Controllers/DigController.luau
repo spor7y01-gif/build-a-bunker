@@ -232,6 +232,8 @@ local function buildMarker()
 	bar.AlwaysOnTop = true
 	bar.Size = UDim2.fromOffset(220, 34)
 	bar.Enabled = false
+	-- Otherwise Roblox destroys it when the player respawns.
+	bar.ResetOnSpawn = false
 	local track = Instance.new("Frame")
 	track.AnchorPoint = Vector2.new(0.5, 0.5)
 	track.Position = UDim2.fromScale(0.5, 0.5)

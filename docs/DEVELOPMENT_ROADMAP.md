@@ -24,7 +24,8 @@ A phase is finished when its exit check passes in Roblox Studio, not when its co
 - [ ] Check every model in Roblox Studio (18 done)
 - [ ] Upload the sounds and icons, and fill in their ids
 - [x] Swing motions for the shovels, pickaxe and wrench, and a drill hold
-- [ ] Dig dust, disaster effects
+- [x] Disaster effects
+- [ ] Dig dust
 - [ ] Cosmetic sets, after the prototype is playable
 
 **Exit check:** every prototype row in `ASSET_INDEX.md` says checked or uploaded.
@@ -57,7 +58,7 @@ The phases below follow Jaden's plan of 2026-12-30, which replaced the earlier f
 ## Phase 3: Economy, inventory, tools and saving (built, not yet tried with Roblox's data store)
 
 - [x] Cash, resources, selling, buying and smelting at the Sell Box and Resource Exchange
-- [x] Tool shop, five upgrade levels per tool, repair wrench (on sale from Phase 4)
+- [x] Tool shop, five upgrade levels per tool, repair wrench
 - [x] Levels, five bunker tiers, unlocks, tutorial, daily rewards and 11 achievements
 - [x] Menu with inventory, bunker, tools and trade
 - [x] Saving with versions, retries, a lock per visit, autosave and a warning when it fails
@@ -68,17 +69,24 @@ The phases below follow Jaden's plan of 2026-12-30, which replaced the earlier f
 everything as it was. The `Phase3` test passes this with the stand-in store. A scripted player that never
 hesitates needs 17 seconds.
 
-## Phase 4: Disasters
+## Phase 4: Disasters (built and tested in Studio, except sound and real devices)
 
-- `DisasterService`, warnings, results and rewards
-- Thunderstorm, flash flood, earthquake, blizzard and meteor shower. The catalog and `GAME_DESIGN.md` still
-  describe the three earlier disasters and must be updated first
+- [x] `DisasterService`: weighted choice, warning, active and recovery periods, difficulty, rewards
+- [x] Thunderstorm, flash flood, earthquake, blizzard and meteor shower, each in its own module
+- [x] Warning, countdown, results, reward messages and achievements
+- [x] Saved damage, repairs with the wrench or from the menu, and rubble
+- [x] Space Heater, Sump Pump and Fuse Box
+- [ ] Listen to the siren, storm, thunder and impacts. They are Roblox's built-in sounds until ours are uploaded
+- [ ] Measure the effects on a low-end phone, and with 12 real players
+- [ ] Balance damage and rewards with real players
 
-**Exit check:** a full warning, disaster, recovery and reward cycle with several players.
+**Exit check:** a full warning, disaster, recovery and reward cycle with several players. The `Phase4` test does this
+for all five disasters and passes.
 
 ## Phase 5: Bunker systems
 
 - Power, batteries, air, water, heating, food, structure and repair, with clear fault indicators
+- Start in `BunkerSystems`: disasters read its report, so replacing the simple power sum there is enough
 
 **Exit check:** testers who have not seen the game can say why their bunker failed.
 
@@ -106,7 +114,7 @@ hesitates needs 17 seconds.
 
 ## Performance budget
 
-Targets. Measured values are from Studio on a desktop PC, with Phase 1 to 3 content only.
+Targets. Measured values are from Studio on a desktop PC, with Phase 1 to 3 content, except where noted.
 
 | Measure | Target | Measured |
 |---|---|---|
@@ -114,7 +122,7 @@ Targets. Measured values are from Studio on a desktop PC, with Phase 1 to 3 cont
 | Visible parts from one player's position | under 5,000 | 2,486 in the whole world with 12 plots owned. One heavily built plot has 10,110, most of it hidden or out of range |
 | Server heartbeat with 12 players | 60 per second | 60 with 3 clients and 9 stand-ins |
 | Saved data per player | under 100 KB | 3 KB for the layout of 600 structures, plus 2 KB for digging |
-| Longest frame while a bunker loads | under 50 ms | 29 ms for that heavily built plot, which takes 1.1 s in all |
+| Longest frame while a bunker loads | under 50 ms | Usually 26 to 30 ms for that heavily built plot, which takes 1.1 s in all. About half of the runs have one frame of 265 to 360 ms, in Phase 3 code as well. Not explained yet |
 
 ## Main risks
 

@@ -117,7 +117,10 @@ end
 local function step(deltaTime: number)
 	for _, piece in near do
 		if piece.kind == "Spin" then
-			-- Everything runs for now. Phase 5 decides which machines have power.
+			-- Phase 5 decides which machines have power. Until then only broken ones stand still.
+			if piece.structure:GetAttribute("Broken") then
+				continue
+			end
 			piece.progress = (piece.progress + piece.amount * deltaTime) % (2 * math.pi)
 			local turn = CFrame.fromAxisAngle(piece.axis, piece.progress)
 			piece.model:PivotTo(piece.structure:GetPivot() * piece.closed * turn)

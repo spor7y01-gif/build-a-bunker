@@ -58,7 +58,10 @@ local TOUCH_ACTIONS = {
 local TABS = {
 	{ label = "Rooms", categories = { Structure = true } },
 	{ label = "Furniture", categories = { Furniture = true, Storage = true } },
-	{ label = "Machines", categories = { Power = true, Air = true, Water = true, Food = true } },
+	{
+		label = "Machines",
+		categories = { Power = true, Heat = true, Air = true, Water = true, Food = true },
+	},
 }
 
 local BuildPanel = {}

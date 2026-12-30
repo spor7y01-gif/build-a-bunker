@@ -2,6 +2,73 @@
 
 Newest entry first.
 
+## 2026-12-30: Phase 4, the disaster engine
+
+**Added**
+
+- `DisasterService`: picks a disaster by weight, runs its warning, active and recovery periods, scales it for each
+  player, and pays rewards. All decisions are made on the server.
+- `DisasterCatalog` with rarity, severity, durations, sky, damage kind, checks, rewards and an achievement for each of
+  the five disasters. What each does is in its own module in `src/server/Disasters`.
+- `BunkerSystems`, which reports what a bunker can stand up to. It is where Phase 5 connects.
+- Space Heater, Sump Pump and Fuse Box, two of them with new models. The Repair Wrench is on sale.
+- Damage that is saved (save format version 4, with a migration), Repair All in the menu, `RubbleService` for fallen rock,
+  and `LootService` for what meteors leave behind.
+- On the client: warning panel, countdown, results card, sky, rain, snow, water, lightning, meteors, camera shake, siren
+  and marks on damaged structures.
+- 9 achievements, and the `Phase4` multi-client test.
+
+**Decisions**
+
+- The five disasters replace the three in the first design (Toxic Storm, Heatwave, Deep Freeze). No save refers to those.
+- Players in their first 10 minutes are protected, and so are their bunkers.
+- A knocked-out player respawns, cannot be hurt again in that disaster, and gets a quarter of the reward.
+- Sounds are ones that come with Roblox. Uploading ours publishes them to Jaden's account, which needs Jaden's go-ahead.
+
+**Fixed on the way**
+
+- After any respawn, the digging progress bar was gone and `DigController` failed on every frame while digging. This came
+  from Phase 2.
+- On a phone, the warning covered the tutorial card, and the results card covered reward messages.
+
+**Checked in Studio, with the stand-in store**
+
+- `Phase4` passed three times in a row with three clients. It runs all five disasters from warning to reward with
+  one player outside, one in a bunker and one new and protected. It covers damage, drowning, warmth, rubble, loot, repair, the
+  wrench in the shop, and that no structure is lost.
+- `Phase1`, `Phase2` and `Phase3` still pass.
+- By eye on a PC: each disaster, the results card and the menu. By eye at the size of one small phone on its side: the
+  warning, results and countdown of a Blizzard.
+
+**Checked outside Studio**
+
+- Lune tests, formatting, lint, type check and builds.
+
+**Not checked**
+
+- **All sounds, including the siren.** They play in code, but nobody has listened to them.
+- A real phone, a real gamepad, and a phone held upright.
+- The labels on damaged structures and the prompt on rubble. Studio's screenshots leave out such labels. The labels
+  exist and are attached to the right structures, and the server side of clearing rubble is tested.
+- Frame rate on a slow device, and a disaster with 12 players.
+- Balance. All numbers are first guesses.
+- Saving damage in Roblox's real data store, which needs a published place.
+
+**Known issue**
+
+- Loading a very heavily built bunker sometimes has one frame of about 0.3 seconds. The log for Phase 3 gives 29 ms, but
+  the same code shows the hitch in 4 of 5 runs, so it is older than this phase.
+
+**To do in Studio**
+
+1. Press Play. To start a disaster at once, switch to the server view, select Workspace and add a string attribute
+   `StartDisaster` with `Thunderstorm`, `FlashFlood`, `Earthquake`, `Blizzard` or `MeteorShower`. This works in Studio only.
+2. Listen to the siren, wind, thunder and impacts, and say which should be louder, quieter or replaced.
+3. Damage something, look for its label, and hold a Repair Wrench to mend it. After an earthquake, clear rubble with the
+   prompt.
+4. You are protected for the first 10 minutes. To feel the damage sooner, set `newPlayerDisasterGraceSeconds` in `GameConfig`
+   to 0 while testing.
+
 ## 2026-12-30: Phase 3, economy, tools, progression and saving
 
 **Added**

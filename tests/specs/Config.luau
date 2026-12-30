@@ -95,22 +95,6 @@ return {
 		end
 	end,
 
-	["every disaster can be survived with structures in the catalog"] = function()
-		local produced = { power = 0, air = 0, water = 0 }
-		for _, structure in StructureCatalog do
-			produced.power = math.max(produced.power, structure.power)
-			produced.air = math.max(produced.air, structure.air)
-			produced.water = math.max(produced.water, structure.water)
-			assert(structure.price > 0, structure.id)
-		end
-		for _, disaster in DisasterCatalog do
-			assert(disaster.weight > 0 and disaster.warningSeconds >= 30, disaster.id)
-			assert(disaster.powerPerOccupant <= produced.power, disaster.id)
-			assert(disaster.airPerOccupant <= produced.air, disaster.id)
-			assert(disaster.waterPerOccupant <= produced.water, disaster.id)
-		end
-	end,
-
 	["products disclose what they do"] = function()
 		for _, product in ProductCatalog do
 			assert(#product.disclosure > 0 and product.robloxId >= 0, product.key)

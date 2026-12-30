@@ -19,6 +19,7 @@ local SECONDS_PER_DAY = 86400
 local ProgressService = { Name = "ProgressService" }
 
 local open: { [Player]: PlayerSchema.PlayerData } = {}
+local openedAt: { [Player]: number } = {}
 
 local function today(): number
 	return os.time() // SECONDS_PER_DAY
@@ -100,6 +101,7 @@ end
 -- SessionService calls these once the player has a plot, and before their data goes.
 function ProgressService.open(player: Player, data: PlayerSchema.PlayerData)
 	open[player] = data
+	openedAt[player] = os.clock()
 	data.stats.bunkerTier = data.bunkers[1].tier
 	data.stats.deepestLayer = math.max(
 		data.stats.deepestLayer or 1,
@@ -114,7 +116,32 @@ function ProgressService.open(player: Player, data: PlayerSchema.PlayerData)
 end
 
 function ProgressService.close(player: Player)
+	local data = open[player]
+	if data then
+		-- Counted once, on leaving, so that it does not keep changing the save.
+		data.stats.secondsPlayed = ProgressService.getSecondsPlayed(player)
+	end
 	open[player] = nil
+	openedAt[player] = nil
+end
+
+-- Over all visits. New players are safe from disasters for a while.
+function ProgressService.getSecondsPlayed(player: Player): number
+	local data = open[player]
+	local since = os.clock() - (openedAt[player] or os.clock())
+	return math.floor((if data then data.stats.secondsPlayed or 0 else 0) + since)
+end
+
+function ProgressService.getBunkerTier(player: Player): number
+	local data = open[player]
+	return if data then data.bunkers[1].tier else 1
+end
+
+-- For services that reward something of their own.
+function ProgressService.reward(player: Player, reward: ProgressionConfig.Reward)
+	if open[player] then
+		give(player, reward)
+	end
 end
 
 function ProgressService.getLevel(player: Player): number

@@ -55,6 +55,7 @@ Sizes are width × height × depth in studs. A model has a few colliding parts, 
 |---|---|---|---|---|---|---|---|---|---|
 | `model.HandCrankGenerator` | Starter generator with a copper coil and a big orange crank wheel. | checked | 6 × 4.8 × 5.1 | 10 | Metal, Neon, SmoothPlastic | One | CrankWheel | Power | Original, project-owned |
 | `model.BatteryBank` | Rack of four cells with charge lights. | made | 6.4 × 6.2 × 3.5 | 9 | Neon, SmoothPlastic | One | None | Power storage (Phase 5) | Original, project-owned |
+| `model.FuseBox` | Wall cabinet with four fuses and a big lever. | made | 3.4 × 5.8 × 1.3 | 10 | Glass, Metal, Neon, SmoothPlastic | One | None | Thunderstorm, power | Original, project-owned |
 
 ### Ventilation
 
@@ -81,6 +82,7 @@ Sizes are width × height × depth in studs. A model has a few colliding parts, 
 |---|---|---|---|---|---|---|---|---|---|
 | `model.SpaceHeater` | Floor heater with glowing bars behind a guard. | made | 5 × 4.7 × 2.6 | 10 | Metal, Neon, SmoothPlastic | One | None | Heating (Phase 5), blizzard | Original, project-owned |
 | `model.WarningSiren` | Rotating red beacon and two horns on a post. | made | 4.3 × 7.3 × 2.4 | 10 | Metal, Neon, SmoothPlastic | One | Beacon | Disaster warnings (Phase 4) | Original, project-owned |
+| `model.SumpPump` | Squat pump with a spinning flywheel and a riser pipe. | made | 5.4 × 7.2 × 4.6 | 10 | Metal, Neon, SmoothPlastic | One | Flywheel | Flash flood, power | Original, project-owned |
 
 ### Furniture
 
@@ -147,11 +149,7 @@ Mono, 44.1 kHz. Loops repeat without a gap.
 | `surface.PlotAndHubKit` | Surface environments | Detail pass on the plot borders, bunker entrance, hub buildings and scenery | Phase 1 world | After prototype | Nothing. The first version is built in code in src/server/World |
 | `underground.CaveDressing` | Underground environments | Roots, stalactites and pebbles for exposed cell faces | Digging | After prototype | Exposed-face rendering, so the part cost can be measured |
 | `effect.DigDust` | Environmental effects | Short dust and chip burst in the color of the broken material | Digging | Prototype | Studio, to tune particles by eye |
-| `effect.Storm` | Weather | Rain, lightning flash and darker sky for the thunderstorm | Disasters | Disasters | Studio, to tune particles and lighting by eye |
-| `effect.Blizzard` | Weather | Snow, white fog and frost tint | Disasters | Disasters | Studio, to tune particles and lighting by eye |
-| `disaster.FloodWater` | Natural disasters | Rising water plane with a foam edge | Disasters | Disasters | The disaster system |
-| `disaster.Meteor` | Natural disasters | Falling rock with a trail, plus a shallow crater | Disasters | Disasters | The disaster system |
-| `disaster.QuakeCracks` | Natural disasters | Crack decals for walls and ceilings in three stages | Disasters, ceiling support | Disasters | The disaster system and an image upload |
+| `disaster.QuakeCracks` | Natural disasters | Crack decals for walls and ceilings in three stages | Disasters, ceiling support | Disasters | Image upload from the game owner's account |
 | `texture.HazardStripe` | Textures and materials | Tiling hazard stripe for doors and machine edges | Construction | After prototype | Image upload from the game owner's account |
 | `ui.PanelKit` | UI and HUD design | Panel, button, meter and slot styles built from Roblox UI objects | Phase 6 interface | Interface | The interface work |
 | `sound.Music` | Sound design | Calm underground loop and a tense disaster loop | Ambience, disasters | After prototype | A composer or music tool. Generated tones are not good enough for music |

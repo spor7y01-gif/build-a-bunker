@@ -57,6 +57,16 @@ return {
 		end
 	end,
 
+	["version 3 gets a bunker without damage"] = function()
+		local old: any = {
+			version = 3,
+			bunkers = { { seed = 9, excavated = "ff", layout = "1||", tier = 2 }, { seed = 1 } },
+		}
+		assert(PlayerSchema.migrate(old))
+		assert(old.bunkers[1].wear == "" and old.bunkers[2].wear == "")
+		assert(old.bunkers[1].layout == "1||" and old.bunkers[1].tier == 2)
+	end,
+
 	["unreadable or newer saves are refused"] = function()
 		for _, bad in { {}, "x", { version = 0 }, { version = 1.5 }, { version = 99 } } :: { any } do
 			assert(not PlayerSchema.migrate(bad), "accepted a bad save")

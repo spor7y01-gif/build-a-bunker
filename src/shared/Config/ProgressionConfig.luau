@@ -1,7 +1,11 @@
 --!strict
 -- Experience, levels and rewards. Stats are counted by ProgressService:
 --   cellsDug, deepestLayer (counted from 1), structuresPlaced, mostStructures (standing at once in the
---   player's own bunker), cashEarned (from selling what was dug), bunkerTier, toolsOwned, toolUpgrades
+--   player's own bunker), cashEarned (from selling what was dug), bunkerTier, toolsOwned, toolUpgrades,
+--   secondsPlayed, disastersSurvived, disastersIntact (nothing broke), repairs (durability given back),
+--   survived_<disaster id>
+
+local DisasterCatalog = require("./DisasterCatalog")
 
 export type Reward = { cash: number, xp: number, materials: { [string]: number } }
 export type Goal = {
@@ -154,7 +158,51 @@ local achievements: { Goal } = {
 		goal = 4,
 		reward = { cash = 150, xp = 100, materials = { Scrap = 5 } },
 	},
+	{
+		id = "Survivor1",
+		displayName = "Still Standing",
+		description = "Survive a disaster",
+		stat = "disastersSurvived",
+		goal = 1,
+		reward = { cash = 75, xp = 40, materials = { Scrap = 2 } },
+	},
+	{
+		id = "Survivor2",
+		displayName = "Seen Worse",
+		description = "Survive 25 disasters",
+		stat = "disastersSurvived",
+		goal = 25,
+		reward = { cash = 2000, xp = 600, materials = { Metal = 5 } },
+	},
+	{
+		id = "Intact1",
+		displayName = "Built to Last",
+		description = "Get through 5 disasters with nothing broken",
+		stat = "disastersIntact",
+		goal = 5,
+		reward = { cash = 500, xp = 250, materials = { Metal = 2 } },
+	},
+	{
+		id = "Repairs1",
+		displayName = "Good as New",
+		description = "Repair 500 durability with a wrench",
+		stat = "repairs",
+		goal = 500,
+		reward = { cash = 200, xp = 100, materials = { Scrap = 6 } },
+	},
 }
+
+-- Each disaster brings its own.
+for _, disaster in DisasterCatalog do
+	table.insert(achievements, {
+		id = `Survive{disaster.id}`,
+		displayName = disaster.achievement.displayName,
+		description = `Survive {disaster.achievement.survive} of: {disaster.displayName}`,
+		stat = `survived_{disaster.id}`,
+		goal = disaster.achievement.survive,
+		reward = disaster.achievement.reward,
+	})
+end
 
 -- One a day, in this order and then from the top again. Missing days changes nothing.
 local dailyRewards: { Reward } = {

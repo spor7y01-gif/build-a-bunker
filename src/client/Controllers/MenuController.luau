@@ -259,6 +259,30 @@ local function buildBunker(tab: MenuPanel.Tab)
 		tierRow.setButton("Upgrade", "Upgrade", ready)
 	end)
 
+	local repairRow = tab.row("Repairs", nil, {
+		{
+			name = "Repair",
+			colorHex = palette.hazard,
+			press = function()
+				NetworkController.send("RepairAll")
+			end,
+		},
+	})
+	onRefresh("Bunker", function()
+		local count, price = number("RepairCount"), number("RepairPrice")
+		repairRow.setText(
+			if count > 0 then `{plural(count, "damaged structure")}` else "Nothing is damaged",
+			if count > 0
+				then `Repair everything for ${price}, or mend it for free with a Repair Wrench.`
+				else "Disasters wear bunkers down. Repair them here or with a Repair Wrench."
+		)
+		repairRow.setButton(
+			"Repair",
+			if count > 0 then "Repair all" else nil,
+			number("Cash") >= price
+		)
+	end)
+
 	local dailyRow = tab.row("Daily", nil, {
 		{
 			name = "Claim",
