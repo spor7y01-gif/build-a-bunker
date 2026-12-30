@@ -82,8 +82,7 @@ local tools: { Tool } = {
 		power = 25,
 		cooldownSeconds = 0.5,
 		upgradePrice = 100,
-		-- Nothing damages structures until disasters arrive in Phase 4. Put it on sale then.
-		forSale = false,
+		forSale = true,
 	},
 }
 

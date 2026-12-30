@@ -208,7 +208,7 @@ local function run()
 	check("a tool needs its level", dataOf(b).tools.SteelShovel == nil and cash(b) == before)
 	ProgressService.addXp(b, 40)
 	command(b, "BuyTool", "RepairWrench")
-	check("the wrench is not for sale yet", dataOf(b).tools.RepairWrench == nil)
+	check("a tool needs its materials", dataOf(b).tools.RepairWrench == nil)
 	command(b, "BuyTool", "SteelShovel")
 	check(
 		"then it can be bought",
@@ -270,7 +270,7 @@ local function run()
 	check("damage shows", worn ~= nil and worn < 1, worn)
 	command(b, "RepairStructure", plotB, id)
 	check("a shovel repairs nothing", target:GetAttribute("Condition") == worn)
-	-- The shop does not sell the wrench before Phase 4, so it is given here.
+	-- Phase4 buys the wrench in the shop. Here it is given.
 	dataOf(b).tools.RepairWrench = 1
 	command(b, "EquipTool", "RustyShovel")
 	command(b, "EquipTool", "SteelShovel")

@@ -41,6 +41,9 @@ local structures: { [string]: ModelRef } = {
 	StorageCrate = { model = "StorageCrate" },
 	WaterPurifier = { model = "WaterPurifier" },
 	MushroomFarm = { model = "MushroomFarm" },
+	SpaceHeater = { model = "SpaceHeater" },
+	SumpPump = { model = "SumpPump" },
+	FuseBox = { model = "FuseBox" },
 }
 
 -- The loose piece a player picks up after breaking a cell.
@@ -66,6 +69,9 @@ local deposits: { [string]: ModelRef } = {
 	Supplies = { model = "OreDeposit", variant = "Supplies" },
 }
 
+-- The rock that falls from a ceiling.
+local rubble: ModelRef = { model = "RubblePile", variant = "Stone" }
+
 -- Keys match file names in assets/audio.
 local sounds: { [string]: Sound } = {
 	DigSoil = { robloxId = 0, volume = 0.6, looped = false },
@@ -83,6 +89,42 @@ local sounds: { [string]: Sound } = {
 }
 
 -- Keys match file names in assets/images. All are white, so ImageColor3 can tint them.
+-- Sounds that come with every Roblox client. A name that is also in `sounds` is used only until our
+-- own file is uploaded. Siren is a short tone, which the client repeats at two pitches.
+export type BuiltInSound = { asset: string, speed: number, volume: number, looped: boolean }
+local builtInSounds: { [string]: BuiltInSound } = {
+	Siren = {
+		asset = "rbxasset://sounds/volume_slider.ogg",
+		speed = 0.7,
+		volume = 0.5,
+		looped = false,
+	},
+	StormWind = {
+		asset = "rbxasset://sounds/action_falling.ogg",
+		speed = 0.6,
+		volume = 0.5,
+		looped = true,
+	},
+	Thunder = {
+		asset = "rbxasset://sounds/impact_explosion_03.mp3",
+		speed = 0.7,
+		volume = 0.6,
+		looped = false,
+	},
+	Impact = {
+		asset = "rbxasset://sounds/impact_explosion_03.mp3",
+		speed = 0.5,
+		volume = 0.8,
+		looped = false,
+	},
+	Rockfall = {
+		asset = "rbxasset://sounds/impact_explosion_03.mp3",
+		speed = 1.3,
+		volume = 0.35,
+		looped = false,
+	},
+}
+
 local images: { [string]: { robloxId: number } } = {
 	Cash = { robloxId = 0 },
 	Backpack = { robloxId = 0 },
@@ -103,6 +145,8 @@ return {
 	structures = structures,
 	pickups = pickups,
 	deposits = deposits,
+	rubble = rubble,
 	sounds = sounds,
+	builtInSounds = builtInSounds,
 	images = images,
 }

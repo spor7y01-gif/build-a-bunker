@@ -11,6 +11,7 @@ Roblox game written in strict Luau and synced to Studio with Rojo. Read
 | `src/server/Main.server.luau` | ServerScriptService.Server | Lists and starts every service |
 | `src/server/Services/` | same | One service per system |
 | `src/server/World/` | same | Builds the hub, plots and dug cells from modular pieces |
+| `src/server/Disasters/` | same | What each disaster does while it is active |
 | `src/server/Data/` | same | Saved data shape, migrations, and loading and saving it |
 | `src/client/Main.client.luau` | StarterPlayerScripts.Client | Lists and starts every controller |
 | `src/client/Controllers/` | same | Input, UI, camera and effects |
@@ -36,8 +37,8 @@ rojo serve                    # sync to Studio
 ```
 
 For the multi-client tests, build `rojo build test.project.json -o build/Test.rbxlx`, open it in Studio and
-run this in the command bar. Each takes one to two minutes and prints PASSED or what failed.
-Use "Phase1", "Phase2" or "Phase3":
+run this in the command bar. Most take one to two minutes. Each prints PASSED or what failed.
+Use "Phase1" to "Phase4". "Phase4" takes about five minutes:
 
 ```
 print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase3"))
@@ -68,6 +69,11 @@ CI runs all of the first block plus a `luau-lsp` type check. See `.github/workfl
   Swap one thing for another with `trade`, which does all of it or none.
 - **Experience, stats, rewards and unlocks go through `ProgressService`**, and owned tools through `ToolService`.
   To reward something new, count a stat and add a goal to `ProgressionConfig`.
+- **Disasters** are an entry in `DisasterCatalog` plus a module in `src/server/Disasters`. A module never changes health,
+  structures or rewards itself. It asks its `Context`, which scales everything fairly. In Studio, set the attribute
+  `StartDisaster` on Workspace (server side) to an id to start one.
+- **What a bunker can withstand comes from `BunkerSystems.report`.** Phase 5 changes what is inside it, not the disasters.
+- **Damage never removes a structure.** Below `DisasterConfig.brokenBelow` it stops working until repaired.
 - **Only `SessionService` loads and saves.** Keep everything that must last in `PlayerData`. A visit whose save did
   not load, or whose lock was lost, must never write. `ProfileStore` holds those rules and is tested without
   Roblox. In an unpublished place `SaveBackend` keeps saves in memory instead.

@@ -54,9 +54,11 @@ function TutorialController.Start()
 		local step = ProgressionConfig.tutorial[index]
 		local build = playerGui:FindFirstChild("Build") :: ScreenGui?
 		local menu = playerGui:FindFirstChild("Menu") :: ScreenGui?
-		-- The build catalog and the menu need this part of a small screen.
+		local disaster = playerGui:FindFirstChild("Disaster") :: any
+		local warned = disaster ~= nil and disaster.Warning.Visible
+		-- The build catalog, disaster warnings and the menu need this part of a small screen.
 		local covered = (menu and menu.Enabled)
-			or (build and build.Enabled and DeviceController.current() == "Touch")
+			or (DeviceController.current() == "Touch" and (warned or (build and build.Enabled)))
 		gui.Enabled = step ~= nil and not hidden and not covered
 		if step then
 			local value = localPlayer:GetAttribute(`Stat_{step.stat}`) :: number? or 0
@@ -80,6 +82,10 @@ function TutorialController.Start()
 		local other = playerGui:WaitForChild(name) :: ScreenGui
 		other:GetPropertyChangedSignal("Enabled"):Connect(refresh)
 	end
+	task.spawn(function()
+		local disaster = playerGui:WaitForChild("Disaster") :: any
+		disaster:WaitForChild("Warning"):GetPropertyChangedSignal("Visible"):Connect(refresh)
+	end)
 	refresh()
 end
 

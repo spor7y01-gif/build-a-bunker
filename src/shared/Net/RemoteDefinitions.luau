@@ -151,6 +151,18 @@ local definitions: { [string]: RemoteDefinition } = {
 		end,
 	},
 
+	-- Pays to mend everything in the player's own bunker.
+	RepairAll = { burst = 2, perSecond = 0.5, validate = noArguments },
+
+	-- Plot, rubble. Takes away fallen rock.
+	ClearRubble = {
+		burst = 4,
+		perSecond = 3,
+		validate = function(...: any): boolean
+			return integers(2, ...)
+		end,
+	},
+
 	-- Material, count. Sells at the price of the place the player stands in.
 	SellMaterial = { burst = 6, perSecond = 4, validate = idAndCount },
 

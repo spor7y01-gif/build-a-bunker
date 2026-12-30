@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 
 local Aim = require(script.Parent.Parent.Aim)
+local DamageMarkers = require(script.Parent.Parent.DamageMarkers)
 local HeldTool = require(script.Parent.Parent.HeldTool)
 local DeviceController = require(script.Parent.DeviceController)
 local NetworkController = require(script.Parent.NetworkController)
@@ -65,6 +66,7 @@ local function watchCharacter(character: Model)
 end
 
 function RepairController.Start()
+	DamageMarkers.start(localPlayer:WaitForChild("PlayerGui"))
 	localPlayer.CharacterAdded:Connect(watchCharacter)
 	if localPlayer.Character then
 		watchCharacter(localPlayer.Character)

@@ -4,6 +4,7 @@ local BuildConfig = require("../../src/shared/Config/BuildConfig")
 local BuildCost = require("../../src/shared/Util/BuildCost")
 local BunkerTierCatalog = require("../../src/shared/Config/BunkerTierCatalog")
 local EconomyConfig = require("../../src/shared/Config/EconomyConfig")
+local DisasterCatalog = require("../../src/shared/Config/DisasterCatalog")
 local GameConfig = require("../../src/shared/Config/GameConfig")
 local MaterialCatalog = require("../../src/shared/Config/MaterialCatalog")
 local Progression = require("../../src/shared/Util/Progression")
@@ -13,7 +14,7 @@ local StructureCatalog = require("../../src/shared/Config/StructureCatalog")
 local ToolCatalog = require("../../src/shared/Config/ToolCatalog")
 local ToolUpgradeConfig = require("../../src/shared/Config/ToolUpgradeConfig")
 
-local STATS = {
+local STATS: { [string]: boolean } = {
 	cellsDug = true,
 	deepestLayer = true,
 	structuresPlaced = true,
@@ -22,7 +23,13 @@ local STATS = {
 	bunkerTier = true,
 	toolsOwned = true,
 	toolUpgrades = true,
+	disastersSurvived = true,
+	disastersIntact = true,
+	repairs = true,
 }
+for _, disaster in DisasterCatalog do
+	STATS[`survived_{disaster.id}`] = true
+end
 
 local function checkMaterials(materials: { [string]: number }, owner: string)
 	for id, count in materials do

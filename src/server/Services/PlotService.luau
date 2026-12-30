@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DisasterConfig = require(ReplicatedStorage.Shared.Config.DisasterConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local BunkerTierCatalog = require(ReplicatedStorage.Shared.Config.BunkerTierCatalog)
 local MaterialCatalog = require(ReplicatedStorage.Shared.Config.MaterialCatalog)
@@ -15,10 +16,12 @@ local TierCatalog = require(ReplicatedStorage.Shared.Config.TierCatalog)
 local WorldConfig = require(ReplicatedStorage.Shared.Config.WorldConfig)
 local BuildCost = require(ReplicatedStorage.Shared.Util.BuildCost)
 local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
+local BunkerSystems = require(ReplicatedStorage.Shared.Util.BunkerSystems)
 local CellSet = require(ReplicatedStorage.Shared.Util.CellSet)
 local Grid = require(ReplicatedStorage.Shared.Util.Grid)
 local PlotRules = require(ReplicatedStorage.Shared.Util.PlotRules)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
+local WearCodec = require(ReplicatedStorage.Shared.Util.WearCodec)
 local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
 local CellRenderer = require(script.Parent.Parent.World.CellRenderer)
 local OreField = require(script.Parent.Parent.World.OreField)
@@ -47,8 +50,12 @@ type Home = {
 	contents: Folder,
 	-- True until everything saved is in place. Nobody may change or save the bunker before that.
 	loading: boolean,
-	-- Durability missing from damaged structures, by placement. Not saved.
+	-- Durability missing from damaged structures, by placement.
 	wear: { [number]: number },
+	-- What the bunker can stand up to. Nil after anything changed, until somebody asks.
+	report: BunkerSystems.Report?,
+	-- Whether the owner is about to be told what repairs cost.
+	pricing: boolean,
 }
 
 type Plot = {
@@ -106,6 +113,7 @@ end
 local function openCell(home: Home, x: number, y: number, z: number)
 	home.open.add(Grid.toIndex(size, x, y, z))
 	home.layers[y].add(x + z * size.x)
+	home.report = nil
 	if y > home.deepestLayer then
 		home.deepestLayer = y
 		home.contents:SetAttribute("DeepestLayer", y)
@@ -120,14 +128,63 @@ local function refreshWall(home: Home, placement: Placement)
 	end
 end
 
--- 1 is as good as new. Only damaged structures carry the attribute.
-local function publishWear(home: Home, placementId: number)
+-- From 0 to 1, where 1 is as good as new.
+local function condition(home: Home, placementId: number): number
 	local placement = home.layout.get(placementId)
+	local wear = home.wear[placementId]
+	if not placement or not wear then
+		return 1
+	end
+	return 1 - math.min(1, wear / BunkerLayout.durability(placement.structureId, placement.tier))
+end
+
+-- What it costs to make everything as good as new at once, and how many structures need it.
+local function repairPrice(home: Home): (number, number)
+	local price, count = 0, 0
+	for id in home.wear do
+		local placement = home.layout.get(id)
+		local structure = if placement then BunkerLayout.structure(placement.structureId) else nil
+		if placement and structure then
+			count += 1
+			local worth = structure.price
+			for paid = 1, placement.tier - 1 do
+				local step = BuildCost.upgrade(structure, paid)
+				worth += if step then step.cash else 0
+			end
+			price += worth * (1 - condition(home, id)) * DisasterConfig.repairPriceShare
+		end
+	end
+	return math.ceil(price), count
+end
+
+-- Tells the owner's menu, once for everything that changes together.
+local function publishRepairs(home: Home)
+	if home.pricing then
+		return
+	end
+	home.pricing = true
+	task.defer(function()
+		home.pricing = false
+		local price, count = repairPrice(home)
+		home.owner:SetAttribute("RepairPrice", price)
+		home.owner:SetAttribute("RepairCount", count)
+	end)
+end
+
+-- Only damaged structures carry Condition, and only those that stopped working carry Broken.
+local function publishWear(home: Home, placementId: number)
 	local model = home.structures.get(placementId)
-	if placement and model then
-		local wear = home.wear[placementId]
-		local most = BunkerLayout.durability(placement.structureId, placement.tier)
-		model:SetAttribute("Condition", if wear then 1 - math.min(1, wear / most) else nil)
+	if model then
+		local now = condition(home, placementId)
+		local broken = now < DisasterConfig.brokenBelow
+		if broken ~= (model:GetAttribute("Broken") == true) then
+			home.report = nil
+		end
+		if model:GetAttribute("Condition") ~= (if now < 1 then now else nil) then
+			publishRepairs(home)
+		end
+		model:SetAttribute("Condition", if now < 1 then now else nil)
+		model:SetAttribute("Broken", if broken then true else nil)
 	end
 end
 
@@ -136,12 +193,15 @@ local function show(home: Home, placement: Placement, model: Model)
 	home.structures.show(placement, model)
 	publishWear(home, placement.id)
 	refreshWall(home, placement)
+	home.report = nil
 end
 
 local function hide(home: Home, placement: Placement)
 	home.layout.remove(placement.id)
 	home.structures.remove(placement.id)
 	refreshWall(home, placement)
+	home.report = nil
+	publishRepairs(home)
 end
 
 local function characterPositions(): { Vector3 }
@@ -268,7 +328,10 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 		structures = StructureRenderer.new(structures, plot.id),
 		contents = contents,
 		loading = true,
-		wear = {},
+		-- A saved placement's id is its position in the layout. The starter furniture's is too.
+		wear = WearCodec.decode(bunker.wear),
+		report = nil,
+		pricing = false,
 	}
 	plot.home = home
 	plot.access = { ownerUserId = player.UserId, builders = {} }
@@ -334,6 +397,7 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 	for _, placement in waiting do
 		warn(`[PlotService] {placement.structureId} no longer fits in the bunker of {player.Name}`)
 		local structure = assert(BunkerLayout.structure(placement.structureId))
+		home.wear[placement.id] = nil
 		WalletService.grant(player, BuildCost.place(structure))
 	end
 
@@ -353,6 +417,11 @@ function PlotService.writeBack(player: Player)
 	if home and not home.loading then
 		home.bunker.excavated = home.open.serialize()
 		home.bunker.layout = home.layout.encode()
+		local ids: { number } = {}
+		for _, placement in home.layout.all() do
+			table.insert(ids, placement.id)
+		end
+		home.bunker.wear = WearCodec.encode(ids, home.wear)
 	end
 end
 
@@ -636,40 +705,110 @@ function PlotService.restyleStructure(
 	home.layout.restyle(placementId, tier, paint)
 	home.structures.restyle(assert(home.layout.get(placementId)))
 	publishWear(home, placementId)
+	home.report = nil
 	return before, nil
 end
 
+-- Every structure in a bunker, oldest first.
+function PlotService.getPlacements(plotId: any): { Placement }
+	local plot = getPlot(plotId)
+	return if plot and plot.home then plot.home.layout.all() else {}
+end
+
+-- Whether furniture, a machine or the entrance stairs fill a cell.
+function PlotService.isBodyTaken(plotId: any, x: number, y: number, z: number): boolean
+	local plot = getPlot(plotId)
+	return plot ~= nil and plot.home ~= nil and plot.home.layout.hasBody(x, y, z)
+end
+
+-- The durability a structure has lost.
+function PlotService.getWear(plotId: any, placementId: number): number
+	local plot = getPlot(plotId)
+	return if plot and plot.home then plot.home.wear[placementId] or 0 else 0
+end
+
+-- What the bunker can stand up to. Nil when nobody owns the plot or it is still loading.
+function PlotService.getReport(plotId: any): BunkerSystems.Report?
+	local plot = getPlot(plotId)
+	local home = if plot then plot.home else nil
+	if not home or home.loading then
+		return nil
+	end
+	local report = home.report
+	if not report then
+		report = BunkerSystems.report({
+			isOpen = home.open.has,
+			placements = home.layout.all(),
+			works = function(id: number): boolean
+				return condition(home, id) >= DisasterConfig.brokenBelow
+			end,
+			isDoorOpen = function(id: number): boolean
+				local model = home.structures.get(id)
+				return model ~= nil and model:GetAttribute("Open") == true
+			end,
+		})
+		home.report = report
+	end
+	return report
+end
+
+-- What it costs to make everything in a bunker as good as new at once, and how many need it.
+function PlotService.getRepairPrice(plotId: any): (number, number)
+	local plot = getPlot(plotId)
+	if not plot or not plot.home then
+		return 0, 0
+	end
+	return repairPrice(plot.home)
+end
+
+-- Makes everything as good as new. The caller has taken the payment.
+function PlotService.repairAll(player: Player, plotId: any): (boolean, string?)
+	local home, denied = enter(player, plotId)
+	if not home then
+		return false, denied
+	end
+	local damaged = table.clone(home.wear)
+	table.clear(home.wear)
+	for id in damaged do
+		publishWear(home, id)
+	end
+	return true, nil
+end
+
 -- Takes durability from a structure. It stays standing at zero, so damage never destroys a bunker.
--- Disasters are to call this in Phase 4.
-function PlotService.damageStructure(plotId: any, placementId: number, amount: number)
+-- Returns whether this made it stop working.
+function PlotService.damageStructure(plotId: any, placementId: number, amount: number): boolean
 	local plot = getPlot(plotId)
 	local home = if plot then plot.home else nil
 	local placement = if home then home.layout.get(placementId) else nil
 	if home and placement and amount > 0 then
 		local most = BunkerLayout.durability(placement.structureId, placement.tier)
+		local worked = condition(home, placementId) >= DisasterConfig.brokenBelow
 		home.wear[placementId] = math.min(most, (home.wear[placementId] or 0) + amount)
 		publishWear(home, placementId)
+		return worked and condition(home, placementId) < DisasterConfig.brokenBelow
 	end
+	return false
 end
 
--- Returns durability to a structure. The caller checks tool, distance and cooldown.
+-- Returns durability to a structure, and says how much. The caller checks tool, distance and cooldown.
 function PlotService.repairStructure(
 	player: Player,
 	plotId: any,
 	placementId: number,
 	amount: number
-): (boolean, string?)
+): (number?, string?)
 	local home, denied = enter(player, plotId)
 	if not home then
-		return false, denied
+		return nil, denied
 	end
 	local wear = home.wear[placementId]
 	if not wear then
-		return false, "nothing to repair"
+		return nil, "nothing to repair"
 	end
 	home.wear[placementId] = if wear > amount then wear - amount else nil
 	publishWear(home, placementId)
-	return true, nil
+	return math.min(wear, amount), nil
 end
 
 -- Anyone may use a door, so visitors are never locked in. Returns false when there is no such door.
@@ -695,6 +834,7 @@ function PlotService.toggleDoor(plotId: any, placementId: number): boolean
 		end
 	end
 	model:SetAttribute("Open", opening)
+	assert(home).report = nil
 	return true
 end
 

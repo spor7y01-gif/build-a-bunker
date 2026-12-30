@@ -31,6 +31,7 @@ local localPlayer = Players.LocalPlayer
 local HudController = { Name = "HudController" }
 
 local message: TextLabel
+local saveWarning: TextButton
 local messageCount = 0
 local backpackPressed: (() -> ())? = nil
 local closeMenus: (() -> ())? = nil
@@ -154,16 +155,22 @@ function HudController.Init()
 	message.AutomaticSize = Enum.AutomaticSize.XY
 
 	-- After the message label exists, because it may speak at once.
-	local warning = chip(gui, 0, "#E4573D")
-	warning.Name = "SaveWarning"
+	saveWarning = chip(gui, 0, "#E4573D")
+	saveWarning.Name = "SaveWarning"
 	-- Below the bar, which has no room left on a narrow phone.
-	warning.AnchorPoint = Vector2.new(0.5, 0)
-	warning.Position = UDim2.new(0.5, 0, 0, 56)
-	watchSaving(warning)
+	saveWarning.AnchorPoint = Vector2.new(0.5, 0)
+	saveWarning.Position = UDim2.new(0.5, 0, 0, 56)
+	watchSaving(saveWarning)
 
 	NetworkController.onNotice(function(kind: string, text: string)
 		HudController.say(text, kind)
 	end)
+end
+
+-- Moves messages below something that sits under the bar, such as the disaster warning.
+function HudController.setTop(offset: number)
+	message.Position = UDim2.new(0.5, 0, 0, offset + 4)
+	saveWarning.Position = UDim2.new(0.5, 0, 0, offset)
 end
 
 -- MenuController owns the menu, and this lets the HUD and build mode reach it without knowing it.

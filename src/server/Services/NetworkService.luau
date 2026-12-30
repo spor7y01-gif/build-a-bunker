@@ -15,16 +15,34 @@ local NetworkService = { Name = "NetworkService" }
 local handlers: { [string]: Handler } = {}
 local limiters: { [string]: RateLimiter.RateLimiter } = {}
 
--- The one message that goes the other way: a short line for the player to read. Anything lasting is
--- sent as attributes instead.
-local notice = Instance.new("RemoteEvent")
-notice.Name = "Notice"
+-- The messages that go the other way, for things that happen once. Anything lasting is sent as
+-- attributes instead, so that late arrivals see it too.
+local outgoing: { [string]: RemoteEvent } = {}
+for _, name in
+	{
+		"Notice", -- A short line for the player to read.
+		"DisasterEffect", -- Something to show, such as a lightning strike.
+		"DisasterResult", -- How the disaster went for this player.
+	}
+do
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = name
+	outgoing[name] = remote
+end
 
 -- `kind` picks the color and sound on the client.
 function NetworkService.notify(player: Player, kind: "Good" | "Bad", message: string)
+	NetworkService.tell(player, "Notice", kind, message)
+end
+
+function NetworkService.tell(player: Player, name: string, ...: any)
 	if player.Parent then
-		notice:FireClient(player, kind, message)
+		outgoing[name]:FireClient(player, ...)
 	end
+end
+
+function NetworkService.tellAll(name: string, ...: any)
+	outgoing[name]:FireAllClients(...)
 end
 
 -- Call this from another service's Init. Each remote has exactly one handler.
@@ -60,7 +78,9 @@ function NetworkService.Start()
 		end
 	end
 
-	notice.Parent = folder
+	for _, remote in outgoing do
+		remote.Parent = folder
+	end
 
 	Players.PlayerRemoving:Connect(function(player: Player)
 		for _, limiter in limiters do

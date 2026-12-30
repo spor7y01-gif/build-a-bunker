@@ -66,7 +66,7 @@ not need to be saved, and clients learn what a cell holds only when it is expose
 | Metal | resource | made or bought | | 32 | 75 | |
 
 **Ceilings.** An open span wider than 4 cells needs a support pillar. An unsupported ceiling shows
-cracks and drops rubble during disasters, which blocks cells until they are cleared.
+drops rubble in an earthquake, which blocks cells until they are cleared.
 
 **Ore and pickups.** Dug material drops where the cell was and is collected by walking near it. Only the owner
 and players they allow can collect it. A full backpack leaves it lying there, and a plot keeps the newest 24.
@@ -88,7 +88,7 @@ and players they allow can collect it. A full backpack leaves it lying there, an
 | Steel Shovel | 150 | 2 | 2 | 0.4 s | 120 |
 | Pickaxe | 900 + 4 Wood + 2 Metal | 5 | 4 | 0.4 s | 500 |
 | Power Drill | 6,000 + 12 Metal + 3 Supplies | 12 | 5 | 0.2 s | 2,500 |
-| Repair Wrench | 120 + 4 Scrap, from Phase 4 | 2 | 25 durability | 0.5 s | 100 |
+| Repair Wrench | 120 + 4 Scrap | 2 | 25 durability | 0.5 s | 100 |
 
 Each tool has five upgrade levels. A level adds a quarter of the tool's own power, costs 1.8 times the one before, and
 takes 2 more Scrap. Swings to break a cell are its hardness divided by tool power, rounded up. The Tool Shop in the
@@ -135,7 +135,8 @@ structure plus the names of the kinds used.
 Every structure adds to or draws from the bunker's power, air, water and food. The balance is a simple
 sum, shown as one meter per system. There is no wiring or pipe routing in the first version.
 
-Only their prices, placement and looks work so far. The systems themselves come in Phase 5.
+So far only disasters use this, with a simple power sum in `BunkerSystems`. Phase 5 replaces what is inside that module
+and adds air, water and food. Disasters read its report and need no change.
 
 | Structure | Price | Effect |
 |---|---|---|
@@ -148,6 +149,9 @@ Only their prices, placement and looks work so far. The systems themselves come 
 | Blast Door | 60 | Seals the entrance |
 | Vent Fan | 70 + 2 Scrap, from tier 2 | +4 air, −2 power |
 | Hand-Crank Generator | 80 + 3 Scrap, from tier 2 | +4 power |
+| Fuse Box | 45 + 2 Scrap, from tier 2 | Saves 4 machines from surges |
+| Sump Pump | 75 + 3 Scrap, from tier 2 | Pumps out flood water, −1 power |
+| Space Heater | 90 + 2 Scrap, from tier 2 | Warms 3 cells around it, −2 power |
 | Water Purifier | 350 + 2 Metal + 4 Scrap, from tier 3 and layer 5 | +4 water, −3 power |
 | Mushroom Farm | 500 + 6 Wood + 1 Supplies, from tier 3 and layer 7 | +4 food, −1 power, −2 water |
 
@@ -157,21 +161,34 @@ away or offline.
 
 ## Disasters
 
-| Disaster | What a bunker needs | Reward |
-|---|---|---|
-| Toxic Storm | Blast door, 1 air per person inside | 100 |
-| Heatwave | 1 water per person inside | 140 |
-| Deep Freeze | Blast door, 1 spare power per person inside | 140 |
+Every 6 to 9 minutes one disaster strikes the whole server. It is drawn by weight from those the players' levels
+allow, and never the same one twice in a row.
 
-Each one has a 45-second warning with a siren, a sky change and a short on-screen list of what your
-bunker is missing. The first bunker that survives a Toxic Storm costs 210: a door, a fan and a
-generator.
+| Disaster | Rarity, severity | Warning, active, recovery | What it tests | What helps | Reward |
+|---|---|---|---|---|---|
+| Thunderstorm | Common, 1 | 40, 60, 25 s | Being underground. Lightning strikes near players outside, and surges hurt machines | Fuse Boxes | 90 + 2 Scrap |
+| Flash Flood | Uncommon, 2 | 50, 70, 25 s | Moving up. Water fills the bunker from the bottom and soaks what stands in it | Closed Blast Door, powered Sump Pump | 130 + 3 Wood |
+| Earthquake | Uncommon, 3 | 35, 48, 30 s | Room shape. Rock falls from bare and wide ceilings, and shocks hurt structures | Pillars, ceilings, repairs | 150 + 3 Stone |
+| Blizzard | Uncommon, 3 | 50, 75, 25 s | Staying together. Warmth drains, and machines away from a heater freeze | Closed Blast Door, powered Space Heater, depth, company | 150 + 1 Supplies |
+| Meteor Shower | Rare, 4, from level 3 | 45, 60, 45 s | Depth. Impacts shake the top 3 layers. Afterwards glowing pieces lie outside | Deep rooms, strong ceilings | 220 + 1 Metal |
 
-Being on the surface or in a failing bunker damages the player. Dying means a respawn and no survival
-reward. Anyone sheltering in a friend's bunker also gets the reward, which makes hosting useful.
+**One cycle.** The warning shows a siren, the changing sky, a countdown, what to do, and which of the things that help
+the player's bunker already has. During recovery everyone sees a results card, repairs and collects what is left.
 
-Later disasters should each test a different habit. Candidates are meteor showers (ceiling support),
-floods (deep pumping) and blackouts (stored power).
+**Difficulty** multiplies damage, water, cold and the reward. It comes from the bunker's tier and its owner's level,
+from 0.5 for a new Dugout up to 2.2, so beginners and experts share one disaster. Players in their first 10 minutes
+are protected, and so are their bunkers. They can still join in from someone else's bunker.
+
+**Reward.** Surviving pays the full amount, plus a quarter for sheltering underground and a quarter if nothing in the
+bunker broke. Being knocked out pays a quarter and does not count as surviving. Nobody is hurt again after
+that. Visitors in a friend's bunker are paid too.
+
+**Damage.** Structures lose durability and stay where they are. Below 35% they are broken and stop working until
+repaired: free with a Repair Wrench, or all at once from the menu for 40% of what the damaged part cost. Fallen rock
+blocks a cell until someone clears it, which gives a Stone. Damage is saved. Nothing is ever deleted.
+
+**Adding a disaster** takes an entry in `DisasterCatalog` and a module in `src/server/Disasters`. Candidates are a toxic
+storm (air) and a blackout (stored power), which need the systems of Phase 5.
 
 ## Playing together
 
@@ -203,7 +220,8 @@ floods (deep pumping) and blackouts (stored power).
 - **The tutorial** is six small goals with rewards, in a card that can be hidden: dig, sell, build, upgrade to a Shelter,
   get a second tool, reach layer 4. The first four bring a new player to their first upgrade within about a minute.
 - **Daily rewards** go through a list of seven. A missed day loses nothing and resets nothing.
-- **Achievements** pay once, for digging, depth, building, earning, tiers and tool upgrades.
+- **Achievements** pay once, for digging, depth, building, earning, tiers, tool upgrades, repairs, and
+  each disaster.
 - **Quests** are three daily and three weekly, drawn from things players already do. Missing a day
   does not cost anything.
 - **Index** records every material, structure and disaster a player has met.

@@ -47,6 +47,8 @@ export type BunkerLayout = {
 	restyle: (id: number, tier: number, paint: number) -> (),
 	nextId: () -> number,
 	hasWall: (x: number, y: number, z: number, side: number) -> boolean,
+	-- Whether furniture, a machine or the entrance stairs fill the middle of a cell.
+	hasBody: (x: number, y: number, z: number) -> boolean,
 	encode: () -> string,
 }
 
@@ -138,7 +140,7 @@ function BunkerLayout.new(isOpen: (index: number) -> boolean): BunkerLayout
 	end
 
 	local function taken(key: number, ignoredId: number?): boolean
-		return builtIn[key] or (occupied[key] ~= nil and occupied[key] ~= ignoredId)
+		return builtIn[key] == true or (occupied[key] ~= nil and occupied[key] ~= ignoredId)
 	end
 
 	-- Whether the structure would stay up. Something that is about to go does not count: a
@@ -352,6 +354,10 @@ function BunkerLayout.new(isOpen: (index: number) -> boolean): BunkerLayout
 		end,
 		hasWall = function(x: number, y: number, z: number, side: number): boolean
 			return occupied[slotKey(x, y, z, "Wall", side)] ~= nil
+		end,
+		hasBody = function(x: number, y: number, z: number): boolean
+			return noBuild[Grid.toIndex(size, x, y, z)] == true
+				or taken(slotKey(x, y, z, "Body", 0), nil)
 		end,
 		encode = encode,
 	}

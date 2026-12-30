@@ -11,13 +11,18 @@ function NetworkController.send(name: string, ...: any)
 	remote:FireServer(...)
 end
 
+-- Runs the listener for each message of this name from the server. NetworkService lists them.
+function NetworkController.listen(name: string, listener: (...any) -> ())
+	task.spawn(function()
+		local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(name)
+		assert(remote:IsA("RemoteEvent"), `"{name}" is not a RemoteEvent`)
+		remote.OnClientEvent:Connect(listener)
+	end)
+end
+
 -- Short lines from the server for the player to read. `kind` is "Good" or "Bad".
 function NetworkController.onNotice(listener: (kind: string, message: string) -> ())
-	task.spawn(function()
-		local notice = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Notice")
-		assert(notice:IsA("RemoteEvent"), "Notice is not a RemoteEvent")
-		notice.OnClientEvent:Connect(listener)
-	end)
+	NetworkController.listen("Notice", listener)
 end
 
 return NetworkController

@@ -3,7 +3,15 @@
 -- negative one is consumed, so a bunker's balance is the sum over its structures. The model for
 -- each id is in AssetCatalog.structures.
 
-export type Category = "Structure" | "Furniture" | "Storage" | "Power" | "Air" | "Water" | "Food"
+export type Category =
+	"Structure"
+	| "Furniture"
+	| "Storage"
+	| "Power"
+	| "Air"
+	| "Water"
+	| "Food"
+	| "Heat"
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic"
 
 -- Which part of a cell it fills. A cell holds one Floor, one Ceiling and one Body, plus one Wall and
@@ -40,6 +48,12 @@ export type Structure = {
 	food: number,
 	storageSlots: number, -- Added to how many of each resource the bunker can store.
 	supportsCeiling: boolean,
+
+	-- What it does in a disaster. BunkerSystems adds these up. Left out means nothing.
+	seals: boolean?, -- Keeps weather out. A door only does while it is closed.
+	drainage: number?, -- Cells of flood water removed each second.
+	heat: number?, -- Warmth given each second to anyone near it.
+	surgeProtection: number?, -- How many machines it saves from lightning.
 }
 
 local structures: { Structure } = {
@@ -68,6 +82,7 @@ local structures: { Structure } = {
 		food = 0,
 		storageSlots = 0,
 		supportsCeiling = false,
+		seals = true,
 	},
 	{
 		id = "DoorwayWall",
@@ -120,6 +135,7 @@ local structures: { Structure } = {
 		food = 0,
 		storageSlots = 0,
 		supportsCeiling = false,
+		seals = true,
 	},
 	{
 		id = "CeilingPanel",
@@ -146,6 +162,7 @@ local structures: { Structure } = {
 		food = 0,
 		storageSlots = 0,
 		supportsCeiling = false,
+		seals = true,
 	},
 	{
 		id = "SupportPillar",
@@ -250,6 +267,7 @@ local structures: { Structure } = {
 		food = 0,
 		storageSlots = 0,
 		supportsCeiling = true,
+		seals = true,
 	},
 	{
 		id = "WallLamp",
@@ -508,6 +526,87 @@ local structures: { Structure } = {
 		food = 4,
 		storageSlots = 0,
 		supportsCeiling = false,
+	},
+	{
+		id = "SpaceHeater",
+		displayName = "Space Heater",
+		description = "Keeps a room warm in a blizzard.",
+		category = "Heat",
+		rarity = "Common",
+		sizeCells = { x = 1, y = 1, z = 1 },
+		slot = "Body",
+		backOffsetStuds = 0,
+		needsFloor = true,
+		needsOpenAbove = false,
+		price = 90,
+		materials = { Scrap = 2 },
+		unlockLayer = 0,
+		unlockTier = 2,
+		durability = 100,
+		hasTiers = false,
+		canOpen = false,
+		paintSlot = "Body",
+		power = -2,
+		air = 0,
+		water = 0,
+		food = 0,
+		storageSlots = 0,
+		supportsCeiling = false,
+		heat = 2.5,
+	},
+	{
+		id = "SumpPump",
+		displayName = "Sump Pump",
+		description = "Pumps flood water out of the bunker.",
+		category = "Water",
+		rarity = "Common",
+		sizeCells = { x = 1, y = 1, z = 1 },
+		slot = "Body",
+		backOffsetStuds = 0,
+		needsFloor = true,
+		needsOpenAbove = false,
+		price = 75,
+		materials = { Scrap = 3 },
+		unlockLayer = 0,
+		unlockTier = 2,
+		durability = 110,
+		hasTiers = false,
+		canOpen = false,
+		paintSlot = "Body",
+		power = -1,
+		air = 0,
+		water = 0,
+		food = 0,
+		storageSlots = 0,
+		supportsCeiling = false,
+		drainage = 0.18,
+	},
+	{
+		id = "FuseBox",
+		displayName = "Fuse Box",
+		description = "Saves 4 machines from lightning surges.",
+		category = "Power",
+		rarity = "Common",
+		sizeCells = { x = 1, y = 1, z = 1 },
+		slot = "Mount",
+		backOffsetStuds = 0,
+		needsFloor = false,
+		needsOpenAbove = false,
+		price = 45,
+		materials = { Scrap = 2 },
+		unlockLayer = 0,
+		unlockTier = 2,
+		durability = 90,
+		hasTiers = false,
+		canOpen = false,
+		paintSlot = "Body",
+		power = 0,
+		air = 0,
+		water = 0,
+		food = 0,
+		storageSlots = 0,
+		supportsCeiling = false,
+		surgeProtection = 4,
 	},
 }
 
