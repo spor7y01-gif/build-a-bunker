@@ -2,6 +2,7 @@
 local CellSet = require("../../src/shared/Util/CellSet")
 local Grid = require("../../src/shared/Util/Grid")
 local Lifecycle = require("../../src/shared/Util/Lifecycle")
+local PoseTrack = require("../../src/shared/Util/PoseTrack")
 local RateLimiter = require("../../src/shared/Util/RateLimiter")
 
 local size = { x = 3, y = 4, z = 5 }
@@ -53,6 +54,22 @@ return {
 		assert(limiter.tryConsume("b", 0), "keys share a bucket")
 		assert(limiter.tryConsume("a", 1), "did not refill")
 		assert(not limiter.tryConsume("a", 1), "refilled too much")
+	end,
+
+	["pose track hits its keyframes and moves between them"] = function()
+		local frames: { PoseTrack.Keyframe } = {
+			{ at = 0, ease = "Smooth", pose = { Arm = { 0, 0, 10 } } },
+			{ at = 0.5, ease = "Strike", pose = { Arm = { 100, 0, 10 } } },
+			{ at = 1, ease = "Smooth", pose = { Arm = { 0, 0, 10 } } },
+		}
+		local function arm(progress: number): number
+			return PoseTrack.sample(frames, progress).Arm[1]
+		end
+		assert(arm(0) == 0 and arm(0.5) == 100 and arm(1) == 0, "missed a keyframe")
+		assert(arm(0.25) == 25, "a strike should start slowly")
+		assert(arm(0.75) == 50, "a smooth move should be halfway")
+		assert(arm(-1) == 0 and arm(2) == 0, "did not stay inside the cycle")
+		assert(PoseTrack.sample(frames, 0.3).Arm[3] == 10, "changed an axis that holds still")
 	end,
 
 	["lifecycle runs every Init before any Start"] = function()

@@ -49,10 +49,22 @@ A moving piece is a `Model` inside the asset, such as `FanBlade`. Its pivot is t
 | `MotionAxis` | Axis to turn around, in the model's own directions |
 | `MotionAmount` | Degrees per second for `Spin`, degrees for `Swing` |
 
-**Nothing plays these yet.** The phase that places machines should add one client controller that reads the
-attributes and turns only nearby machines. The drill bit is welded, so turn it by changing each weld's `C0`.
+**Nothing plays these on machines yet.** The phase that places machines should add one client controller
+that reads the attributes and turns only nearby machines. `ToolAnimationController` already spins the drill
+bit.
 
 Parts named `StatusLight`, `WaterLevel` and `Lamp` are there for the systems to recolor, resize or switch.
+
+## Tool motions
+
+A held tool swings when the player clicks, taps or pulls the trigger. Holding repeats the swing.
+
+- **Poses** are in `ToolMotionCatalog`, as joint angles at points in the cycle. No animation is uploaded.
+- **`ToolAnimationController`** turns the joints on each client. `Impact` fires with the character and tool
+  when a swing lands, so connect digging sounds and dust to it. `setUsing(tool, true)` starts a swing from code.
+- **`ToolUseService`** sets `InUse` on a tool so that other players see it swing. It decides nothing about
+  digging.
+- A tool needs the `AssetId` attribute, which every generated tool has. Characters must be R15.
 
 ## Adding a model
 

@@ -6,6 +6,7 @@ local Lifecycle = require(Shared.Util.Lifecycle)
 local DeviceController = require(script.Parent.Controllers.DeviceController)
 local NetworkController = require(script.Parent.Controllers.NetworkController)
 local PlotController = require(script.Parent.Controllers.PlotController)
+local ToolAnimationController = require(script.Parent.Controllers.ToolAnimationController)
 
-Lifecycle.run({ NetworkController, DeviceController, PlotController })
+Lifecycle.run({ NetworkController, DeviceController, PlotController, ToolAnimationController })
 NetworkController.send("ClientReady")
