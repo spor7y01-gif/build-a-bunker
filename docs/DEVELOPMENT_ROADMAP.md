@@ -21,7 +21,7 @@ A phase is finished when its exit check passes in Roblox Studio, not when its co
 - [x] Reference library for 26 categories, asset index and generation scripts
 - [x] First models for digging, tools, construction, furniture and early machines
 - [x] First 12 sounds and 12 icons, as files
-- [ ] Check every model in Roblox Studio (18 done)
+- [ ] Check every model in Roblox Studio (25 done)
 - [ ] Upload the sounds and icons, and fill in their ids
 - [x] Swing motions for the shovels, pickaxe and wrench, and a drill hold
 - [x] Disaster effects
@@ -83,12 +83,19 @@ hesitates needs 17 seconds.
 **Exit check:** a full warning, disaster, recovery and reward cycle with several players. The `Phase4` test does this
 for all five disasters and passes.
 
-## Phase 5: Bunker systems
+## Phase 5: Bunker systems (built and tested in Studio, exit check not yet done)
 
-- Power, batteries, air, water, heating, food, structure and repair, with clear fault indicators
-- Start in `BunkerSystems`: disasters read its report, so replacing the simple power sum there is enough
+- [x] Power networks without wiring, batteries, and generators that burn fuel or need depth
+- [x] Air, water, food, temperature and structural integrity, each with something it changes
+- [x] Slow wear, repairs, and three marks for every machine
+- [x] Statuses with advice, status lights, signs, meters and the Systems tab
+- [x] Power cuts, frozen pipes, flooded machines and dust from disasters
+- [ ] Listen to the generator, fan and pump. They are Roblox's built-in sounds until ours are uploaded
+- [ ] Balance prices, rates and wear with real players
+- [ ] Ask people who have not seen the game why a bunker failed
 
-**Exit check:** testers who have not seen the game can say why their bunker failed.
+**Exit check:** testers who have not seen the game can say why their bunker failed. This needs people. The `Phase5` test
+covers the rules and passes.
 
 ## Phase 6: Interface
 
@@ -122,7 +129,7 @@ Targets. Measured values are from Studio on a desktop PC, with Phase 1 to 3 cont
 | Visible parts from one player's position | under 5,000 | 2,486 in the whole world with 12 plots owned. One heavily built plot has 10,110, most of it hidden or out of range |
 | Server heartbeat with 12 players | 60 per second | 60 with 3 clients and 9 stand-ins |
 | Saved data per player | under 100 KB | 3 KB for the layout of 600 structures, plus 2 KB for digging |
-| Longest frame while a bunker loads | under 50 ms | Usually 26 to 30 ms for that heavily built plot, which takes 1.1 s in all. About half of the runs have one frame of 265 to 360 ms, in Phase 3 code as well. Not explained yet |
+| Longest frame while a bunker loads | under 50 ms | Usually 26 to 30 ms for that heavily built plot, which takes 1.1 s in all. About half of the runs have one frame of 265 to 360 ms, in Phase 3 code as well. Not explained yet. One run with Phase 5: 30 ms, 1.5 s in all |
 
 ## Main risks
 

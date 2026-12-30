@@ -38,7 +38,7 @@ rojo serve                    # sync to Studio
 
 For the multi-client tests, build `rojo build test.project.json -o build/Test.rbxlx`, open it in Studio and
 run this in the command bar. Most take one to two minutes. Each prints PASSED or what failed.
-Use "Phase1" to "Phase4". "Phase4" takes about five minutes:
+Use "Phase1" to "Phase5". "Phase4" and "Phase5" take about five minutes each:
 
 ```
 print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase3"))
@@ -72,7 +72,11 @@ CI runs all of the first block plus a `luau-lsp` type check. See `.github/workfl
 - **Disasters** are an entry in `DisasterCatalog` plus a module in `src/server/Disasters`. A module never changes health,
   structures or rewards itself. It asks its `Context`, which scales everything fairly. In Studio, set the attribute
   `StartDisaster` on Workspace (server side) to an id to start one.
-- **What a bunker can withstand comes from `BunkerSystems.report`.** Phase 5 changes what is inside it, not the disasters.
+- **What a bunker can do and withstand comes from `BunkerSystems.report`**, which says what is true now. `LifeSupport.step` moves
+  the stores, air and temperature on. Both are pure. `LifeSupportService` runs them once a second for each owned plot.
+- **Life support never hurts a player**, and nothing runs while the owner is away. Air, food and water only slow or reward.
+- **Every way a machine can stop is an entry in `MachineStatusCatalog`** with advice. The advice must name the real cause.
+- **Upgrades** are read with `Tiers.get`, because machines use marks and other structures use materials. Both are saved as `tier`.
 - **Damage never removes a structure.** Below `DisasterConfig.brokenBelow` it stops working until repaired.
 - **Only `SessionService` loads and saves.** Keep everything that must last in `PlayerData`. A visit whose save did
   not load, or whose lock was lost, must never write. `ProfileStore` holds those rules and is tested without

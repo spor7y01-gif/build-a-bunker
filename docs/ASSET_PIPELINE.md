@@ -49,10 +49,18 @@ A moving piece is a `Model` inside the asset, such as `FanBlade`. Its pivot is t
 | `MotionAxis` | Axis to turn around, in the model's own directions |
 | `MotionAmount` | Degrees per second for `Spin`, degrees for `Swing` |
 
-`MachineController` plays these on the 24 pieces nearest to the player, within 70 studs. Machines always
-spin until Phase 5 gives them power. `ToolAnimationController` spins the drill bit.
+`MachineController` plays these on the 24 pieces nearest to the player, within 70 studs. Machines
+spin only while their `Status` says they run. `ToolAnimationController` spins the drill bit.
 
-Parts named `StatusLight`, `WaterLevel` and `Lamp` are there for the systems to recolor, resize or switch.
+`MachineLooks` drives the parts with these names, in every structure within 70 studs:
+
+| Part | What happens to it |
+|---|---|
+| `StatusLight` | Takes the color of the machine's status from `MachineStatusCatalog`, and blinks on a fault |
+| `Lamp` | Glows, with its light on, while the structure works. Goes dark when it does not |
+| `WaterLevel` | As high as the bunker's water store is full |
+
+The sound a machine makes is `sound` in `StructureCatalog`. Each sound plays once, as loud as its nearest running machine.
 
 ## Tool motions
 

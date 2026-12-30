@@ -54,10 +54,10 @@ Sizes are width × height × depth in studs. A model has a few colliding parts, 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
 | `model.HandCrankGenerator` | Starter generator with a copper coil and a big orange crank wheel. | checked | 6 × 4.8 × 5.1 | 10 | Metal, Neon, SmoothPlastic | One | CrankWheel | Power | Original, project-owned |
-| `model.BatteryBank` | Rack of four cells with charge lights. | made | 6.4 × 6.2 × 3.5 | 9 | Neon, SmoothPlastic | One | None | Power storage | Original, project-owned |
+| `model.BatteryBank` | Rack of four cells with charge lights. | checked | 6.4 × 6.2 × 3.5 | 9 | Neon, SmoothPlastic | One | None | Power storage | Original, project-owned |
 | `model.FuseBox` | Wall cabinet with four fuses and a big lever. | made | 3.4 × 5.8 × 1.3 | 10 | Glass, Metal, Neon, SmoothPlastic | One | None | Thunderstorm, power | Original, project-owned |
 | `model.JunctionBox` | Small wall cabinet with thick cables running out of it. | made | 7.8 × 4.7 × 1.2 | 7 | Neon, SmoothPlastic | One | None | Power networks | Original, project-owned |
-| `model.ScrapBurner` | Fat boiler with a glowing fire door, a flywheel and a chimney. | made | 6.4 × 7.8 × 6.1 | 12 | Metal, Neon, SmoothPlastic | One | Flywheel | Power, fuel, heat, air | Original, project-owned |
+| `model.ScrapBurner` | Fat boiler with a glowing fire door, a flywheel and a chimney. | checked | 6.4 × 7.8 × 6.1 | 12 | Metal, Neon, SmoothPlastic | One | Flywheel | Power, fuel, heat, air | Original, project-owned |
 | `model.GeothermalPlant` | Glowing heat well between two turbines, joined by thick pipes. | made | 15 × 7.2 × 15 | 20 | Glass, Metal, Neon, SmoothPlastic | One | TurbineLeft, TurbineRight | Power, heat | Original, project-owned |
 
 ### Ventilation
@@ -71,23 +71,23 @@ Sizes are width × height × depth in studs. A model has a few colliding parts, 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
 | `model.WaterPurifier` | Dirty tank, filter column and clean tank joined by orange pipes. | made | 15 × 6.8 × 6.4 | 15 | Glass, Metal, Neon, SmoothPlastic | One | PumpWheel | Water, power | Original, project-owned |
-| `model.WaterTank` | Upright storage tank with a level window and a tap. | made | 6 × 6.8 × 6.3 | 8 | Metal, SmoothPlastic | One | None | Water storage | Original, project-owned |
+| `model.WaterTank` | Upright storage tank with a level window and a tap. | checked | 6 × 6.8 × 6.3 | 8 | Metal, SmoothPlastic | One | None | Water storage | Original, project-owned |
 
 ### Hydroponics
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
 | `model.MushroomFarm` | Two raised beds of red-capped mushrooms under grow lamps. | made | 15 × 7.8 × 14.7 | 26 | Neon, SmoothPlastic | One | None | Food, power, water | Original, project-owned |
-| `model.FoodLocker` | Tall insulated locker with two doors and jars on top. | made | 5.6 × 7.3 × 3.5 | 11 | Glass, Metal, Neon, SmoothPlastic | One | None | Food storage | Original, project-owned |
+| `model.FoodLocker` | Tall insulated locker with two doors and jars on top. | checked | 5.6 × 7.3 × 3.5 | 11 | Glass, Metal, Neon, SmoothPlastic | One | None | Food storage | Original, project-owned |
 
 ### Industrial machinery
 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
-| `model.SpaceHeater` | Floor heater with glowing bars behind a guard. | made | 5 × 4.7 × 2.6 | 10 | Metal, Neon, SmoothPlastic | One | None | Heating, blizzard | Original, project-owned |
+| `model.SpaceHeater` | Floor heater with glowing bars behind a guard. | checked | 5 × 4.7 × 2.6 | 10 | Metal, Neon, SmoothPlastic | One | None | Heating, blizzard | Original, project-owned |
 | `model.WarningSiren` | Rotating red beacon and two horns on a post. | made | 4.3 × 7.3 × 2.4 | 10 | Metal, Neon, SmoothPlastic | One | Beacon | Disaster warnings (Phase 4) | Original, project-owned |
 | `model.SumpPump` | Squat pump with a spinning flywheel and a riser pipe. | made | 5.4 × 7.2 × 4.6 | 10 | Metal, Neon, SmoothPlastic | One | Flywheel | Flash flood, power | Original, project-owned |
-| `model.AirChiller` | Cabinet with a big fan and frosted cooling pipes. | made | 6 × 6.6 × 3.6 | 11 | Metal, Neon, SmoothPlastic | One | FanBlade | Cooling | Original, project-owned |
+| `model.AirChiller` | Cabinet with a big fan and frosted cooling pipes. | checked | 6 × 6.6 × 3.6 | 11 | Metal, Neon, SmoothPlastic | One | FanBlade | Cooling | Original, project-owned |
 
 ### Furniture
 
