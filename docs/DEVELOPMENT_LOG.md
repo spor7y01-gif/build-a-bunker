@@ -2,6 +2,13 @@
 
 Newest entry first.
 
+## 2026-12-30: Tool grip fix
+
+- The shovel was held sideways across the chest in Studio, because its handle is a cylinder and Roblox
+  cylinders lie along X. Every tool now sets `Grip` so that it is held upright by its recipe's origin.
+- A new test failed on the old files and passes on the rebuilt ones. The fix itself has
+  not been seen in Studio yet.
+
 ## 2026-12-30: Asset library
 
 **Added**

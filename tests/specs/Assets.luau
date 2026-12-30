@@ -123,6 +123,18 @@ return {
 		end
 	end,
 
+	["tools are held upright by their origin"] = function()
+		for id, recipe in recipes do
+			if recipe.kind == "Tool" then
+				local tool = (
+					roblox.deserializeModel(fs.readFile(`assets/models/{id}.rbxm`)) :: any
+				)[1]
+				local held = tool.Handle.CFrame * tool.Grip
+				assert(sameFrame(held, roblox.CFrame.new()), `{id} is held at an angle: {REBUILD}`)
+			end
+		end
+	end,
+
 	["models stay cheap to draw"] = function()
 		for id, recipe in recipes do
 			-- One cell gets 16 parts. A structure that fills more cells gets more, up to 32.
