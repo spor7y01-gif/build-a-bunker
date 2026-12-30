@@ -2,6 +2,45 @@
 
 Newest entry first.
 
+## 2026-12-30: Asset library
+
+**Added**
+
+- 31 original models, generated from recipes in `assets/source/` and synced into
+  `ReplicatedStorage.Assets`. They cover every tool, structure and material now in the catalogs, plus
+  walls, doorways, floors, ceilings, stairs, ladders, furniture, battery, tank, heater and siren.
+- `AssetStyles` for colors and upgrades, `AssetCatalog` to connect gameplay ids to art, and
+  `AssetLibrary` to copy and restyle models.
+- 12 sounds and 12 icons as files, made by scripts.
+- `VISUAL_REFERENCE.md`, `ASSET_PIPELINE.md`, and a generated `ASSET_INDEX.md`.
+
+**Decisions**
+
+- Models are built from Roblox parts, not custom meshes, so they need no upload and can be restyled.
+- Timber, concrete and steel share one model, as do both shovels.
+- `assets/models` is now synced into the game.
+
+**Checked**
+
+- 23 Lune tests pass. New ones check that saved models match their recipes, fit their cells, pivot at the
+  base, stay within the part limit, hold no scripts and have no flickering faces.
+- `AssetLibrary` was run once outside Roblox against the built place file, for all 20 catalog entries.
+- Every model was looked at in a rendered preview made from the finished files (`assets/previews`).
+- Sound lengths, peaks and loop joins were measured.
+
+**Not checked**
+
+- No model has been opened in Roblox Studio. Tool grip, ladder climbing, stair walking, lamp brightness
+  and Roblox's own lighting are unproven.
+- Nobody has listened to the sounds.
+- Nothing plays the moving pieces yet. `ASSET_PIPELINE.md` says how they are described.
+
+**To do in Studio**
+
+1. Sync with Rojo and confirm that `ReplicatedStorage.Assets` holds 31 models.
+2. Drag each one into the Workspace. Walk on the stairs, climb the ladder and hold each tool.
+3. Import the files in `assets/audio` and `assets/images`, then put their ids in `AssetCatalog.luau`.
+
 ## 2026-12-30: Phase 0, project foundation
 
 **Added**
