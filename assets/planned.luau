@@ -13,8 +13,24 @@ export type Planned = {
 
 -- Add a model id here once someone has placed it in Studio and it looks and behaves correctly.
 local checkedInStudio: { [string]: boolean } = {
+	BlastDoor = true,
+	BunkBed = true,
+	CeilingPanel = true,
+	DoorwayWall = true,
+	FloorPanel = true,
+	HandCrankGenerator = true,
 	Ladder = true,
+	Pickaxe = true,
+	PowerDrill = true,
+	Shelf = true,
+	Shovel = true,
 	Stairs = true,
+	Stool = true,
+	StorageCrate = true,
+	Table = true,
+	VentFan = true,
+	WallLamp = true,
+	WallPanel = true,
 }
 
 local planned: { Planned } = {

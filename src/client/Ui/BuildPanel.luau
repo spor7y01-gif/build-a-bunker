@@ -31,7 +31,7 @@ export type Selection = {
 
 export type BuildPanel = {
 	setVisible: (visible: boolean) -> (),
-	-- `compact` hides the catalog while something is being placed, for small touch screens.
+	-- `compact` hides the catalog on touch screens, where it would cover what is being aimed at.
 	setPage: (selection: Selection?, touch: boolean, compact: boolean) -> (),
 	setHint: (text: string, bad: boolean) -> (),
 	setLocks: (deepestLayer: number) -> (),
@@ -49,6 +49,7 @@ local TOUCH_ACTIONS = {
 	{ name = "Rotate", label = "Turn" },
 	{ name = "Cancel", label = "Stop" },
 	{ name = "Select", label = "Select" },
+	{ name = "Browse", label = "Items" },
 }
 
 -- Categories are grouped to keep the tabs few enough for a phone.
@@ -203,12 +204,16 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		table.insert(tabButtons, button)
 	end
 	openTab(1)
-	for index, entry in { { "Undo", "Undo" }, { "Exit", "Done" } } do
+	local browse: TextButton? = nil
+	for index, entry in { { "Undo", "Undo" }, { "Exit", "Done" }, { "Browse", "Edit built" } } do
 		local button = Widgets.button(tabs, entry[2], palette.cream)
 		button.Name = entry[1]
 		button.LayoutOrder = 10 + index
-		button.Size = UDim2.fromOffset(70, 36)
+		button.Size = UDim2.fromOffset(if entry[1] == "Browse" then 90 else 70, 36)
 		button.TextSize = 15
+		if entry[1] == "Browse" then
+			browse = button
+		end
 		button.Activated:Connect(function()
 			handlers.action(entry[1])
 		end)
@@ -317,6 +322,9 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		catalog.Visible = selection == nil
 		selected.Visible = selection ~= nil
 		strip.Visible = selection ~= nil or not (touch and compact)
+		if browse then
+			browse.Visible = touch
+		end
 		if selection then
 			title.Text = selection.title
 			detail.Text = selection.detail

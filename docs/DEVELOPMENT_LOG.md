@@ -2,6 +2,71 @@
 
 Newest entry first.
 
+## 2026-12-30: Phase 2, digging and building
+
+**Added**
+
+- Digging with the held tool: `DigController`, `DigService`, `OreField` (ore from the secret seed), pickups that
+  are collected by walking near them, and a backpack that can be emptied.
+- Building: `StructureCatalog` with 18 structures, `TierCatalog`, `PaintCatalog`, `BuildConfig`, `BuildService`
+  and `BuildController`. Players can place, turn, move, sell, upgrade, paint and undo.
+- `BunkerLayout` (the rules for what fits), `LayoutCodec` (the saved text) and `BuildCost`, all free of Roblox
+  APIs and tested.
+- `WalletService` for cash and materials, `HudController` for showing them, and `MachineController`, which spins
+  machines and opens doors.
+- Save format version 2: a bunker's `structures` list became `layout` text, with a migration.
+- The `Phase2` multi-client test. The helpers it shares with `Phase1` are in `tests/studio/Harness.luau`.
+
+**Decisions**
+
+- Structures snap to cells and take one slot of a cell, which keeps placing simple on a phone and saves small.
+- A sale pays the plot's owner, not the player who sells.
+- The starter bed and crate are ordinary structures now, so players can move or sell them.
+- In Studio only, players start with $2,000, because nothing earns cash before Phase 3.
+- Dug faces are not merged. A plot with 2,940 cells dug had 5,383 face parts, and players see few of them at once.
+
+**Fixed on the way**
+
+- The bed, shelf and fan were pushed into the rock behind them. A test now catches that.
+- Doors had their prompt in the wrong place and could not be opened by hand.
+- On phones the catalog covered the point players aim with. It can now be put away.
+
+**Checked in Studio**
+
+- The `Phase2` test passes with three clients. It covers digging and its limits, placement, rotation, moving,
+  selling, costs, permission given and taken back, upgrades, paint, undo, doors, malformed messages, and a bunker
+  that is saved, released and loaded again with every structure in place. The `Phase1` test still passes.
+- By hand with mouse and keyboard: digging, green and red previews, placing, turning, moving, painting, selling,
+  undo and opening a door.
+- At the size of two phones in the device simulator, with a mouse: the menus, placing view and selecting.
+- All four tools sit upright in the hand and swing, on one real avatar.
+
+**Checked outside Studio**
+
+- 51 Lune tests, formatting, lint, type check and build.
+
+**Not checked**
+
+- A real gamepad. Its menu was opened by firing the actions in code, not by pressing buttons.
+- A real phone, and touches made by fingers.
+- Discarding materials and upgrading through the menus. The server side of both is tested.
+- The Water Purifier and Mushroom Farm models in a bunker, which need deep digging first.
+- Frame rate on a slow device.
+
+**Known issues**
+
+- Nothing saves between visits, and nothing earns cash. Both are Phase 3.
+- Loading a huge bunker takes about 0.4 seconds in one go. Phase 3 should spread it out.
+- Furniture in the starter room sinks 0.4 studs into its floor.
+- Machines always spin, and power, air, water and food do nothing yet. That is Phase 5.
+- Digging has no sound or dust. The sounds are not uploaded, and `ToolAnimationController.Impact` is ready for them.
+
+**To do in Studio**
+
+1. To play it, run `rojo build -o BuildABunker.rbxlx`, open that file and press Play. Walk down the stairs, hold
+   click on the rock to dig, and press B to build.
+2. Try build mode with a gamepad and on a phone.
+
 ## 2026-12-30: Tool swings
 
 **Added**

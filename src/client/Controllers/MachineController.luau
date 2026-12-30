@@ -67,8 +67,9 @@ local function addPrompt(structure: Model)
 			return
 		end
 		local attachment = Instance.new("Attachment")
-		attachment.WorldPosition = structure:GetPivot().Position + Vector3.new(0, 4, 0)
 		attachment.Parent = part
+		-- Only works once it has a parent to measure from.
+		attachment.WorldPosition = structure:GetPivot().Position + Vector3.new(0, 4, 0)
 		local new = Instance.new("ProximityPrompt")
 		new.Name = "DoorPrompt"
 		new.ObjectText = catalog.displayName

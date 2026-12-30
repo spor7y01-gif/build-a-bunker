@@ -61,6 +61,7 @@ local pickedId: string? = nil -- A new structure to place.
 local moving: Model? = nil -- A structure being moved.
 local selected: Model? = nil -- A structure whose options are open.
 local turns = 0 -- Quarter turns the player added.
+local browsing = true -- On touch screens the catalog is put away to aim at what is built.
 local spot: Spot? = nil
 
 local function isTouch(): boolean
@@ -225,16 +226,19 @@ local outline: Highlight
 local function refreshPanel()
 	local touch = isTouch()
 	local placing = pickedId ~= nil or moving ~= nil
-	panel.setPage(if selected then describe(selected) else nil, touch, placing)
+	panel.setPage(if selected then describe(selected) else nil, touch, placing or not browsing)
 	panel.setPicked(pickedId)
-	if not touch or selected then
+	if not touch or selected or (browsing and not placing) then
 		panel.setTouchButtons({})
 	elseif placing then
 		panel.setTouchButtons({ "Confirm", "Rotate", "Cancel" })
 	else
-		panel.setTouchButtons({ "Select" })
+		panel.setTouchButtons({ "Select", "Browse" })
 	end
-	crosshair.Visible = building and aimFromMiddle()
+	crosshair.Visible = building
+		and not selected
+		and aimFromMiddle()
+		and not (touch and browsing and not placing)
 end
 
 local selectedChanged: RBXScriptConnection? = nil
@@ -271,7 +275,8 @@ local function keyName(action: string): string
 		return "Click"
 	end
 	local name = UserInputService:GetStringForKeyCode(key)
-	return if name ~= "" then name else key.Name
+	-- Gamepad buttons have no text of their own, and ButtonY reads better as Y.
+	return if name ~= "" then name else (string.gsub(key.Name, "^Button", ""))
 end
 
 local function render()
@@ -329,12 +334,18 @@ local function render()
 		panel.setHint("", false)
 		return
 	end
-	local pointed = findStructure()
+	local covered = isTouch() and browsing
+	local pointed = if covered then nil else findStructure()
 	outline.Adornee = pointed
 	local name = if pointed then BunkerLayout.structure(structureIdOf(pointed)) else nil
 	if name then
 		panel.setHint(
 			if isTouch() then name.displayName else `[{keyName("Confirm")}] {name.displayName}`,
+			false
+		)
+	elseif isTouch() then
+		panel.setHint(
+			if browsing then "Pick something to build" else "Aim at something you built",
 			false
 		)
 	elseif DeviceController.current() == "Gamepad" then
@@ -390,8 +401,10 @@ local function setBuilding(on: boolean)
 		return
 	end
 	building = on
+	browsing = true
 	buildInput.Enabled = on
 	panel.setVisible(on)
+	HudController.closeBackpack()
 	hold(nil, nil)
 	outline.Adornee = nil
 	toggleButton.Text = if on then "Done" else "Build"
@@ -435,6 +448,9 @@ local function act(name: string)
 		else
 			setBuilding(false)
 		end
+	elseif name == "Browse" then
+		browsing = not browsing
+		refreshPanel()
 	elseif name == "Deselect" then
 		hold(nil, nil)
 	elseif name == "Undo" then

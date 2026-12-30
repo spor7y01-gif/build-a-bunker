@@ -3,6 +3,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextChatService = game:GetService("TextChatService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MaterialCatalog = require(Shared.Config.MaterialCatalog)
@@ -19,6 +20,7 @@ local HudController = { Name = "HudController" }
 
 local message: TextLabel
 local messageCount = 0
+local backpackPanel: Frame
 
 -- Shows one line near the top of the screen. A new line replaces the last one.
 function HudController.say(text: string, kind: string)
@@ -46,6 +48,7 @@ end
 
 local function buildBackpack(gui: ScreenGui, toggle: TextButton)
 	local panel = Widgets.panel(gui, "Backpack")
+	backpackPanel = panel
 	panel.AnchorPoint = Vector2.new(0.5, 0)
 	panel.Position = UDim2.new(0.5, 0, 0, 58)
 	panel.Size = UDim2.fromOffset(250, 0)
@@ -115,6 +118,12 @@ end
 function HudController.Init()
 	local gui = Widgets.screen(localPlayer:WaitForChild("PlayerGui"), "Hud")
 
+	-- At its normal width the chat reaches the bar on small windows.
+	local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
+	if chat then
+		chat.WidthScale = 0.75
+	end
+
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
 	bar.BackgroundTransparency = 1
@@ -157,6 +166,11 @@ function HudController.Init()
 	NetworkController.onNotice(function(kind: string, text: string)
 		HudController.say(text, kind)
 	end)
+end
+
+-- Build mode uses the same part of the screen.
+function HudController.closeBackpack()
+	backpackPanel.Visible = false
 end
 
 -- Where other controllers add their buttons, beside cash and the backpack.

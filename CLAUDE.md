@@ -14,13 +14,14 @@ Roblox game written in strict Luau and synced to Studio with Rojo. Read
 | `src/server/Data/` | same | Saved data shape and migrations |
 | `src/client/Main.client.luau` | StarterPlayerScripts.Client | Lists and starts every controller |
 | `src/client/Controllers/` | same | Input, UI, camera and effects |
+| `src/client/Ui/` | same | Interface pieces and panels, with no game rules |
 | `src/shared/Config/` | ReplicatedStorage.Shared | Catalogs and tuning values |
 | `src/shared/Net/` | same | The list of client messages |
 | `src/shared/Util/` | same | Pure helpers |
 | `assets/models/` | ReplicatedStorage.Assets | Models generated from `assets/source/` |
 | `assets/` (the rest) | not synced | Recipes, sounds and icons, listed in `docs/ASSET_INDEX.md` |
 | `tests/specs/` | not synced | Tests that run outside Roblox |
-| `tests/studio/` | test place only | Multi-client test, see below |
+| `tests/studio/` | test place only | Multi-client tests, one per phase, see below |
 
 ## Commands
 
@@ -34,14 +35,15 @@ rojo build -o BuildABunker.rbxlx
 rojo serve                    # sync to Studio
 ```
 
-For the multi-client test, build `rojo build test.project.json -o build/Test.rbxlx`, open it in Studio and
-run this in the command bar. It takes about a minute and prints PASSED or what failed:
+For the multi-client tests, build `rojo build test.project.json -o build/Test.rbxlx`, open it in Studio and
+run this in the command bar. Each takes one to two minutes and prints PASSED or what failed.
+Use "Phase1" or "Phase2":
 
 ```
-print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase1"))
+print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase2"))
 ```
 
-`test.project.json` is `default.project.json` plus the two test scripts. Change both together.
+`test.project.json` is `default.project.json` plus the scripts in `tests/studio`. Change both together.
 
 CI runs all of the first block plus a `luau-lsp` type check. See `.github/workflows/ci.yml`.
 
@@ -60,7 +62,10 @@ CI runs all of the first block plus a `luau-lsp` type check. See `.github/workfl
 - **Changing `PlayerData` needs a migration** appended in `PlayerSchema.luau`, with a test. Never edit
   a migration that has shipped. If `migrate` fails, do not save that player.
 - **Anything that changes a bunker goes through `PlotService`**, which checks ownership and permission.
-  Do not edit a plot's parts or cells from another service.
+  Do not edit a plot's parts or cells from another service. Cost, tools and distance are checked before it, in
+  `DigService` and `BuildService`.
+- **Cash and backpacks change only through `WalletService`.** Clients read them as attributes on the player.
+- **Where things fit is decided in `BunkerLayout`**, which the server and the preview share.
 - **The world is built in code** when the server starts, from `WorldConfig`. Nothing is placed by hand in
   Studio, so there is no place file to keep.
 - **Purchases** follow `docs/MONETIZATION.md`. No paid random rewards.

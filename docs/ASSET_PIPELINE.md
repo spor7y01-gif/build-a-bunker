@@ -49,9 +49,8 @@ A moving piece is a `Model` inside the asset, such as `FanBlade`. Its pivot is t
 | `MotionAxis` | Axis to turn around, in the model's own directions |
 | `MotionAmount` | Degrees per second for `Spin`, degrees for `Swing` |
 
-**Nothing plays these on machines yet.** The phase that places machines should add one client controller
-that reads the attributes and turns only nearby machines. `ToolAnimationController` already spins the drill
-bit.
+`MachineController` plays these on the 24 pieces nearest to the player, within 70 studs. Machines always
+spin until Phase 5 gives them power. `ToolAnimationController` spins the drill bit.
 
 Parts named `StatusLight`, `WaterLevel` and `Lamp` are there for the systems to recolor, resize or switch.
 
