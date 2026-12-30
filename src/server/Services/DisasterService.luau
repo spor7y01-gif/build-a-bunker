@@ -20,6 +20,7 @@ local SocialConfig = require(ReplicatedStorage.Shared.Config.SocialConfig)
 local BunkerChecks = require(ReplicatedStorage.Shared.Util.BunkerChecks)
 local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
 local DisasterRules = require(ReplicatedStorage.Shared.Util.DisasterRules)
+local Guard = require(ReplicatedStorage.Shared.Util.Guard)
 local LifeSupport = require(ReplicatedStorage.Shared.Util.LifeSupport)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
 local Progression = require(ReplicatedStorage.Shared.Util.Progression)
@@ -386,7 +387,82 @@ local function companionsOf(entry: Entry): { Player }
 	return list
 end
 
--- Pays everyone who took part, counts it, and tells them how it went.
+-- Pays one player who took part, counts it, and tells them how it went. `names` are those who made it, out of
+-- `took` who took part.
+local function settleOne(
+	disaster: Disaster,
+	player: Player,
+	entry: Entry,
+	names: { string },
+	took: number
+)
+	local toll = tolls[player]
+	local sheltered = entry.seconds > 0
+		and entry.shelteredSeconds / entry.seconds >= DisasterConfig.shelteredFrom
+	local result = {
+		disasterId = disaster.id,
+		survived = not entry.out,
+		protected = entry.protected,
+		sheltered = sheltered,
+		intact = toll.broken == 0 and PlotService.getPlotId(player) ~= nil,
+		damaged = 0,
+		broken = toll.broken,
+		rewardText = nil :: string?,
+		hard = entry.hard,
+		rescues = entry.rescues,
+		companions = {} :: { string },
+		everyone = took > 1 and #names == took,
+		firstTime = false,
+		survivors = names,
+		players = took,
+	}
+	for _ in toll.damaged do
+		result.damaged += 1
+	end
+	local companions = companionsOf(entry)
+	local withFriend = false
+	for _, other in companions do
+		table.insert(result.companions, other.DisplayName)
+		withFriend = withFriend or VisitService.areFriends(player, other)
+	end
+	if ProgressService.getStat(player, `seen_{disaster.id}`) == 0 then
+		result.firstTime = true
+		ProgressService.record(player, `seen_{disaster.id}`, 1)
+		ProgressService.record(player, "disastersSeen", 1)
+	end
+	-- Being out of reach is no feat, so new players earn this only by taking shelter.
+	if not entry.protected or (sheltered and not entry.out) then
+		local reward = DisasterRules.reward(disaster, difficultyOf(player), {
+			survived = result.survived,
+			sheltered = sheltered,
+			intact = result.intact,
+			together = DisasterRules.togetherShare(#companions, withFriend, result.everyone),
+		})
+		ProgressService.reward(player, reward)
+		local paid = Progression.costText({ cash = reward.cash, materials = reward.materials })
+		result.rewardText = `{paid} and {reward.xp} XP`
+		if result.survived then
+			ProgressService.record(player, "disastersSurvived", 1)
+			ProgressService.record(player, `survived_{disaster.id}`, 1)
+			if result.intact then
+				ProgressService.record(player, "disastersIntact", 1)
+				ProgressService.record(player, `intact_{disaster.id}`, 1)
+			end
+			if entry.hard then
+				ProgressService.record(player, "hardSurvived", 1)
+			end
+			if #companions > 0 then
+				ProgressService.record(player, "coopSurvivals", 1)
+			end
+		end
+	end
+	NetworkService.tell(player, "DisasterResult", result)
+	for _, listener in endListeners do
+		Guard.call("tell how a disaster went", listener, player, result)
+	end
+end
+
+-- Pays everyone who took part.
 local function settle(disaster: Disaster)
 	local names: { string } = {}
 	local took = 0
@@ -400,73 +476,10 @@ local function settle(disaster: Disaster)
 	end
 	table.sort(names)
 
-	for player, entry in entries do
-		if not player.Parent then
-			continue
-		end
-		local toll = tolls[player]
-		local sheltered = entry.seconds > 0
-			and entry.shelteredSeconds / entry.seconds >= DisasterConfig.shelteredFrom
-		local result = {
-			disasterId = disaster.id,
-			survived = not entry.out,
-			protected = entry.protected,
-			sheltered = sheltered,
-			intact = toll.broken == 0 and PlotService.getPlotId(player) ~= nil,
-			damaged = 0,
-			broken = toll.broken,
-			rewardText = nil :: string?,
-			hard = entry.hard,
-			rescues = entry.rescues,
-			companions = {} :: { string },
-			everyone = took > 1 and #names == took,
-			firstTime = false,
-			survivors = names,
-			players = took,
-		}
-		for _ in toll.damaged do
-			result.damaged += 1
-		end
-		local companions = companionsOf(entry)
-		local withFriend = false
-		for _, other in companions do
-			table.insert(result.companions, other.DisplayName)
-			withFriend = withFriend or VisitService.areFriends(player, other)
-		end
-		if ProgressService.getStat(player, `seen_{disaster.id}`) == 0 then
-			result.firstTime = true
-			ProgressService.record(player, `seen_{disaster.id}`, 1)
-			ProgressService.record(player, "disastersSeen", 1)
-		end
-		-- Being out of reach is no feat, so new players earn this only by taking shelter.
-		if not entry.protected or (sheltered and not entry.out) then
-			local reward = DisasterRules.reward(disaster, difficultyOf(player), {
-				survived = result.survived,
-				sheltered = sheltered,
-				intact = result.intact,
-				together = DisasterRules.togetherShare(#companions, withFriend, result.everyone),
-			})
-			ProgressService.reward(player, reward)
-			local paid = Progression.costText({ cash = reward.cash, materials = reward.materials })
-			result.rewardText = `{paid} and {reward.xp} XP`
-			if result.survived then
-				ProgressService.record(player, "disastersSurvived", 1)
-				ProgressService.record(player, `survived_{disaster.id}`, 1)
-				if result.intact then
-					ProgressService.record(player, "disastersIntact", 1)
-					ProgressService.record(player, `intact_{disaster.id}`, 1)
-				end
-				if entry.hard then
-					ProgressService.record(player, "hardSurvived", 1)
-				end
-				if #companions > 0 then
-					ProgressService.record(player, "coopSurvivals", 1)
-				end
-			end
-		end
-		NetworkService.tell(player, "DisasterResult", result)
-		for _, listener in endListeners do
-			listener(player, result)
+	for player, entry in table.clone(entries) do
+		if player.Parent then
+			-- A mistake with one player must not cost the others their reward.
+			Guard.call(`settle with {player.Name}`, settleOne, disaster, player, entry, names, took)
 		end
 	end
 end
@@ -486,14 +499,43 @@ local function through(seconds: number, step: (deltaTime: number, elapsed: numbe
 	end
 end
 
+-- Notes who is still in, who is under shelter and who shares a bunker.
+local function countShelter(deltaTime: number)
+	noticeKnockouts()
+	local under: { [Player]: number } = {}
+	for player, entry in entries do
+		if not entry.out then
+			local _, shelter, plotId, cell = place(player)
+			entry.seconds += deltaTime
+			entry.shelteredSeconds += if shelter ~= "Surface" then deltaTime else 0
+			under[player] = if plotId and cell then plotId else nil
+		end
+	end
+	for player, plotId in under do
+		local company = entries[player].company
+		for other, otherPlot in under do
+			if other ~= player and plotId == otherPlot then
+				company[other] = (company[other] or 0) + deltaTime
+			end
+		end
+	end
+end
+
 local function run(disaster: Disaster, timing: Timing)
 	lastId = disaster.id
 	local module = modules[disaster.id]
 	print(`[DisasterService] {disaster.displayName} is coming`)
 
+	-- A mistake in one disaster must not stop the next one, or keep players from their reward.
+	local function guard(name: string, call: () -> ())
+		Guard.call(`{disaster.id}.{name}`, call)
+	end
+
 	DisasterState.set("Preparation", disaster.id, timing.preparation)
 	through(timing.preparation, function()
-		publishPlayers(disaster)
+		guard("Prepare", function()
+			publishPlayers(disaster)
+		end)
 	end)
 
 	-- Whoever joins from here on only watches.
@@ -522,42 +564,22 @@ local function run(disaster: Disaster, timing: Timing)
 	local context = makeContext(disaster, function(): boolean
 		return running
 	end)
-	-- A mistake in one disaster must not stop the next one, or keep players from their reward.
-	local function guard(name: string, call: () -> ())
-		xpcall(call, function(message: any)
-			warn(`[DisasterService] {disaster.id}.{name}: {message}\n{debug.traceback()}`)
-		end)
-	end
-
 	DisasterState.set("Active", disaster.id, timing.active)
 	guard("Start", function()
 		module.Start(context)
 	end)
 	through(timing.active, function(deltaTime: number)
-		noticeKnockouts()
-		local under: { [Player]: number } = {}
-		for player, entry in entries do
-			if not entry.out then
-				local _, shelter, plotId, cell = place(player)
-				entry.seconds += deltaTime
-				entry.shelteredSeconds += if shelter ~= "Surface" then deltaTime else 0
-				under[player] = if plotId and cell then plotId else nil
-			end
-		end
-		for player, plotId in under do
-			local company = entries[player].company
-			for other, otherPlot in under do
-				if other ~= player and plotId == otherPlot then
-					company[other] = (company[other] or 0) + deltaTime
-				end
-			end
-		end
+		guard("Count", function()
+			countShelter(deltaTime)
+		end)
 		guard("Step", function()
 			module.Step(context, deltaTime)
 		end)
-		publishPlayers(disaster)
+		guard("Publish", function()
+			publishPlayers(disaster)
+		end)
 	end)
-	noticeKnockouts()
+	guard("Count", noticeKnockouts)
 	-- Whoever is still waiting for help made it.
 	for player in entries do
 		RescueService.release(player)
@@ -572,10 +594,17 @@ local function run(disaster: Disaster, timing: Timing)
 			module.Recover(context, elapsed / timing.recovery)
 		end)
 	end)
-	running = false
 	guard("Finish", function()
+		running = false
 		module.Finish(context)
 	end)
+end
+
+-- After a disaster, also one that stopped early.
+local function cleanUp()
+	for player in table.clone(entries) do
+		RescueService.release(player)
+	end
 	table.clear(entries)
 	table.clear(tolls)
 	clearPlayers()
@@ -673,11 +702,13 @@ function DisasterService.Start()
 	task.spawn(function()
 		while true do
 			local disaster, timing = waitForNext()
-			run(disaster, timing or {
+			-- Whatever goes wrong in one disaster, there must be a next one.
+			Guard.call(`run {disaster.id}`, run, disaster, timing or {
 				preparation = disaster.preparationSeconds,
 				active = disaster.activeSeconds,
 				recovery = disaster.recoverySeconds,
 			})
+			Guard.call("clean up after a disaster", cleanUp)
 		end
 	end)
 end

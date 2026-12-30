@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserService = game:GetService("UserService")
 
 local LeaderboardConfig = require(ReplicatedStorage.Shared.Config.LeaderboardConfig)
+local Guard = require(ReplicatedStorage.Shared.Util.Guard)
 local Ranking = require(ReplicatedStorage.Shared.Util.Ranking)
 local BoardBackend = require(script.Parent.Parent.Data.BoardBackend)
 local NetworkService = require(script.Parent.NetworkService)
@@ -146,7 +147,8 @@ function LeaderboardService.Init()
 end
 
 function LeaderboardService.Start()
-	Players.PlayerRemoving:Connect(function(player: Player)
+	-- Not on PlayerRemoving, because by then the player's data may be gone already.
+	SessionService.onClosing(function(player: Player)
 		write(player)
 		written[player] = nil
 		for _, board in LeaderboardConfig do
@@ -157,7 +159,7 @@ function LeaderboardService.Start()
 		while true do
 			task.wait(WRITE_SECONDS)
 			for _, player in Players:GetPlayers() do
-				write(player)
+				Guard.call("write scores", write, player)
 			end
 		end
 	end)

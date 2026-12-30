@@ -30,11 +30,17 @@ local REACH_MARGIN_STUDS = 6
 -- As in DigService: messages do not arrive evenly spaced.
 local EARLY_SECONDS = 0.12
 local CHANGED_SINCE = "it has changed since"
+local DAMAGED_SINCE = "it has been damaged since"
+-- Undoing gives back everything that was paid, so it must not be a way around a repair. A little wear from
+-- running is fine.
+local FORGIVEN_WEAR = 0.1
 
 local BuildService = { Name = "BuildService" }
 
 local history: { [Player]: { Step } } = {}
 local nextRepairAt: { [Player]: number } = {}
+-- Structures a player placed, was counted for and took back with undo. As many of the next ones do not count.
+local uncounted: { [Player]: number } = {}
 
 local function refuse(player: Player, reason: string?)
 	NetworkService.notify(player, "Bad", `Can't do that: {reason or "not possible"}`)
@@ -110,6 +116,32 @@ local function unchanged(plotId: number, expected: Placement): boolean
 	return true
 end
 
+-- Whether a structure lost a good part of its durability since it was in `condition`, from 0 to 1.
+local function damagedSince(plotId: number, placementId: number, condition: number): boolean
+	return PlotService.getCondition(plotId, placementId) < condition - FORGIVEN_WEAR
+end
+
+-- Takes back a structure that the player placed and paid `cost` for, or returns why it cannot.
+function BuildService.takeBack(
+	player: Player,
+	plotId: number,
+	placement: Placement,
+	cost: BuildCost.Cost
+): string?
+	if not unchanged(plotId, placement) then
+		return CHANGED_SINCE
+	elseif damagedSince(plotId, placement.id, 1) then
+		return DAMAGED_SINCE
+	end
+	local removed, problem = PlotService.removeStructure(player, plotId, placement.id)
+	if not removed then
+		return problem or CHANGED_SINCE
+	end
+	WalletService.grant(player, cost)
+	uncounted[player] = (uncounted[player] or 0) + 1
+	return nil
+end
+
 -- Checks one new structure, builds it and takes the payment. Returns it with what it cost, or nil and
 -- the reason. The caller has checked the distance.
 function BuildService.build(
@@ -159,7 +191,12 @@ function BuildService.build(
 		return nil, reason, free
 	end
 	WalletService.spend(player, cost)
-	ProgressService.record(player, "structuresPlaced", 1)
+	local owed = uncounted[player] or 0
+	if owed > 0 then
+		uncounted[player] = owed - 1
+	else
+		ProgressService.record(player, "structuresPlaced", 1)
+	end
 	local more = ProgressService.raise(owner, "mostStructures", PlotService.countStructures(plotId))
 	ProgressService.addXp(owner, more * ProgressionConfig.xpPerStructure)
 	return placement, nil, cost
@@ -167,7 +204,6 @@ end
 
 -- For services that build on their own. `run` puts things back and returns why it could not, or nil.
 BuildService.remember = remember
-BuildService.unchanged = unchanged
 
 local function onPlace(
 	player: Player,
@@ -191,15 +227,7 @@ local function onPlace(
 	end
 
 	remember(player, plotId, function(): string?
-		if not unchanged(plotId, placement) then
-			return CHANGED_SINCE
-		end
-		local removed, problem = PlotService.removeStructure(player, plotId, placement.id)
-		if not removed then
-			return problem
-		end
-		WalletService.grant(player, cost)
-		return nil
+		return BuildService.takeBack(player, plotId, placement, cost)
 	end)
 end
 
@@ -262,6 +290,8 @@ local function onSell(player: Player, plotId: number, placementId: number)
 		local missing = WalletService.shortfall(owner, refund)
 		if missing then
 			return missing
+		elseif PlotService.countStructures(plotId) >= ProgressService.getMaxStructures(owner) then
+			return "this bunker is full by now"
 		end
 		local restored, problem = PlotService.placeStructure(
 			player,
@@ -302,10 +332,13 @@ local function restyle(
 		return refuse(player, reason)
 	end
 	WalletService.spend(player, cost)
+	local condition = PlotService.getCondition(plotId, placement.id)
 
 	remember(player, plotId, function(): string?
 		if not unchanged(plotId, after) then
 			return CHANGED_SINCE
+		elseif cost.cash > 0 and damagedSince(plotId, placement.id, condition) then
+			return DAMAGED_SINCE
 		end
 		local undone, problem =
 			PlotService.restyleStructure(player, plotId, placement.id, before.tier, before.paint)
@@ -474,6 +507,7 @@ function BuildService.Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		history[player] = nil
 		nextRepairAt[player] = nil
+		uncounted[player] = nil
 	end)
 end
 

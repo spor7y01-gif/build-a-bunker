@@ -21,4 +21,5 @@ published place. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 - [Monetization](docs/MONETIZATION.md)
 - [Asset index](docs/ASSET_INDEX.md)
 - [Development log](docs/DEVELOPMENT_LOG.md)
+- [Known issues](docs/KNOWN_ISSUES.md)
 - [Contributor rules](CLAUDE.md)

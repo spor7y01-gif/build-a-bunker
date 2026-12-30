@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local AssetCatalog = require(ReplicatedStorage.Shared.Config.AssetCatalog)
 local BuildConfig = require(ReplicatedStorage.Shared.Config.BuildConfig)
 local AssetLibrary = require(ReplicatedStorage.Shared.Util.AssetLibrary)
+local Guard = require(ReplicatedStorage.Shared.Util.Guard)
 local DisasterState = require(script.Parent.Parent.Disasters.DisasterState)
 local BoostService = require(script.Parent.BoostService)
 
@@ -76,7 +77,7 @@ function LootService.Start()
 		while true do
 			task.wait(COLLECT_INTERVAL_SECONDS)
 			if #loot > 0 and DisasterState.phase() ~= "Active" then
-				collectNearby()
+				Guard.call("collect loot", collectNearby)
 			end
 		end
 	end)

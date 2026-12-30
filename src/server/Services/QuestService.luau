@@ -3,12 +3,13 @@
 -- be claimed, and nothing is lost by staying away: the next visit simply starts with new ones.
 --
 -- Clients see Quest_D<n>, Quest_W<n> and Quest_X<n> (bought) on their Player, written by QuestRules, and
--- QuestSwapDay and ExtraQuests.
+-- QuestSwapDay, ExtraQuests (how many are open) and NextExtraQuests (the ids that a purchase would add).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MonetizationConfig = require(ReplicatedStorage.Shared.Config.MonetizationConfig)
 local QuestCatalog = require(ReplicatedStorage.Shared.Config.QuestCatalog)
+local Guard = require(ReplicatedStorage.Shared.Util.Guard)
 local Progression = require(ReplicatedStorage.Shared.Util.Progression)
 local QuestRules = require(ReplicatedStorage.Shared.Util.QuestRules)
 local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
@@ -22,7 +23,40 @@ local Players = game:GetService("Players")
 local ROLL_SECONDS = 20
 local MOST_SHOWN = 12
 
+-- How many quests a purchase adds.
+local extraCount = 0
+for _, offer in MonetizationConfig.offers do
+	if offer.reward and offer.reward.kind == "Quests" then
+		extraCount = offer.reward.amount
+	end
+end
+
 local QuestService = { Name = "QuestService" }
+
+local function idsOf(lists: { { PlayerSchema.Quest } }): { [string]: boolean }
+	local ids: { [string]: boolean } = {}
+	for _, list in lists do
+		for _, quest in list do
+			ids[quest.id] = true
+		end
+	end
+	return ids
+end
+
+-- The quests somebody would get who buys some now. There may be fewer left than were paid for, and then some
+-- come twice.
+local function nextExtra(data: PlayerSchema.PlayerData, count: number): { string }
+	local quests = data.quests
+	local seed = QuestRules.day(os.time()) * 31 + #quests.extra + 1
+	local taken = idsOf({ quests.daily, quests.extra })
+	local ids = QuestRules.pick(QuestCatalog.daily, count, seed, taken)
+	while #ids < count do
+		for _, id in QuestRules.pick(QuestCatalog.daily, count - #ids, seed + #ids) do
+			table.insert(ids, id)
+		end
+	end
+	return ids
+end
 
 local function publish(player: Player, data: PlayerSchema.PlayerData)
 	local quests = data.quests
@@ -39,6 +73,8 @@ local function publish(player: Player, data: PlayerSchema.PlayerData)
 	end
 	player:SetAttribute("QuestSwapDay", quests.swapDay)
 	player:SetAttribute("ExtraQuests", #quests.extra)
+	-- The shop names them before anyone pays, so that nobody buys something they cannot see.
+	player:SetAttribute("NextExtraQuests", table.concat(nextExtra(data, extraCount), ","))
 end
 
 local function fresh(ids: { string }): { PlayerSchema.Quest }
@@ -111,33 +147,13 @@ local function advance(player: Player, stat: string, amount: number)
 	end
 end
 
-local function idsOf(lists: { { PlayerSchema.Quest } }): { [string]: boolean }
-	local ids: { [string]: boolean } = {}
-	for _, list in lists do
-		for _, quest in list do
-			ids[quest.id] = true
-		end
-	end
-	return ids
-end
-
--- Bought quests. There may be fewer left than were paid for, and then some come twice.
 local function giveExtra(player: Player, count: number): boolean
 	local data = SessionService.getData(player)
 	if not data then
 		return false
 	end
-	local quests = data.quests
-	local seed = QuestRules.day(os.time()) * 31 + #quests.extra + 1
-	local taken = idsOf({ quests.daily, quests.extra })
-	local ids = QuestRules.pick(QuestCatalog.daily, count, seed, taken)
-	while #ids < count do
-		for _, id in QuestRules.pick(QuestCatalog.daily, count - #ids, seed + #ids) do
-			table.insert(ids, id)
-		end
-	end
-	for _, quest in fresh(ids) do
-		table.insert(quests.extra, quest)
+	for _, quest in fresh(nextExtra(data, count)) do
+		table.insert(data.quests.extra, quest)
 	end
 	publish(player, data)
 	return true
@@ -188,7 +204,7 @@ function QuestService.Start()
 				local data = SessionService.getData(player)
 				-- Not before the services that count it have it.
 				if data and player:GetAttribute("QuestSwapDay") then
-					roll(player, data)
+					Guard.call("roll quests", roll, player, data)
 				end
 			end
 		end

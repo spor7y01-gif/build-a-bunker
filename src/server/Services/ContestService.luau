@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local ContestCatalog = require(ReplicatedStorage.Shared.Config.ContestCatalog)
+local Guard = require(ReplicatedStorage.Shared.Util.Guard)
 local Progression = require(ReplicatedStorage.Shared.Util.Progression)
 local Ranking = require(ReplicatedStorage.Shared.Util.Ranking)
 local DisasterState = require(script.Parent.Parent.Disasters.DisasterState)
@@ -113,7 +114,8 @@ local function run(contest: Contest)
 		setPhase("Running", contest.seconds)
 		task.wait(contest.seconds)
 		isCounting = false
-		settle(contest)
+		-- If this fails, the next contest must still be able to start.
+		Guard.call("settle a contest", settle, contest)
 	end
 	table.clear(scores)
 	published:SetAttribute("Leader", nil)
@@ -233,7 +235,10 @@ local function onDrill(player: Player)
 		return NetworkService.notify(player, "Bad", "Go outside first, so that you can practice")
 	end
 	drills[player] = true
-	task.spawn(drill, player)
+	task.spawn(function()
+		Guard.call("drill", drill, player)
+		drills[player] = nil
+	end)
 end
 
 function ContestService.Init()
@@ -265,12 +270,14 @@ function ContestService.Start()
 		while true do
 			task.wait(1)
 			for _, player in Players:GetPlayers() do
-				if ProgressService.getStat(player, "roomsSealed") == 0 then
-					local sealed, plotId = isSealed(player)
-					if sealed and plotId == PlotService.getPlotId(player) then
-						ProgressService.raise(player, "roomsSealed", 1)
+				Guard.call("look for shut doors", function()
+					if ProgressService.getStat(player, "roomsSealed") == 0 then
+						local sealed, plotId = isSealed(player)
+						if sealed and plotId == PlotService.getPlotId(player) then
+							ProgressService.raise(player, "roomsSealed", 1)
+						end
 					end
-				end
+				end)
 			end
 		end
 	end)

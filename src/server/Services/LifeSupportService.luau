@@ -11,6 +11,7 @@ local BuildCost = require(ReplicatedStorage.Shared.Util.BuildCost)
 local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
 local BunkerSystems = require(ReplicatedStorage.Shared.Util.BunkerSystems)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Guard = require(ReplicatedStorage.Shared.Util.Guard)
 local LifeSupport = require(ReplicatedStorage.Shared.Util.LifeSupport)
 local LifeSupportConfig = require(ReplicatedStorage.Shared.Config.LifeSupportConfig)
 local WorldConfig = require(ReplicatedStorage.Shared.Config.WorldConfig)
@@ -333,16 +334,23 @@ function LifeSupportService.Start()
 			if wearDue then
 				wearAt = now + LifeSupportConfig.wearEverySeconds
 			end
-			local people = peopleIn()
+			local people: { [number]: { Humanoid } } = {}
+			Guard.call("find who is where", function()
+				people = peopleIn()
+			end)
 			for _, site in WorldConfig.plots do
 				local owner = PlotService.getOwner(site.id)
 				if owner then
 					-- A mistake in one bunker must not stop the others.
-					xpcall(function()
-						stepBunker(site.id, owner, people[site.id] or {}, seconds, wearDue)
-					end, function(problem: any)
-						warn(`[LifeSupportService] plot {site.id}: {problem}\n{debug.traceback()}`)
-					end)
+					Guard.call(
+						`life support of plot {site.id}`,
+						stepBunker,
+						site.id,
+						owner,
+						people[site.id] or {},
+						seconds,
+						wearDue
+					)
 				else
 					strains[site.id] = nil
 					lastReports[site.id] = nil

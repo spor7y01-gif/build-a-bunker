@@ -10,6 +10,7 @@ local BuildConfig = require(ReplicatedStorage.Shared.Config.BuildConfig)
 local MonetizationConfig = require(ReplicatedStorage.Shared.Config.MonetizationConfig)
 local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
 local AssetLibrary = require(ReplicatedStorage.Shared.Util.AssetLibrary)
+local Guard = require(ReplicatedStorage.Shared.Util.Guard)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
 local BoostService = require(script.Parent.BoostService)
 local EntitlementService = require(script.Parent.EntitlementService)
@@ -174,7 +175,7 @@ function DigService.Start()
 					table.remove(pickups, i)
 				end
 			end
-			collectNearby()
+			Guard.call("collect pickups", collectNearby)
 		end
 	end)
 end

@@ -6,6 +6,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StudioTestService = game:GetService("StudioTestService")
 
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local StructureCatalog = require(ReplicatedStorage.Shared.Config.StructureCatalog)
+local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
+local CellSet = require(ReplicatedStorage.Shared.Util.CellSet)
+local Grid = require(ReplicatedStorage.Shared.Util.Grid)
+
 local Harness = {}
 
 local lines: { string } = {}
@@ -58,6 +64,11 @@ function Harness.look(player: Player): { errors: { string }, screens: { [string]
 	return answers[player]
 end
 
+-- What a client said to its last command.
+function Harness.answer(player: Player): any
+	return answers[player]
+end
+
 function Harness.leave(player: Player)
 	commands:FireClient(player, "Leave")
 	Harness.check(
@@ -76,6 +87,49 @@ function Harness.position(player: Player): Vector3?
 		return character:GetPivot().Position
 	end
 	return nil
+end
+
+-- A saved bunker that is as heavy as it can be: halls on every other layer, with as many structures as are
+-- allowed.
+function Harness.heavyBunker(): { bunker: any, dug: number, structures: number }
+	local size = GameConfig.plotCells
+	local open = assert(CellSet.new(Grid.count(size)))
+	local dug = 0
+	for y = 3, size.y - 1, 2 do
+		for x = 0, size.x - 1 do
+			for z = 0, size.z - 1 do
+				if x % 3 ~= 2 or z % 5 == 0 then
+					open.add(Grid.toIndex(size, x, y, z))
+					dug += 1
+				end
+			end
+		end
+	end
+	local layout = BunkerLayout.new(open.has)
+	for y = 3, size.y - 1, 2 do
+		for x = 0, size.x - 1 do
+			for z = 0, size.z - 1 do
+				local structure = StructureCatalog[(x + z) % #StructureCatalog + 1]
+				if not layout.placeError(structure.id, x, y, z, x % 4) then
+					layout.add({
+						id = layout.nextId(),
+						structureId = structure.id,
+						x = x,
+						y = y,
+						z = z,
+						rotation = x % 4,
+						tier = 1,
+						paint = 0,
+					})
+				end
+			end
+		end
+	end
+	return {
+		bunker = { seed = 5, excavated = open.serialize(), layout = layout.encode(), tier = 5 },
+		dug = dug,
+		structures = #layout.all(),
+	}
 end
 
 function Harness.countParts(root: Instance): number

@@ -21,6 +21,9 @@ local WalletService = require(script.Parent.WalletService)
 type Offer = MonetizationConfig.Offer
 type Reward = MonetizationConfig.Reward
 
+-- Receipts whose buyer has been told that the delivery takes longer, until it arrives.
+local announced: { [string]: boolean } = {}
+
 -- Puts a reward into the player's data. It must not yield, and returns false when it could not.
 export type Giver = (player: Player, reward: Reward) -> boolean
 
@@ -78,9 +81,12 @@ local function onReceipt(receipt: Marketplace.Receipt, offer: Offer): boolean
 			return payer ~= nil and SessionService.save(payer)
 		end,
 	})
-	if payer and outcome == "Confirmed" then
+	local isLate = announced[receipt.PurchaseId] == true
+	if payer and (outcome == "Confirmed" or (outcome == "Repeated" and isLate)) then
+		announced[receipt.PurchaseId] = nil
 		NetworkService.tell(payer, "PurchaseResult", offer.key, true)
-	elseif payer and outcome == "NotYet" then
+	elseif payer and outcome == "NotYet" and not isLate then
+		announced[receipt.PurchaseId] = true
 		NetworkService.tell(payer, "PurchaseResult", offer.key, false)
 	end
 	return outcome ~= "NotYet"

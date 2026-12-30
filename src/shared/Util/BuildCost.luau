@@ -26,8 +26,8 @@ function BuildCost.upgrade(structure: StructureCatalog.Structure, tier: number):
 	}
 end
 
--- Counts what was paid for upgrades too. Rounds down, so buying and selling never makes a profit.
-function BuildCost.refund(structure: StructureCatalog.Structure, tier: number): Cost
+-- Everything that was paid for a structure to get it to `tier`.
+function BuildCost.total(structure: StructureCatalog.Structure, tier: number): Cost
 	local total = BuildCost.place(structure)
 	for paidTier = 1, tier - 1 do
 		local step = BuildCost.upgrade(structure, paidTier)
@@ -38,6 +38,12 @@ function BuildCost.refund(structure: StructureCatalog.Structure, tier: number): 
 			end
 		end
 	end
+	return total
+end
+
+-- What selling returns. Rounds down, so buying and selling never makes a profit.
+function BuildCost.refund(structure: StructureCatalog.Structure, tier: number): Cost
+	local total = BuildCost.total(structure, tier)
 	local refund: Cost = { cash = math.floor(total.cash * BuildConfig.refundRate), materials = {} }
 	for id, count in total.materials do
 		local returned = math.floor(count * BuildConfig.refundRate)

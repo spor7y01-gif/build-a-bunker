@@ -9,6 +9,7 @@ local ContestService = require(script.Parent.Services.ContestService)
 local DigService = require(script.Parent.Services.DigService)
 local DisasterService = require(script.Parent.Services.DisasterService)
 local EconomyService = require(script.Parent.Services.EconomyService)
+local EligibilityService = require(script.Parent.Services.EligibilityService)
 local EntitlementService = require(script.Parent.Services.EntitlementService)
 local LeaderboardService = require(script.Parent.Services.LeaderboardService)
 local LifeSupportService = require(script.Parent.Services.LifeSupportService)
@@ -41,6 +42,7 @@ Lifecycle.run({
 	NetworkService,
 	SettingsService,
 	EntitlementService,
+	EligibilityService,
 	LookService,
 	WalletService,
 	BoostService,

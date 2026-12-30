@@ -40,7 +40,7 @@ rojo serve                    # sync to Studio
 
 For the multi-client tests, build `rojo build test.project.json -o build/Test.rbxlx`, open it in Studio and
 run this in the command bar. Most take one to two minutes. Each prints PASSED or what failed.
-Use "Phase1" to "Phase8". "Phase4", "Phase5" and "Phase8" take about five minutes each:
+Use "Phase1" to "Phase8", or "Release" for cheating, failures and leaving at a bad moment. "Phase6" and "Phase7" need 2 clients instead of 3. "Phase4", "Phase5" and "Phase8" take about five minutes each:
 
 ```
 print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase3"))
@@ -80,6 +80,7 @@ CI runs all of the first block plus a `luau-lsp` type check. See `.github/workfl
 - **Every way a machine can stop is an entry in `MachineStatusCatalog`** with advice. The advice must name the real cause.
 - **Upgrades** are read with `Tiers.get`, because machines use marks and other structures use materials. Both are saved as `tier`.
 - **Damage never removes a structure.** Below `DisasterConfig.brokenBelow` it stops working until repaired.
+- **Loops over players, and calls to listeners, go through `Guard.call`**, so that one mistake does not stop the rest.
 - **Only `SessionService` loads and saves.** Keep everything that must last in `PlayerData`. A visit whose save did
   not load, or whose lock was lost, must never write. `ProfileStore` holds those rules and is tested without
   Roblox. In an unpublished place `SaveBackend` keeps saves in memory instead.
@@ -95,7 +96,7 @@ CI runs all of the first block plus a `luau-lsp` type check. See `.github/workfl
 - **Who may visit and build** comes from `VisitRules` through `VisitService`, which hands the result to `PlotService`. Ask `VisitService.areFriends`
   instead of Roblox, because it remembers.
 - **Players ask each other through `RequestService.ask`**, with our own words. Nothing in the game shows text a player wrote.
-- **Trades** move materials only, with `WalletService.exchange`. The deal and its versions are in `TradeDeal`.
+- **Trades** move materials only, with `WalletService.exchange`. The deal and its versions are in `TradeDeal`, and `EligibilityService` says who may trade.
 - **Quests** are entries in `QuestCatalog` that count a stat, contests entries in `ContestCatalog`. No streaks, and nothing that is lost by staying away.
 - **Statistics for us** go through `Telemetry` only: no names, texts, positions or other players, and nothing for who switched them off.
 - **Interface.** Colors, text sizes and spacing come from `UiTheme`, and components from `Ui/Widgets`. Every ScreenGui comes from

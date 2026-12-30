@@ -2,6 +2,24 @@
 
 Newest entry first.
 
+## 2026-12-30: Pre-release review, part 1 (not finished)
+
+**Fixed.** All were found by reading the code. The old code was not made to fail first.
+
+- An error while a player leaves, or while a bunker is written back, could skip their last save and leave it locked.
+- One error could end disasters for the rest of a server's life, block contests, stop pickups, or cost other players their reward.
+- Undo gave the full price back for something that had been damaged since, could go over a tier's limit of structures, and could raise the
+  building quests for free.
+- Trading did not ask Roblox whether each player may trade items that can be bought.
+- Scores for the leaderboards could be missed when a player left. A purchase that arrived late could stay without a thank-you.
+- A saved structure that no longer fits now gives back its upgrades too. The shop names the extra quests before the purchase.
+
+**Tested in Studio** on a PC with 2 or 3 clients: `Phase1` to `Phase8` and the new `Release` test pass. Lune: 153 pass. Format, lint, the type
+check and the builds pass. Nothing was tried with Roblox's real services. The extra quest names in the shop were not looked at.
+
+**Left of the review:** performance measurements and report, test procedures for every system, release checklist, publishing guide, and the
+icon, thumbnail, description, announcement and video ideas. Open problems are in `KNOWN_ISSUES.md`.
+
 ## 2026-12-30: Phase 8, playing together and reasons to return
 
 **Added**
