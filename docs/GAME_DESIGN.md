@@ -38,6 +38,13 @@ A plot is a grid of 16 × 16 cells across and 32 layers deep. Each cell is an 8-
 one makes a space a character can stand in. That keeps every dig useful, keeps building simple on a
 touch screen, and lets the save hold a whole plot's excavation in about 2 KB.
 
+**On the surface** each plot is a fenced 128-stud lawn with a gate, a sign naming its owner, a spawn pad and
+a small concrete bunker entrance. The lawn itself is never dug. Rock walls enclose the whole dig volume, so
+nobody can dig into a neighbor.
+
+**The starter bunker** is already dug: stairs down to a 3 × 3 cell room in the second layer, and a four-cell
+dig site behind it. The cells holding up the stairs and room cannot be dug.
+
 **Excavation.** The server owns the set of dug cells. Solid cells are not created as parts until they
 touch open space, so a plot costs only its visible faces. Smooth Terrain was considered and rejected,
 because structures must snap to exact cells and Terrain rounds edges off.
@@ -109,8 +116,14 @@ floods (deep pumping) and blackouts (stored power).
 
 ## Playing together
 
-- Up to 8 players per server, each with a plot around a shared surface hub.
-- Anyone can visit an open bunker. The owner chooses who may build: nobody, friends, or named players.
+- Up to 12 players per server, each with a plot around a shared surface hub. `WorldConfig.plots` sets how
+  many plots there are and where. A player without a plot can still visit.
+- The hub has a siren tower and four reserved places: Tool Shop, Resource Exchange, Survival School and
+  Bunker Showcase.
+- Players spawn and respawn at their own gate. A marker points home when they are far away.
+- Anyone can visit any bunker. Only the owner can build, plus players in the server they allow at their sign.
+  Permission ends when either player leaves. Allowing all friends at once comes with Phase 8.
+- When an owner leaves, visitors in the bunker are moved to the hub.
 - Trading resources needs both players to confirm the final offer, and it is settled on the server in
   one step. Items bought with Robux cannot be traded.
 

@@ -96,7 +96,7 @@ function Kit.lamp(parent: Instance, cframe: CFrame, range: number): Part
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromHex(palette.lampLight)
 	light.Range = range
-	light.Brightness = 0.7
+	light.Brightness = 1
 	light.Shadows = false
 	light.Parent = bulb
 	return bulb

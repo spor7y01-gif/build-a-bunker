@@ -10,6 +10,7 @@ Roblox game written in strict Luau and synced to Studio with Rojo. Read
 |---|---|---|
 | `src/server/Main.server.luau` | ServerScriptService.Server | Lists and starts every service |
 | `src/server/Services/` | same | One service per system |
+| `src/server/World/` | same | Builds the hub, plots and dug cells from modular pieces |
 | `src/server/Data/` | same | Saved data shape and migrations |
 | `src/client/Main.client.luau` | StarterPlayerScripts.Client | Lists and starts every controller |
 | `src/client/Controllers/` | same | Input, UI, camera and effects |
@@ -19,6 +20,7 @@ Roblox game written in strict Luau and synced to Studio with Rojo. Read
 | `assets/models/` | ReplicatedStorage.Assets | Models generated from `assets/source/` |
 | `assets/` (the rest) | not synced | Recipes, sounds and icons, listed in `docs/ASSET_INDEX.md` |
 | `tests/specs/` | not synced | Tests that run outside Roblox |
+| `tests/studio/` | test place only | Multi-client test, see below |
 
 ## Commands
 
@@ -32,7 +34,16 @@ rojo build -o BuildABunker.rbxlx
 rojo serve                    # sync to Studio
 ```
 
-CI runs all of these plus a `luau-lsp` type check. See `.github/workflows/ci.yml`.
+For the multi-client test, build `rojo build test.project.json -o build/Test.rbxlx`, open it in Studio and
+run this in the command bar. It takes about a minute and prints PASSED or what failed:
+
+```
+print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase1"))
+```
+
+`test.project.json` is `default.project.json` plus the two test scripts. Change both together.
+
+CI runs all of the first block plus a `luau-lsp` type check. See `.github/workflows/ci.yml`.
 
 ## Rules
 
@@ -48,6 +59,10 @@ CI runs all of these plus a `luau-lsp` type check. See `.github/workflows/ci.yml
   instead.
 - **Changing `PlayerData` needs a migration** appended in `PlayerSchema.luau`, with a test. Never edit
   a migration that has shipped. If `migrate` fails, do not save that player.
+- **Anything that changes a bunker goes through `PlotService`**, which checks ownership and permission.
+  Do not edit a plot's parts or cells from another service.
+- **The world is built in code** when the server starts, from `WorldConfig`. Nothing is placed by hand in
+  Studio, so there is no place file to keep.
 - **Purchases** follow `docs/MONETIZATION.md`. No paid random rewards.
 - A service has a `Name`, an optional `Init` that binds things and does not yield, and an optional
   `Start`. Add it to the list in `Main`.

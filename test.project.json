@@ -14,8 +14,8 @@
           0.48,
           0.55
         ],
-        "Brightness": 1.7,
-        "ExposureCompensation": -0.35,
+        "Brightness": 2,
+        "ExposureCompensation": -0.15,
         "ClockTime": 10.5,
         "GlobalShadows": true,
         "LightingStyle": "Soft",
@@ -49,6 +49,9 @@
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
+      },
+      "Assets": {
+        "$path": "assets/models"
       }
     },
     "ServerScriptService": {
