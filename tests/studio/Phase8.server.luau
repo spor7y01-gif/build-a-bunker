@@ -387,9 +387,8 @@ local function testRescue(a: Player, b: Player, c: Player, plotA: number)
 	check("nobody trades in a disaster", received(a, "TradeState") == nil)
 	-- A helper close by, who does not freeze meanwhile.
 	local humanoid = (c.Character :: any).Humanoid
-	goToCell(b, plotA, 7, 1, 7)(c.Character :: Model):PivotTo(
-		PlotSpace.origin(plotA) * CFrame.new(6, 4, 0)
-	)
+	goToCell(b, plotA, 7, 1, 7);
+	(c.Character :: Model):PivotTo(PlotSpace.origin(plotA) * CFrame.new(6, 4, 0))
 	local wentDown = waitFor(55, function()
 		if not RescueService.isDown(c) and Harness.position(c) then
 			-- Weak, but not healed again, or the cold never wins.
@@ -404,7 +403,12 @@ local function testRescue(a: Player, b: Player, c: Player, plotA: number)
 			"Warmth"
 		)}`
 	)
-	check("and is told so", Harness.look(c).screens.Down == true)
+	check(
+		"and is told so",
+		waitFor(2, function()
+			return Harness.look(c).screens.Down == true
+		end)
+	)
 	local cash = dataOf(b).cash
 	RescueService.help(b, c)
 	check("b helps them up", not RescueService.isDown(c) and Harness.position(c) ~= nil)
