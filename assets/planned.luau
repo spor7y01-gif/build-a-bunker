@@ -12,16 +12,19 @@ export type Planned = {
 }
 
 -- Add a model id here once someone has placed it in Studio and it looks and behaves correctly.
-local checkedInStudio: { [string]: boolean } = {}
+local checkedInStudio: { [string]: boolean } = {
+	Ladder = true,
+	Stairs = true,
+}
 
 local planned: { Planned } = {
 	{
 		id = "surface.PlotAndHubKit",
 		category = "Surface environments",
-		description = "Plot borders, owner signs, bunker entrance, hub buildings and scenery",
+		description = "Detail pass on the plot borders, bunker entrance, hub buildings and scenery",
 		systems = "Phase 1 world",
-		blockedBy = "Nothing. Belongs to the Phase 1 world work",
-		phase = "Prototype",
+		blockedBy = "Nothing. The first version is built in code in src/server/World",
+		phase = "After prototype",
 	},
 	{
 		id = "underground.CaveDressing",

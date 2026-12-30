@@ -3,8 +3,20 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Lifecycle = require(ReplicatedStorage.Shared.Util.Lifecycle)
 local NetworkService = require(script.Parent.Services.NetworkService)
+local PlotService = require(script.Parent.Services.PlotService)
 local SessionService = require(script.Parent.Services.SessionService)
+local SpawnService = require(script.Parent.Services.SpawnService)
 local ToolUseService = require(script.Parent.Services.ToolUseService)
+local WorldService = require(script.Parent.Services.WorldService)
 
-Lifecycle.run({ NetworkService, SessionService, ToolUseService })
+-- WorldService is first because PlotService builds inside its folder. SessionService is last because
+-- it lets players in.
+Lifecycle.run({
+	WorldService,
+	NetworkService,
+	PlotService,
+	SpawnService,
+	ToolUseService,
+	SessionService,
+})
 print("[Server] Build a Bunker started")

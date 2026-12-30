@@ -39,8 +39,8 @@ Sizes are width × height × depth in studs. A model has a few colliding parts, 
 | `model.FloorPanel` | Flat floor tile with a raised border. | made | 8 × 0.2 × 8 | 2 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, structural upgrades | Original, project-owned |
 | `model.CeilingPanel` | Ceiling tile carried by two beams. | made | 8 × 0.7 × 8 | 3 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, structural upgrades | Original, project-owned |
 | `model.SupportPillar` | Square post with braced head and foot. | made | 3.4 × 8 × 3.2 | 5 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, ceiling support | Original, project-owned |
-| `model.Stairs` | One-cell flight that climbs from front to back. | made | 7.6 × 7.7 × 8 | 11 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, movement | Original, project-owned |
-| `model.Ladder` | Wall ladder that stacks from cell to cell. | made | 3 × 8 × 0.4 | 9 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, movement | Original, project-owned |
+| `model.Stairs` | One-cell flight that climbs from front to back. | checked | 7.6 × 7.7 × 8 | 11 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, movement | Original, project-owned |
+| `model.Ladder` | Wall ladder that stacks from cell to cell. | checked | 3 × 8 × 0.4 | 9 | SmoothPlastic | Timber, Concrete, Steel | None | Construction, movement | Original, project-owned |
 | `model.WallLamp` | Caged work light mounted high on a wall. | made | 1.8 × 1 × 0.9 | 5 | Neon, SmoothPlastic | One | None | Construction, power | Original, project-owned |
 
 ### Doors and hatches
@@ -144,7 +144,7 @@ Mono, 44.1 kHz. Loops repeat without a gap.
 
 | Asset id | Category | Description | Used by | When | Waiting for |
 |---|---|---|---|---|---|
-| `surface.PlotAndHubKit` | Surface environments | Plot borders, owner signs, bunker entrance, hub buildings and scenery | Phase 1 world | Prototype | Nothing. Belongs to the Phase 1 world work |
+| `surface.PlotAndHubKit` | Surface environments | Detail pass on the plot borders, bunker entrance, hub buildings and scenery | Phase 1 world | After prototype | Nothing. The first version is built in code in src/server/World |
 | `underground.CaveDressing` | Underground environments | Roots, stalactites and pebbles for exposed cell faces | Digging | After prototype | Exposed-face rendering, so the part cost can be measured |
 | `effect.DigDust` | Environmental effects | Short dust and chip burst in the color of the broken material | Digging | Prototype | Studio, to tune particles by eye |
 | `effect.Storm` | Weather | Rain, lightning flash and darker sky for the thunderstorm | Disasters | Disasters | Studio, to tune particles and lighting by eye |

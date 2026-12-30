@@ -2,7 +2,7 @@
 
 A phase is finished when its exit check passes in Roblox Studio, not when its code is written.
 
-## Phase 0: Foundation (current)
+## Phase 0: Foundation (done)
 
 - [x] Rojo project, folder structure and pinned tool versions
 - [x] Service and controller startup
@@ -11,7 +11,7 @@ A phase is finished when its exit check passes in Roblox Studio, not when its co
 - [x] Saved data shape and migration logic
 - [x] Tests outside Roblox, and a CI workflow
 - [x] Planning documents
-- [ ] Confirm that the project syncs and starts in Roblox Studio
+- [x] Confirm that the project starts in Roblox Studio
 
 **Exit check:** pressing Play prints `[Server] Build a Bunker started` and
 `[SessionService] <name> is ready`, with no errors.
@@ -29,74 +29,87 @@ A phase is finished when its exit check passes in Roblox Studio, not when its co
 
 **Exit check:** every prototype row in `ASSET_INDEX.md` says checked or uploaded.
 
-## Phase 1: Minimum playable prototype
+The phases below follow Jaden's plan of 2026-12-30, which replaced the earlier five-phase order.
 
-One player can go through the whole loop, and it saves. Build in this order, because each step needs
-the one before it.
+## Phase 1: World, spawning and plots (done, except checks on real devices)
 
-1. **Saving.** Load, save and lock player data using `PlayerSchema`. Plan: use the ProfileStore library
-   for session locking rather than writing our own.
-2. **Plots.** Assign a plot on join and free it on leave.
-3. **Digging.** Seeded cell contents, exposed-face rendering, and server checks on range and cooldown.
-4. **Selling and tools.** Backpack, sell point, tool shop.
-5. **Building.** Placement preview, server checks, removal with refund. Support pillar, blast door,
-   generator and vent fan only.
-6. **One disaster.** Toxic Storm: warning, bunker check, damage and reward.
-7. **HUD.** Cash, backpack, power, air and disaster timer, on PC, touch and gamepad.
+- [x] Surface world, hub with four reserved stations, configurable plot positions
+- [x] `PlotService`: assignment, ownership, loading, release, permissions, cleanup
+- [x] Plot boundary, owner sign, entrance, starter room and dig site
+- [x] Spawning and respawning at the player's own plot
+- [x] Visiting, and letting chosen players build
+- [ ] Play on a real phone, and with real players on a published test server
 
-**Exit check:** a new player can dig, buy a Steel Shovel, build a bunker, survive a Toxic Storm, leave,
-rejoin and find everything as it was. Tested with two players in Studio and on a phone.
+**Exit check:** the multi-client test in `tests/studio` passes. It does.
 
-## Phase 2: Survival depth
+## Phase 2: Digging and building
 
-- Water, food and storage structures
-- Heatwave and Deep Freeze
-- Ceiling support, rubble and repairs
-- Technology unlocks
-- First pass on sound, effects and machine animation
+- Digging with range and cooldown checks on top of `PlotService.dig`, ore from the secret seed, pickups
+- Construction catalog, placement preview, rotation, moving, removal, recolor, upgrades, undo
+- Compact bunker layouts, with controls for keyboard, gamepad and touch
+- Measure a fully dug plot, and merge cell faces if it needs too many parts
+
+**Exit check:** a layout survives being turned into save data and back, and visitors cannot change it.
+
+## Phase 3: Economy, inventory, tools and saving
+
+- Cash, resources, tool shop, exchange, levels, daily and tutorial rewards, first achievements
+- Saving with versions, retries, session locking and autosave. `SessionService` is the place to add it
+
+**Exit check:** a new player reaches the first real upgrade in about 60 seconds, leaves, rejoins and finds
+everything as it was.
+
+## Phase 4: Disasters
+
+- `DisasterService`, warnings, results and rewards
+- Thunderstorm, flash flood, earthquake, blizzard and meteor shower. The catalog and `GAME_DESIGN.md` still
+  describe the three earlier disasters and must be updated first
+
+**Exit check:** a full warning, disaster, recovery and reward cycle with several players.
+
+## Phase 5: Bunker systems
+
+- Power, batteries, air, water, heating, food, structure and repair, with clear fault indicators
 
 **Exit check:** testers who have not seen the game can say why their bunker failed.
 
-## Phase 3: Playing together
+## Phase 6: Interface
 
-- Visits and build permissions
-- Resource trading
-- Leaderboards
-- Shared shelter rewards
+- One design system, the HUD and every menu, on PC, mobile and console
 
-**Exit check:** eight players on one server, including a disaster, stay within the performance budget.
+**Exit check:** every menu works on a phone, a gamepad and a PC.
 
-## Phase 4: Reasons to return
+## Phase 7: Optional purchases
 
-- Daily and weekly quests, achievements and the index
-- Cosmetics and furniture
-- Shop and purchases, following `MONETIZATION.md`
-- More disasters
+- Game passes, products and cosmetics, following `MONETIZATION.md`
 
 **Exit check:** test purchases are granted once each, including when the player leaves mid-purchase.
 
-## Phase 5: Release
+## Phase 8: Social play and reasons to return
 
-- Onboarding tuned from playtests, analytics, icon and thumbnails
-- Moderation of any player-written text through Roblox text filtering
-- Performance pass on low-end phones
-- Private test, then public release
+- Shared shelter rewards, rescue, trading, ratings, showcase, leaderboards, quests, onboarding, analytics
+
+**Exit check:** a full server, including a disaster, stays within the performance budget.
+
+## Pre-release review
+
+- Full engineering and gameplay review, release checklist, publishing guide, icon and thumbnails
 
 ## Performance budget
 
-Targets to test against from Phase 1. None has been measured yet.
+Targets. Measured values are from Studio on a desktop PC, with Phase 1 content only.
 
-| Measure | Target |
-|---|---|
-| Frame rate on a low-end phone | 30 |
-| Visible parts from one player's position | under 5,000 |
-| Server heartbeat with 8 players | 60 per second |
-| Saved data per player | under 100 KB |
+| Measure | Target | Measured |
+|---|---|---|
+| Frame rate on a low-end phone | 30 | not yet |
+| Visible parts from one player's position | under 5,000 | 2,306 in the whole world with 12 plots owned |
+| Server heartbeat with 12 players | 60 per second | 60 with 3 clients and 9 stand-ins |
+| Saved data per player | under 100 KB | not yet |
 
 ## Main risks
 
 | Risk | Plan |
 |---|---|
-| Large excavations create too many parts | Create exposed cells only; measure a fully dug plot in Phase 1 |
+| Large excavations create too many parts | Create exposed cells only; measure a fully dug plot in Phase 2 |
 | Lost or duplicated saves | Session locking, and refusing to save data that failed to migrate |
-| Scope grows before the loop is fun | Do not start Phase 2 until Phase 1's exit check passes |
+| Scope grows before the loop is fun | Finish each phase's exit check before starting the next |
