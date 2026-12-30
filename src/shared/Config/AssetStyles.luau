@@ -73,6 +73,22 @@ local variants: { [string]: Variant } = {
 			SurfaceTrim = { colorHex = "#F08A2C", material = "SmoothPlastic" },
 		},
 	},
+	-- Machine upgrades. The first is the look in the model file.
+	MarkOne = { displayName = "Mk I", slots = {} },
+	MarkTwo = {
+		displayName = "Mk II",
+		slots = {
+			Trim = { colorHex = "#FFD23F", material = "SmoothPlastic" },
+			Frame = { colorHex = "#55657A", material = "Metal" },
+		},
+	},
+	MarkThree = {
+		displayName = "Mk III",
+		slots = {
+			Trim = { colorHex = "#5AC8FF", material = "Neon" },
+			Frame = { colorHex = "#D5DEE6", material = "Metal" },
+		},
+	},
 	RustyTool = {
 		displayName = "Rusty",
 		slots = {

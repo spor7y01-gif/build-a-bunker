@@ -10,6 +10,7 @@ local BuildConfig = require(ReplicatedStorage.Shared.Config.BuildConfig)
 local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
 local AssetLibrary = require(ReplicatedStorage.Shared.Util.AssetLibrary)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
+local LifeSupportService = require(script.Parent.LifeSupportService)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
 local ProgressService = require(script.Parent.ProgressService)
@@ -105,7 +106,11 @@ local function onDig(player: Player, plotId: number, x: number, y: number, z: nu
 	if material then
 		dropPickup(plotId, material.id, x, y, z)
 		ProgressService.record(player, "cellsDug", 1)
-		ProgressService.addXp(player, material.hardness * ProgressionConfig.xpPerHardness)
+		local xp = material.hardness
+			* ProgressionConfig.xpPerHardness
+			* LifeSupportService.xpFactor(plotId)
+		-- Experience is whole, so the rest is a chance of one more.
+		ProgressService.addXp(player, math.floor(xp + math.random()))
 		local owner = PlotService.getOwner(plotId)
 		if owner then
 			ProgressService.raise(owner, "deepestLayer", PlotService.getDeepestLayer(plotId) + 1)

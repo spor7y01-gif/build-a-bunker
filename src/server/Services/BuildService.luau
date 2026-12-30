@@ -290,6 +290,12 @@ local function onUpgrade(player: Player, plotId: number, placementId: number)
 		return refuse(player, "it cannot be upgraded further")
 	end
 	restyle(player, plotId, placement, placement.tier + 1, placement.paint, cost)
+	local after = PlotService.getPlacement(plotId, placementId)
+	local owner = PlotService.getOwner(plotId)
+	if structure.hasMarks and owner and after and after.tier > placement.tier then
+		-- The best so far, because an upgrade can be undone.
+		ProgressService.raise(owner, "bestMachine", after.tier)
+	end
 end
 
 local function onPaint(player: Player, plotId: number, placementId: number, paint: number)

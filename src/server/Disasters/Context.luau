@@ -48,6 +48,11 @@ export type Context = {
 	-- `amount` is at normal difficulty.
 	hurt: (survivor: Survivor, amount: number) -> (),
 	damage: (bunker: Bunker, placement: BunkerLayout.Placement, amount: number) -> (),
+	-- Makes life harder for the bunker's systems. Lasts a moment, so call it in every Step. `chill` is in
+	-- degrees at normal difficulty, and `airShare` is how much of the air from outside is still good.
+	strain: (bunker: Bunker, chill: number, airShare: number) -> (),
+	-- Cuts the bunker's power for a while.
+	trip: (bunker: Bunker, seconds: number) -> (),
 	-- Something hits the surface after a warning that players can see and run from.
 	strike: (strike: Strike) -> (),
 	-- Rock comes down in one cell after a warning.

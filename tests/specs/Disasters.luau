@@ -11,6 +11,7 @@ local DisasterConfig = require("../../src/shared/Config/DisasterConfig")
 local DisasterRules = require("../../src/shared/Util/DisasterRules")
 local GameConfig = require("../../src/shared/Config/GameConfig")
 local Grid = require("../../src/shared/Util/Grid")
+local LifeSupportConfig = require("../../src/shared/Config/LifeSupportConfig")
 local Progression = require("../../src/shared/Util/Progression")
 local StructureCatalog = require("../../src/shared/Config/StructureCatalog")
 local WearCodec = require("../../src/shared/Util/WearCodec")
@@ -198,6 +199,25 @@ return {
 		-- A mouth is 4.6 studs above the floor.
 		local depth = (2 - (level :: number)) * GameConfig.cellSizeStuds
 		assert(depth > 1 and depth < 4.6, `{depth} studs deep`)
+	end,
+
+	["one powered pump keeps a second-tier bunker dry enough to keep running"] = function()
+		local flood = assert(DisasterRules.get("FlashFlood"))
+		local bunker = starter()
+		bunker.put("HandCrankGenerator", 6, 1, 6, 0)
+		bunker.put("SumpPump", 6, 1, 8, 0)
+		local report = bunker.report()
+		local rise = (flood.tuning.inflowBase + report.openCells * flood.tuning.inflowPerCell)
+				* DisasterRules.difficulty(2, 5)
+			- report.drainage
+		local level = DisasterRules.waterLevel(
+			report.openPerLayer,
+			report.deepestLayer,
+			math.max(0, rise) * flood.activeSeconds
+		)
+		-- The crank stands on the same floor, and must not go under.
+		local depth = if level then (2 - level) * GameConfig.cellSizeStuds else 0
+		assert(depth < LifeSupportConfig.floodedDepthStuds, `{depth} studs deep`)
 	end,
 
 	["a closed door seals what is behind it"] = function()

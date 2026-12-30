@@ -6,10 +6,10 @@ local BuildConfig = require("../Config/BuildConfig")
 local BunkerTierCatalog = require("../Config/BunkerTierCatalog")
 local GameConfig = require("../Config/GameConfig")
 local StructureCatalog = require("../Config/StructureCatalog")
-local TierCatalog = require("../Config/TierCatalog")
 local WorldConfig = require("../Config/WorldConfig")
 local Grid = require("./Grid")
 local LayoutCodec = require("./LayoutCodec")
+local Tiers = require("./Tiers")
 
 type Structure = StructureCatalog.Structure
 
@@ -99,9 +99,9 @@ function BunkerLayout.lockText(structure: Structure): string
 	return `needs layer {structure.unlockLayer + 1}`
 end
 
--- How much damage a structure of this material tier can take.
+-- How much damage a structure of this tier can take.
 function BunkerLayout.durability(structureId: string, tier: number): number
-	return byId[structureId].durability * TierCatalog[tier].durabilityFactor
+	return Tiers.durability(byId[structureId], tier)
 end
 
 function BunkerLayout.back(rotation: number): (number, number)
@@ -389,10 +389,11 @@ function BunkerLayout.read(text: string): ({ Placement }?, string?)
 		return nil, reason
 	end
 	for id, record in records do
-		if not byId[record.structureId] then
+		local structure = byId[record.structureId]
+		if not structure then
 			return nil, `unknown structure "{record.structureId}"`
 		end
-		if not TierCatalog[record.tier] then
+		if record.tier > 1 and not Tiers.get(structure, record.tier) then
 			return nil, `unknown tier {record.tier}`
 		end
 		local x, y, z = Grid.fromIndex(size, record.cell)

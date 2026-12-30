@@ -1,5 +1,6 @@
 --!strict
--- Lightning chases people on the surface, and surges run through machines without a Fuse Box.
+-- Lightning chases people on the surface, and surges run through machines without a Fuse Box and cut the
+-- power for a moment.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -31,6 +32,9 @@ local function surge(context: Context.Context)
 		end
 		-- Each Fuse Box takes the surge for some of them. Which ones is chance.
 		context.random:Shuffle(exposed)
+		if #exposed > bunker.report.surgeProtection then
+			context.trip(bunker, context.tuning.powerCutSeconds)
+		end
 		for order, index in exposed do
 			if order > bunker.report.surgeProtection then
 				local placement = bunker.placements[index]

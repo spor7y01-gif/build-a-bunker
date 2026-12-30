@@ -85,6 +85,7 @@ local disasters: { Disaster } = {
 			strikeDamage = 45,
 			surgeEverySeconds = 13,
 			surgeDamage = 30,
+			powerCutSeconds = 7,
 		},
 		reward = { cash = 90, xp = 30, materials = { Scrap = 2 } },
 		achievement = {
@@ -244,6 +245,8 @@ local disasters: { Disaster } = {
 			-- Machines away from a heater freeze.
 			frostEverySeconds = 14,
 			frostDamage = 18,
+			-- Degrees that an open bunker loses. Below zero, water pipes and crops freeze.
+			bunkerChill = 24,
 		},
 		reward = { cash = 150, xp = 55, materials = { Supplies = 1 } },
 		achievement = {
@@ -296,6 +299,8 @@ local disasters: { Disaster } = {
 			shockDamage = 45,
 			shockPlayerDamage = 18,
 			mostFragments = 16,
+			-- Dust gets into the air that comes down the stairs. Vent Fans filter it.
+			dustyAirShare = 0.3,
 		},
 		reward = { cash = 220, xp = 80, materials = { Metal = 1 } },
 		achievement = {

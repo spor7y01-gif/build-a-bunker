@@ -18,10 +18,12 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local BunkerChecks = require(ReplicatedStorage.Shared.Util.BunkerChecks)
 local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
 local DisasterRules = require(ReplicatedStorage.Shared.Util.DisasterRules)
+local LifeSupport = require(ReplicatedStorage.Shared.Util.LifeSupport)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
 local Progression = require(ReplicatedStorage.Shared.Util.Progression)
 local Context = require(script.Parent.Parent.Disasters.Context)
 local DisasterState = require(script.Parent.Parent.Disasters.DisasterState)
+local LifeSupportService = require(script.Parent.LifeSupportService)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
 local ProgressService = require(script.Parent.ProgressService)
@@ -210,9 +212,24 @@ local function makeContext(disaster: Disaster, isRunning: () -> boolean): Contex
 			return
 		end
 		toll.damaged[placement.id] = true
-		local total = amount * share * bunker.difficulty
+		local total = amount
+			* share
+			* bunker.difficulty
+			* LifeSupport.damageFactor(bunker.report.integrity)
 		if PlotService.damageStructure(bunker.plotId, placement.id, total) then
 			toll.broken += 1
+		end
+	end
+
+	local function strain(bunker: Context.Bunker, chill: number, airShare: number)
+		if PlotService.getOwner(bunker.plotId) == bunker.owner then
+			LifeSupportService.strain(bunker.plotId, chill * bunker.difficulty, airShare)
+		end
+	end
+
+	local function trip(bunker: Context.Bunker, seconds: number)
+		if PlotService.getOwner(bunker.plotId) == bunker.owner then
+			LifeSupportService.trip(bunker.plotId, seconds)
 		end
 	end
 
@@ -273,6 +290,8 @@ local function makeContext(disaster: Disaster, isRunning: () -> boolean): Contex
 		bunkers = bunkers,
 		hurt = hurt,
 		damage = damage,
+		strain = strain,
+		trip = trip,
 		strike = strike,
 		dropRock = dropRock,
 		show = show,

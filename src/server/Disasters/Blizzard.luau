@@ -59,6 +59,9 @@ function Blizzard.Step(context: Context.Context, deltaTime: number)
 			context.hurt(survivor, tuning.frozenDamagePerSecond * deltaTime)
 		end
 	end
+	for _, bunker in context.bunkers() do
+		context.strain(bunker, tuning.bunkerChill, 1)
+	end
 	if frostDue(deltaTime) then
 		frost(context)
 	end

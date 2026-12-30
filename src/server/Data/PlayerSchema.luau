@@ -7,6 +7,8 @@ export type Bunker = {
 	layout: string, -- From BunkerLayout. Empty until the bunker is first saved.
 	tier: number, -- Position in BunkerTierCatalog.
 	wear: string, -- Damage, from WearCodec.
+	-- What is stored, and which machines are off. From LifeSupport.
+	systems: { charge: number, fuel: number, water: number, food: number, off: string },
 }
 
 export type PlayerData = {
@@ -66,6 +68,12 @@ local migrations: { Migration } = {
 			bunker.wear = ""
 		end
 	end,
+	-- 4 to 5: stored power, fuel, water and food. The amounts are what a new bunker had at the time.
+	function(data: any)
+		for _, bunker in data.bunkers do
+			bunker.systems = { charge = 0, fuel = 0, water = 10, food = 10, off = "" }
+		end
+	end,
 }
 
 local PlayerSchema = {}
@@ -83,7 +91,16 @@ function PlayerSchema.newPlayer(
 		backpack = {},
 		tools = { [startingToolId] = 1 },
 		equippedTool = startingToolId,
-		bunkers = { { seed = seed, excavated = "", layout = "", tier = 1, wear = "" } },
+		bunkers = {
+			{
+				seed = seed,
+				excavated = "",
+				layout = "",
+				tier = 1,
+				wear = "",
+				systems = { charge = 0, fuel = 0, water = 10, food = 10, off = "" },
+			},
+		},
 		xp = 0,
 		stats = {},
 		tutorialStep = 1,

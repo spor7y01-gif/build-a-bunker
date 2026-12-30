@@ -7,7 +7,7 @@ local AssetCatalog = require(script.Parent.Parent.Config.AssetCatalog)
 local AssetStyles = require(script.Parent.Parent.Config.AssetStyles)
 local PaintCatalog = require(script.Parent.Parent.Config.PaintCatalog)
 local StructureCatalog = require(script.Parent.Parent.Config.StructureCatalog)
-local TierCatalog = require(script.Parent.Parent.Config.TierCatalog)
+local Tiers = require(script.Parent.Tiers)
 
 local AssetLibrary = {}
 
@@ -31,14 +31,15 @@ function AssetLibrary.style(model: Instance, structureId: string, tier: number, 
 		if structure.id ~= structureId then
 			continue
 		end
-		if structure.hasTiers then
-			AssetLibrary.applyVariant(model, TierCatalog[tier].id)
+		local entry = Tiers.get(structure, tier)
+		if entry then
+			AssetLibrary.applyVariant(model, entry.id)
 		end
 		local slot = structure.paintSlot
 		if not slot then
 			return
 		end
-		local variant = if structure.hasTiers then TierCatalog[tier].id else nil
+		local variant = if entry then entry.id else nil
 		local colorHex = AssetStyles.resolve(slot, variant).colorHex
 		for _, paint in PaintCatalog do
 			if paint.code == paintCode then

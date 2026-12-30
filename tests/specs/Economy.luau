@@ -26,6 +26,9 @@ local STATS: { [string]: boolean } = {
 	disastersSurvived = true,
 	disastersIntact = true,
 	repairs = true,
+	mostRunning = true,
+	bestMachine = true,
+	comfortMinutes = true,
 }
 for _, disaster in DisasterCatalog do
 	STATS[`survived_{disaster.id}`] = true
