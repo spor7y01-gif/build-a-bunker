@@ -43,19 +43,17 @@ end
 
 local function giveTool(player: Player)
 	local entry = toolFor(player)
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local backpack = player:FindFirstChildOfClass("Backpack")
-	if not entry or not humanoid or not backpack then
+	if not entry or not backpack then
 		return
 	end
 	local tool = AssetLibrary.clone(AssetCatalog.tools[entry.id]) :: Tool
 	tool.Name = entry.displayName
 	tool.CanBeDropped = false
 	tool:SetAttribute("ToolId", entry.id)
+	-- DigController takes it in hand. Equipping it here leaves it loose until the player's device runs
+	-- the character, and on a slow device it falls out of the world before that.
 	tool.Parent = backpack
-	-- In the hand from the start, so that digging needs no extra step.
-	humanoid:EquipTool(tool)
 end
 
 local function removePickup(pickup: Pickup)

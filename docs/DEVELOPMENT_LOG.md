@@ -29,11 +29,13 @@ Newest entry first.
 
 - The bed, shelf and fan were pushed into the rock behind them. A test now catches that.
 - Doors had their prompt in the wrong place and could not be opened by hand.
+- On slow devices the shovel fell out of the world two seconds after spawning, because the server equipped it
+  before the device ran the character. The player's own device now equips it.
 - On phones the catalog covered the point players aim with. It can now be put away.
 
 **Checked in Studio**
 
-- The `Phase2` test passes with three clients. It covers digging and its limits, placement, rotation, moving,
+- The `Phase2` test passes with three clients, three times in a row. It covers digging and its limits, placement, rotation, moving,
   selling, costs, permission given and taken back, upgrades, paint, undo, doors, malformed messages, and a bunker
   that is saved, released and loaded again with every structure in place. The `Phase1` test still passes.
 - By hand with mouse and keyboard: digging, green and red previews, placing, turning, moving, painting, selling,
@@ -56,7 +58,7 @@ Newest entry first.
 **Known issues**
 
 - Nothing saves between visits, and nothing earns cash. Both are Phase 3.
-- Loading a huge bunker takes about 0.4 seconds in one go. Phase 3 should spread it out.
+- Loading a huge bunker takes 0.3 to 0.4 seconds in one go. Phase 3 should spread it out.
 - Furniture in the starter room sinks 0.4 studs into its floor.
 - Machines always spin, and power, air, water and food do nothing yet. That is Phase 5.
 - Digging has no sound or dust. The sounds are not uploaded, and `ToolAnimationController.Impact` is ready for them.

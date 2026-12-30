@@ -28,6 +28,9 @@ local function moveTo(player: Player, plotId: number, x: number, y: number, z: n
 	local character = player.Character :: Model
 	character:PivotTo(PlotSpace.cellFrame(plotId, x, y, z))
 	task.wait(1)
+	local at = character:GetPivot().Position
+	local _, cell = PlotSpace.locate(at)
+	check(`{player.Name} stands in {x}, {y}, {z}`, cell == Vector3.new(x, y, z), at)
 end
 
 local function cash(player: Player): number
@@ -76,6 +79,17 @@ local function run()
 			return true
 		end)
 	)
+	-- A loose tool takes over two seconds to fall out of the world.
+	task.wait(4)
+	for _, player in { a, b, c } do
+		local character = player.Character :: Model
+		local tool = character:FindFirstChildOfClass("Tool")
+		local handle = tool and tool:FindFirstChild("Handle") :: BasePart?
+		check(
+			`{player.Name} still holds it`,
+			handle and (handle.Position - character:GetPivot().Position).Magnitude < 6
+		)
+	end
 	local plot = PlotService.getPlotId(a) :: number
 	local contents = PlotService.getContents(plot) :: Folder
 	check("starter furniture is there", #models(plot, "BunkBed") == 1)

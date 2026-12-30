@@ -108,7 +108,7 @@ Targets. Measured values are from Studio on a desktop PC, with Phase 1 and 2 con
 | Visible parts from one player's position | under 5,000 | 2,486 in the whole world with 12 plots owned. One heavily built plot has 10,110, most of it hidden or out of range |
 | Server heartbeat with 12 players | 60 per second | 60 with 3 clients and 9 stand-ins |
 | Saved data per player | under 100 KB | 3 KB for the layout of 600 structures, plus 2 KB for digging |
-| Loading a bunker | under 100 ms | 405 ms for that heavily built plot, in one go |
+| Loading a bunker | under 100 ms | 280 to 405 ms for that heavily built plot, in one go |
 
 ## Main risks
 

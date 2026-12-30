@@ -20,6 +20,8 @@ local DeviceController = require(script.Parent.DeviceController)
 local NetworkController = require(script.Parent.NetworkController)
 local Widgets = require(script.Parent.Parent.Ui.Widgets)
 
+local EQUIP_WAIT_SECONDS = 30
+
 type DigTarget = { plotId: number, cell: Vector3, problem: string?, damage: number }
 
 local palette = WorldConfig.palette
@@ -163,6 +165,24 @@ local function swing()
 	swinging = false
 end
 
+-- Takes the tool in hand when the character spawns, so that digging needs no extra step.
+local function equipFirstTool(character: Model)
+	local deadline = os.clock() + EQUIP_WAIT_SECONDS
+	while localPlayer.Character == character and os.clock() < deadline do
+		if character:FindFirstChildOfClass("Tool") then
+			return
+		end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local backpack = localPlayer:FindFirstChildOfClass("Backpack")
+		local tool = if backpack then backpack:FindFirstChildOfClass("Tool") else nil
+		if humanoid and tool and tool:FindFirstChild("Handle") then
+			humanoid:EquipTool(tool)
+			return
+		end
+		task.wait(0.1)
+	end
+end
+
 local function watchCharacter(character: Model)
 	local function watch(child: Instance)
 		if child:IsA("Tool") and not child:GetAttribute("DigWatched") then
@@ -183,6 +203,7 @@ local function watchCharacter(character: Model)
 	for _, child in character:GetChildren() do
 		watch(child)
 	end
+	task.spawn(equipFirstTool, character)
 end
 
 local function buildMarker()
