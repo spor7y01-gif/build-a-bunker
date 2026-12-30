@@ -13,6 +13,7 @@ local PlotService = require(script.Parent.Services.PlotService)
 local ProgressService = require(script.Parent.Services.ProgressService)
 local RubbleService = require(script.Parent.Services.RubbleService)
 local SessionService = require(script.Parent.Services.SessionService)
+local SettingsService = require(script.Parent.Services.SettingsService)
 local SpawnService = require(script.Parent.Services.SpawnService)
 local ToolService = require(script.Parent.Services.ToolService)
 local ToolUseService = require(script.Parent.Services.ToolUseService)
@@ -24,6 +25,7 @@ local WorldService = require(script.Parent.Services.WorldService)
 Lifecycle.run({
 	WorldService,
 	NetworkService,
+	SettingsService,
 	WalletService,
 	PlotService,
 	ProgressService,

@@ -1,9 +1,10 @@
 --!strict
--- Shakes the camera. Players who asked their device for less motion get none of it.
+-- Shakes the camera. Players who turned that off, or asked for less motion, get none of it.
 
-local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+
+local Preferences = require(script.Parent.Parent.Preferences)
 
 local SPEED = 14
 
@@ -23,7 +24,11 @@ end
 function Shake.start()
 	RunService:BindToRenderStep("DisasterShake", Enum.RenderPriority.Camera.Value + 1, function()
 		local now = os.clock()
-		if now >= endsAt or GuiService.ReducedMotionEnabled then
+		if
+			now >= endsAt
+			or not Preferences.isOn("CameraShake")
+			or not Preferences.allowsMotion()
+		then
 			return
 		end
 		local amount = strength * (endsAt - now) / seconds

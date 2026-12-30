@@ -1,9 +1,11 @@
 --!strict
 -- Experience, stats, the tutorial, achievements, daily rewards, bunker tiers and what is unlocked.
 -- Other services report what happened, and this decides what it earns. Clients see attributes on their
--- Player: Xp, TutorialStep, DailyDay, DailyClaims, BunkerTier, Stat_<name> and Achievement_<id>.
+-- Player: Xp, TutorialStep, DailyDay, DailyClaims, BunkerTier, BunkerCount, VisitStartedAt, Stat_<name> and
+-- Achievement_<id>.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local BunkerTierCatalog = require(ReplicatedStorage.Shared.Config.BunkerTierCatalog)
 local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
@@ -102,6 +104,9 @@ end
 function ProgressService.open(player: Player, data: PlayerSchema.PlayerData)
 	open[player] = data
 	openedAt[player] = os.clock()
+	-- Stat_secondsPlayed only counts finished visits, so the profile adds this one.
+	player:SetAttribute("VisitStartedAt", Workspace:GetServerTimeNow())
+	player:SetAttribute("BunkerCount", #data.bunkers)
 	data.stats.bunkerTier = data.bunkers[1].tier
 	data.stats.deepestLayer = math.max(
 		data.stats.deepestLayer or 1,

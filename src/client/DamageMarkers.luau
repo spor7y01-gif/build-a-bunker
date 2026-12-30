@@ -33,11 +33,10 @@ local function create(structure: Model, parent: Instance): Marker
 	gui.MaxDistance = NEAR_STUDS + 10
 	gui.ResetOnSpawn = false
 	gui.Parent = parent
-	local label = Widgets.text(gui, 13)
+	local label = Widgets.text(gui, 13, "Bold")
 	label.Size = UDim2.new(1, 0, 0, 18)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.TextStrokeTransparency = 0.4
-	label.FontFace = Font.fromEnum(Enum.Font.GothamBold)
 	local track = Instance.new("Frame")
 	track.Position = UDim2.fromOffset(0, 20)
 	track.Size = UDim2.new(1, 0, 0, 8)

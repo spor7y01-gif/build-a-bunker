@@ -19,6 +19,7 @@ local BunkerMirror = require(script.Parent.Parent.BunkerMirror)
 local HeldTool = require(script.Parent.Parent.HeldTool)
 local DeviceController = require(script.Parent.DeviceController)
 local NetworkController = require(script.Parent.NetworkController)
+local Layers = require(script.Parent.Parent.Ui.Layers)
 local Widgets = require(script.Parent.Parent.Ui.Widgets)
 
 local EQUIP_WAIT_SECONDS = 30
@@ -120,7 +121,10 @@ end
 
 local function render()
 	local tool = heldTool()
-	digButton.Visible = tool ~= nil and DeviceController.current() == "Touch"
+	digButton.Visible = tool ~= nil
+		and DeviceController.current() == "Touch"
+		and not Layers.isOpen("Title")
+		and not Layers.isOpen("Menu")
 	local target = if tool then findTarget() else nil
 	box.Visible = target ~= nil
 	bar.Enabled = target ~= nil and (target.damage > 0 or target.problem ~= nil)
@@ -158,8 +162,7 @@ local function swing()
 end
 
 local function isBuilding(): boolean
-	local gui = localPlayer:WaitForChild("PlayerGui"):FindFirstChild("Build")
-	return gui ~= nil and (gui :: ScreenGui).Enabled
+	return Layers.isOpen("Build")
 end
 
 -- Takes the digging tool in hand when the character spawns and when the player picks another one, so
@@ -253,8 +256,8 @@ local function buildMarker()
 end
 
 local function buildDigButton()
-	local gui = Widgets.screen(localPlayer:WaitForChild("PlayerGui"), "DigTouch")
-	digButton = Widgets.button(gui, "Dig", palette.hazard)
+	local _, root = Widgets.screen(localPlayer:WaitForChild("PlayerGui"), "DigTouch")
+	digButton = Widgets.button(root, "Dig", palette.hazard)
 	digButton.Name = "Dig"
 	digButton.AnchorPoint = Vector2.new(1, 1)
 	-- Beside Roblox's jump button.

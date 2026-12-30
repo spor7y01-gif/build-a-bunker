@@ -8,7 +8,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.WorldConfig)
+local UiTheme = require(ReplicatedStorage:WaitForChild("Shared").Config.UiTheme)
 local DeviceController = require(script.Parent.DeviceController)
 local NetworkController = require(script.Parent.NetworkController)
 local Widgets = require(script.Parent.Parent.Ui.Widgets)
@@ -18,8 +18,7 @@ local PANEL_SIZE = Vector2.new(400, 380)
 local PANEL_SIZE_WITHOUT_LIST = Vector2.new(400, 130)
 local ROW_HEIGHT = 52 -- Large enough to tap.
 
-local palette = WorldConfig.palette
-local rounded, text, button = Widgets.rounded, Widgets.text, Widgets.button
+local color = UiTheme.color
 local localPlayer = Players.LocalPlayer
 
 local PlotController = { Name = "PlotController" }
@@ -34,77 +33,59 @@ local list: ScrollingFrame
 local limit: UISizeConstraint
 local closeButton: TextButton
 
-local function buildPanel(gui: ScreenGui)
-	panel = Instance.new("Frame")
-	panel.Name = "PlotPanel"
+local function buildPanel(root: Frame)
+	panel = Widgets.panel(root, "PlotPanel", UiTheme.windowTransparency)
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
 	panel.Size = UDim2.fromScale(0.9, 0.85)
-	panel.BackgroundColor3 = Color3.fromHex(palette.bedrock)
 	panel.Visible = false
-	rounded(panel, 16)
 	limit = Instance.new("UISizeConstraint")
 	limit.Parent = panel
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 14)
-	padding.PaddingBottom = UDim.new(0, 14)
-	padding.PaddingLeft = UDim.new(0, 16)
-	padding.PaddingRight = UDim.new(0, 16)
-	padding.Parent = panel
+	Widgets.padding(panel, 16, 14)
 
-	titleLabel = text(panel, 22)
-	titleLabel.FontFace = Font.fromEnum(Enum.Font.GothamBold)
+	titleLabel = Widgets.text(panel, UiTheme.text.title, "Bold")
 	titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	titleLabel.TextWrapped = false
 	titleLabel.Size = UDim2.new(1, -56, 0, 44)
 
-	note = text(panel, 16)
+	note = Widgets.text(panel, UiTheme.text.body)
 	note.Position = UDim2.fromOffset(0, 48)
 	note.Size = UDim2.new(1, 0, 0, 44)
 	note.TextYAlignment = Enum.TextYAlignment.Top
 
-	closeButton = button(panel, "X", palette.hazard)
+	closeButton = Widgets.iconButton(panel, "Close", color.accent)
 	closeButton.Name = "Close"
 	closeButton.AnchorPoint = Vector2.new(1, 0)
 	closeButton.Position = UDim2.fromScale(1, 0)
-	closeButton.Size = UDim2.fromOffset(44, 44)
 
-	list = Instance.new("ScrollingFrame")
-	list.Name = "Players"
+	list = Widgets.scroll(panel, "Players", "Y")
 	list.Position = UDim2.fromOffset(0, 98)
 	list.Size = UDim2.new(1, 0, 1, -98)
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.ScrollBarThickness = 6
-	list.CanvasSize = UDim2.new()
-	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 6)
 	layout.SortOrder = Enum.SortOrder.Name
 	layout.Parent = list
-	list.Parent = panel
-	panel.Parent = gui
 end
 
 local function addRow(state: Configuration, player: Player)
 	local allowed = state:GetAttribute(`Builder_{player.UserId}`) == true
 	local row = Instance.new("Frame")
 	row.Name = player.Name
-	row.BackgroundColor3 = Color3.fromHex(palette.darkMetal)
+	row.BackgroundColor3 = Color3.fromHex(color.raised)
 	row.Size = UDim2.new(1, -8, 0, ROW_HEIGHT)
-	rounded(row, 10)
+	Widgets.rounded(row, UiTheme.corner.medium)
 
-	local name = text(row, 17)
+	local name = Widgets.text(row, UiTheme.text.label)
 	name.Position = UDim2.fromOffset(12, 0)
 	name.Size = UDim2.new(1, -148, 1, 0)
 	name.TextWrapped = false
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 	name.Text = player.DisplayName
 
-	local toggle = button(
+	local toggle = Widgets.button(
 		row,
 		if allowed then "Can build" else "Can visit",
-		if allowed then palette.leafLight else palette.concrete
+		if allowed then color.positive else color.neutral
 	)
 	toggle.Name = "Toggle"
 	toggle.AnchorPoint = Vector2.new(1, 0.5)
@@ -187,14 +168,13 @@ local function runMarker(gui: ScreenGui)
 	marker.AlwaysOnTop = true
 	marker.Size = UDim2.fromOffset(120, 34)
 	marker.Enabled = false
-	local label = text(marker, 16)
-	label.FontFace = Font.fromEnum(Enum.Font.GothamBold)
+	local label = Widgets.text(marker, UiTheme.text.body, "Bold")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 0.25
-	label.BackgroundColor3 = Color3.fromHex(palette.bedrock)
+	label.BackgroundColor3 = Color3.fromHex(color.surface)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.Text = "Your bunker"
-	rounded(label, 10)
+	Widgets.rounded(label, UiTheme.corner.medium)
 	marker.Parent = gui
 
 	while true do
@@ -218,11 +198,8 @@ end
 function PlotController.Start()
 	states = ReplicatedStorage:WaitForChild("PlotStates") :: Folder
 
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "Plot"
-	gui.ResetOnSpawn = false
-	buildPanel(gui)
-	gui.Parent = localPlayer:WaitForChild("PlayerGui")
+	local gui, root = Widgets.screen(localPlayer:WaitForChild("PlayerGui"), "Plot", 4)
+	buildPanel(root)
 
 	closeButton.Activated:Connect(close)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)

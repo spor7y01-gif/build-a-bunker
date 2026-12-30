@@ -6,16 +6,15 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local AssetCatalog = require(Shared.Config.AssetCatalog)
 local PaintCatalog = require(Shared.Config.PaintCatalog)
 local StructureCatalog = require(Shared.Config.StructureCatalog)
-local WorldConfig = require(Shared.Config.WorldConfig)
-local AssetLibrary = require(Shared.Util.AssetLibrary)
+local UiTheme = require(Shared.Config.UiTheme)
 local BunkerLayout = require(Shared.Util.BunkerLayout)
+local MachineFacts = require(Shared.Util.MachineFacts)
 local Progression = require(Shared.Util.Progression)
+local ItemPicture = require(script.Parent.ItemPicture)
+local Tooltip = require(script.Parent.Tooltip)
 local Widgets = require(script.Parent.Widgets)
-
-type Structure = StructureCatalog.Structure
 
 export type Handlers = {
 	pick: (structureId: string) -> (),
@@ -37,12 +36,14 @@ export type BuildPanel = {
 	setPage: (selection: Selection?, touch: boolean, compact: boolean) -> (),
 	setHint: (text: string, bad: boolean) -> (),
 	setLocks: (isUnlocked: (structureId: string) -> boolean) -> (),
+	-- Colors the prices of what the player cannot pay for.
+	setAffordable: (canPay: (structureId: string) -> boolean) -> (),
 	setPicked: (structureId: string?) -> (),
 	setTouchButtons: (names: { string }) -> (),
 	firstButton: () -> GuiObject?,
 }
 
-local palette = WorldConfig.palette
+local color = UiTheme.color
 
 local CARD_SIZE = Vector2.new(104, 108)
 local STRIP_HEIGHT = 178
@@ -66,50 +67,27 @@ local TABS = {
 
 local BuildPanel = {}
 
--- A small still picture made from the model itself, so it needs no uploaded image.
-local function picture(parent: Instance, structure: Structure): ViewportFrame
-	local frame = Instance.new("ViewportFrame")
-	frame.BackgroundTransparency = 1
-	frame.Ambient = Color3.fromRGB(190, 190, 200)
-	frame.LightColor = Color3.new(1, 1, 1)
-	frame.LightDirection = Vector3.new(0.6, -1, 0.8)
-	local model = AssetLibrary.clone(AssetCatalog.structures[structure.id]) :: Model
-	model:PivotTo(CFrame.identity)
-	model.Parent = frame
-	local box, extents = model:GetBoundingBox()
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 30
-	camera.CFrame = CFrame.lookAt(
-		box.Position + Vector3.new(-0.55, 0.45, -1).Unit * extents.Magnitude * 1.75,
-		box.Position
-	)
-	camera.Parent = frame
-	frame.CurrentCamera = camera
-	frame.Parent = parent
-	return frame
-end
-
 function BuildPanel.priceText(cash: number, materials: { [string]: number }): string
 	return Progression.costText({ cash = cash, materials = materials })
 end
 
 function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
-	local gui = Widgets.screen(parent, "Build")
+	local gui, root = Widgets.screen(parent, "Build")
 	gui.Enabled = false
 
-	local strip = Widgets.panel(gui, "Strip")
+	local strip = Widgets.panel(root, "Strip")
 	Widgets.padding(strip, 8, 8)
 
-	local hint = Widgets.text(gui, 16)
+	local hint = Widgets.text(root, UiTheme.text.body)
 	hint.Name = "Hint"
-	hint.Size = UDim2.fromOffset(0, 34)
-	hint.AutomaticSize = Enum.AutomaticSize.X
-	hint.TextWrapped = false
+	hint.Size = UDim2.fromOffset(0, 0)
+	hint.AutomaticSize = Enum.AutomaticSize.XY
+	Widgets.maxSize(hint, 640)
 	hint.TextXAlignment = Enum.TextXAlignment.Center
-	hint.BackgroundTransparency = 0.15
-	hint.BackgroundColor3 = Color3.fromHex(palette.bedrock)
+	hint.BackgroundColor3 = Color3.fromHex(color.surface)
+	Widgets.seeThrough(hint, UiTheme.panelTransparency)
 	Widgets.rounded(hint, 10)
-	Widgets.padding(hint, 14, 0)
+	Widgets.padding(hint, 14, 8)
 
 	-- Catalog page
 	local catalog = Instance.new("Frame")
@@ -118,42 +96,39 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 	catalog.Size = UDim2.fromScale(1, 1)
 	catalog.Parent = strip
 
-	local tabs = Instance.new("Frame")
-	tabs.Name = "Tabs"
-	tabs.BackgroundTransparency = 1
+	-- These scroll on a phone held upright, which has no room for all of them.
+	local tabs = Widgets.scroll(catalog, "Tabs", "X")
+	tabs.ScrollBarThickness = 0
 	tabs.Size = UDim2.new(1, 0, 0, 36)
 	Widgets.row(tabs, 6)
-	tabs.Parent = catalog
 
-	local cards = Instance.new("ScrollingFrame")
-	cards.Name = "Cards"
+	local cards = Widgets.scroll(catalog, "Cards", "X")
 	cards.Position = UDim2.fromOffset(0, 40)
 	cards.Size = UDim2.new(1, 0, 1, -40)
-	cards.BackgroundTransparency = 1
-	cards.BorderSizePixel = 0
-	cards.ScrollBarThickness = 4
-	cards.ScrollingDirection = Enum.ScrollingDirection.X
-	cards.CanvasSize = UDim2.new()
-	cards.AutomaticCanvasSize = Enum.AutomaticSize.X
 	Widgets.row(cards, 6).VerticalAlignment = Enum.VerticalAlignment.Top
 	Widgets.padding(cards, 3, 3) -- Room for the outline of the picked card.
-	cards.Parent = catalog
 
 	local cardOf: { [string]: TextButton } = {}
 	local lockOf: { [string]: TextLabel } = {}
+	local priceOf: { [string]: TextLabel } = {}
 	for order, structure in StructureCatalog do
-		local card = Widgets.button(cards, "", palette.darkMetal)
+		local card = Widgets.button(cards, "", color.raised)
 		card.Name = structure.id
 		card.LayoutOrder = order
 		card.Size = UDim2.fromOffset(CARD_SIZE.X, CARD_SIZE.Y)
 		local stroke = Instance.new("UIStroke")
 		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Color = Color3.fromHex(palette.hazard)
+		stroke.Color = Color3.fromHex(color.accent)
 		stroke.Thickness = 3
 		stroke.Enabled = false
 		stroke.Parent = card
 
-		picture(card, structure).Size = UDim2.new(1, 0, 0, 60)
+		ItemPicture.new(card, "Structure", structure.id).Size = UDim2.new(1, 0, 0, 60)
+		local facts = MachineFacts.summary(structure, 1)
+		Tooltip.attach(
+			card,
+			if facts ~= "" then `{structure.description} {facts}.` else structure.description
+		)
 		local name = Widgets.text(card, 13)
 		name.Position = UDim2.fromOffset(4, 58)
 		name.Size = UDim2.new(1, -8, 0, 28)
@@ -163,14 +138,14 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		price.Position = UDim2.fromOffset(2, 87)
 		price.Size = UDim2.new(1, -4, 0, 18)
 		price.TextXAlignment = Enum.TextXAlignment.Center
-		price.TextColor3 = Color3.fromHex(palette.lamp)
+		price.TextColor3 = Color3.fromHex(color.heading)
 		price.TextScaled = next(structure.materials) ~= nil
 		price.Text = BuildPanel.priceText(structure.price, structure.materials)
 		local lock = Widgets.text(card, 13)
 		lock.Size = UDim2.new(1, 0, 0, 56)
 		lock.TextXAlignment = Enum.TextXAlignment.Center
 		lock.BackgroundTransparency = 0.3
-		lock.BackgroundColor3 = Color3.fromHex(palette.bedrock)
+		lock.BackgroundColor3 = Color3.fromHex(color.sunken)
 		lock.Text = BunkerLayout.lockText(structure)
 		lock.Visible = false
 		Widgets.rounded(lock, 10)
@@ -180,13 +155,14 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		end)
 		cardOf[structure.id] = card
 		lockOf[structure.id] = lock
+		priceOf[structure.id] = price
 	end
 
 	local tabButtons: { TextButton } = {}
 	local function openTab(index: number)
 		for i, button in tabButtons do
 			button.BackgroundColor3 =
-				Color3.fromHex(if i == index then palette.hazard else palette.concrete)
+				Color3.fromHex(if i == index then color.accent else color.neutral)
 		end
 		for _, structure in StructureCatalog do
 			cardOf[structure.id].Visible = TABS[index].categories[structure.category] == true
@@ -194,7 +170,7 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		cards.CanvasPosition = Vector2.zero
 	end
 	for index, tab in TABS do
-		local button = Widgets.button(tabs, tab.label, palette.concrete)
+		local button = Widgets.button(tabs, tab.label, color.neutral)
 		button.Name = tab.label
 		button.LayoutOrder = index
 		button.Size = UDim2.fromOffset(94, 36)
@@ -207,7 +183,7 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 	openTab(1)
 	local browse: TextButton? = nil
 	for index, entry in { { "Undo", "Undo" }, { "Exit", "Done" }, { "Browse", "Edit built" } } do
-		local button = Widgets.button(tabs, entry[2], palette.cream)
+		local button = Widgets.button(tabs, entry[2], color.quiet)
 		button.Name = entry[1]
 		button.LayoutOrder = 10 + index
 		button.Size = UDim2.fromOffset(if entry[1] == "Browse" then 90 else 70, 36)
@@ -228,29 +204,26 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 	selected.Visible = false
 	selected.Parent = strip
 
-	local title = Widgets.text(selected, 18)
+	local title = Widgets.text(selected, UiTheme.text.heading, "Bold")
 	title.Size = UDim2.new(1, 0, 0, 24)
-	title.FontFace = Font.fromEnum(Enum.Font.GothamBold)
 	local detail = Widgets.text(selected, 14)
 	detail.Position = UDim2.fromOffset(0, 24)
 	detail.Size = UDim2.new(1, 0, 0, 20)
 	detail.TextWrapped = false
 	detail.TextTruncate = Enum.TextTruncate.AtEnd
 
-	local actions = Instance.new("Frame")
-	actions.Name = "Actions"
-	actions.BackgroundTransparency = 1
+	local actions = Widgets.scroll(selected, "Actions", "X")
+	actions.ScrollBarThickness = 0
 	actions.Position = UDim2.fromOffset(0, 50)
 	actions.Size = UDim2.new(1, 0, 0, 44)
 	Widgets.row(actions, 6)
-	actions.Parent = selected
 	local actionButtons: { [string]: TextButton } = {}
 	for index, entry in
 		{
-			{ "Move", "Move", palette.concrete },
-			{ "Upgrade", "Upgrade", palette.leafLight },
-			{ "Sell", "Sell", palette.hazard },
-			{ "Deselect", "Back", palette.cream },
+			{ "Move", "Move", color.neutral },
+			{ "Upgrade", "Upgrade", color.positive },
+			{ "Sell", "Sell", color.accent },
+			{ "Deselect", "Back", color.quiet },
 		}
 	do
 		local button = Widgets.button(actions, entry[2], entry[3])
@@ -266,18 +239,10 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		actionButtons[entry[1]] = button
 	end
 
-	local swatches = Instance.new("ScrollingFrame")
-	swatches.Name = "Paint"
-	swatches.BackgroundTransparency = 1
-	swatches.BorderSizePixel = 0
-	swatches.ScrollBarThickness = 3
-	swatches.ScrollingDirection = Enum.ScrollingDirection.X
-	swatches.CanvasSize = UDim2.new()
-	swatches.AutomaticCanvasSize = Enum.AutomaticSize.X
+	local swatches = Widgets.scroll(selected, "Paint", "X")
 	swatches.Position = UDim2.fromOffset(0, 100)
 	swatches.Size = UDim2.new(1, 0, 0, 48)
 	Widgets.row(swatches, 6)
-	swatches.Parent = selected
 	local function swatch(code: number, colorHex: string, text: string)
 		local button = Widgets.button(swatches, text, colorHex)
 		button.Name = `Paint{code}`
@@ -288,7 +253,7 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 			handlers.paint(code)
 		end)
 	end
-	swatch(0, palette.concrete, "No paint")
+	swatch(0, color.neutral, "No paint")
 	for _, paint in PaintCatalog do
 		swatch(paint.code, paint.colorHex, "")
 	end
@@ -302,12 +267,12 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 	thumbs.Size = UDim2.fromOffset(280, 80)
 	local thumbRow = Widgets.row(thumbs, 10)
 	thumbRow.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	thumbs.Parent = gui
+	thumbs.Parent = root
 	local thumbButtons: { [string]: TextButton } = {}
 	for index, entry in TOUCH_ACTIONS do
 		local main = entry.name == "Confirm" or entry.name == "Select"
 		local button =
-			Widgets.button(thumbs, entry.label, if main then palette.hazard else palette.cream)
+			Widgets.button(thumbs, entry.label, if main then color.accent else color.quiet)
 		button.Name = entry.name
 		button.LayoutOrder = -index
 		button.Size = if main then UDim2.fromOffset(84, 80) else UDim2.fromOffset(68, 60)
@@ -362,11 +327,16 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		setHint = function(text: string, bad: boolean)
 			hint.Text = text
 			hint.Visible = text ~= ""
-			hint.TextColor3 = Color3.fromHex(if bad then "#FF9C8F" else palette.cream)
+			hint.TextColor3 = Color3.fromHex(if bad then color.bad else color.text)
 		end,
 		setLocks = function(isUnlocked: (structureId: string) -> boolean)
 			for _, structure in StructureCatalog do
 				lockOf[structure.id].Visible = not isUnlocked(structure.id)
+			end
+		end,
+		setAffordable = function(canPay: (structureId: string) -> boolean)
+			for id, price in priceOf do
+				price.TextColor3 = Color3.fromHex(if canPay(id) then color.heading else color.bad)
 			end
 		end,
 		setPicked = function(structureId: string?)

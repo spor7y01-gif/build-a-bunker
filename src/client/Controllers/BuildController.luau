@@ -14,7 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildConfig = require(Shared.Config.BuildConfig)
 local MaterialCatalog = require(Shared.Config.MaterialCatalog)
 local MachineStatusCatalog = require(Shared.Config.MachineStatusCatalog)
-local WorldConfig = require(Shared.Config.WorldConfig)
+local UiTheme = require(Shared.Config.UiTheme)
 local BuildCost = require(Shared.Util.BuildCost)
 local BunkerLayout = require(Shared.Util.BunkerLayout)
 local BunkerSystems = require(Shared.Util.BunkerSystems)
@@ -23,6 +23,7 @@ local PlotSpace = require(Shared.Util.PlotSpace)
 local Tiers = require(Shared.Util.Tiers)
 local Aim = require(script.Parent.Parent.Aim)
 local BuildPanel = require(script.Parent.Parent.Ui.BuildPanel)
+local Layers = require(script.Parent.Parent.Ui.Layers)
 local BunkerMirror = require(script.Parent.Parent.BunkerMirror)
 local HeldTool = require(script.Parent.Parent.HeldTool)
 local PlacementPreview = require(script.Parent.Parent.PlacementPreview)
@@ -336,8 +337,8 @@ local function render()
 			local picked = BunkerLayout.structure(structureId)
 			local facts = if picked then MachineFacts.summary(picked, 1) else ""
 			panel.setHint(
-				if picked and facts ~= ""
-					then `{picked.displayName}: {facts}`
+				if picked
+					then `{picked.displayName}: {if facts ~= "" then facts else picked.description}`
 					else "Point at a dug-out space in your bunker",
 				false
 			)
@@ -400,6 +401,10 @@ local function render()
 	if mirror then
 		panel.setLocks(mirror.isUnlocked)
 	end
+	panel.setAffordable(function(id: string): boolean
+		local entry = BunkerLayout.structure(id)
+		return entry ~= nil and shortfall(BuildCost.place(entry)) == nil
+	end)
 end
 
 local function confirm()
@@ -444,6 +449,7 @@ local function setBuilding(on: boolean)
 		return
 	end
 	building = on
+	Layers.set("Build", on)
 	browsing = true
 	buildInput.Enabled = on
 	panel.setVisible(on)
@@ -480,7 +486,9 @@ end
 -- Runs one of the named actions. Keys, gamepad buttons and on-screen buttons all end up here.
 local function act(name: string)
 	if name == "Toggle" then
-		setBuilding(not building)
+		if not Layers.isOpen("Title") then
+			setBuilding(not building)
+		end
 	elseif name == "Exit" then
 		setBuilding(false)
 	elseif not building then
@@ -576,7 +584,7 @@ function BuildController.Start()
 	outline = Instance.new("Highlight")
 	outline.Name = "BuildSelection"
 	outline.FillTransparency = 0.8
-	outline.FillColor = Color3.fromHex(WorldConfig.palette.hazard)
+	outline.FillColor = Color3.fromHex(UiTheme.color.accent)
 	outline.OutlineColor = outline.FillColor
 	outline.DepthMode = Enum.HighlightDepthMode.Occluded
 	outline.Parent = playerGui
@@ -595,7 +603,13 @@ function BuildController.Start()
 	corner.Parent = crosshair
 	crosshair.Parent = hud
 
-	toggleButton = HudController.addButton("BuildToggle", "Build", WorldConfig.palette.leafLight)
+	toggleButton = HudController.addButton(
+		"BuildToggle",
+		"Build",
+		"Build",
+		UiTheme.color.positive,
+		"Place, move, upgrade and sell what is in your bunker"
+	)
 	toggleButton.Activated:Connect(function()
 		act("Toggle")
 	end)

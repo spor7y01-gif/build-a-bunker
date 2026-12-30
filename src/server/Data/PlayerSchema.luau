@@ -28,6 +28,8 @@ export type PlayerData = {
 	unlocks: { [string]: boolean },
 	cosmetics: { [string]: boolean }, -- Nothing gives any before Phase 7.
 	daily: { lastDay: number, claims: number }, -- Days since 1970 in UTC.
+	-- Only what the player changed, by id from SettingsCatalog.
+	settings: { [string]: boolean | number },
 
 	-- Receipts already granted, newest last, so a repeated receipt is never granted twice.
 	purchaseIds: { string },
@@ -74,6 +76,10 @@ local migrations: { Migration } = {
 			bunker.systems = { charge = 0, fuel = 0, water = 10, food = 10, off = "" }
 		end
 	end,
+	-- 5 to 6: the player's settings.
+	function(data: any)
+		data.settings = {}
+	end,
 }
 
 local PlayerSchema = {}
@@ -108,6 +114,7 @@ function PlayerSchema.newPlayer(
 		unlocks = {},
 		cosmetics = {},
 		daily = { lastDay = 0, claims = 0 },
+		settings = {},
 		purchaseIds = {},
 	}
 end

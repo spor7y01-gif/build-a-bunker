@@ -8,6 +8,8 @@ local TweenService = game:GetService("TweenService")
 
 local AssetCatalog = require(ReplicatedStorage:WaitForChild("Shared").Config.AssetCatalog)
 
+local Preferences = require(script.Parent.Parent.Preferences)
+
 local MAX_AT_ONCE = 6
 
 local Audio = {}
@@ -15,6 +17,10 @@ local Audio = {}
 local output = Instance.new("AudioDeviceOutput")
 output.Name = "Effects"
 output.Parent = SoundService
+-- Everything goes through this, so the player's volume applies to all of it.
+local master = Instance.new("AudioFader")
+master.Name = "EffectsVolume"
+master.Parent = SoundService
 local playing = 0
 
 local function connect(from: Instance, to: Instance)
@@ -23,6 +29,11 @@ local function connect(from: Instance, to: Instance)
 	wire.TargetInstance = to
 	wire.Parent = from
 end
+
+connect(master, output)
+Preferences.follow("EffectsVolume", function()
+	master.Volume = Preferences.number("EffectsVolume")
+end)
 
 local function make(name: string): (AudioPlayer?, number)
 	local own = AssetCatalog.sounds[name]
@@ -37,7 +48,7 @@ local function make(name: string): (AudioPlayer?, number)
 	player.PlaybackSpeed = if uploaded then 1 else builtIn.speed
 	player.Looping = if uploaded then own.looped else builtIn.looped
 	player.Parent = SoundService
-	connect(player, output)
+	connect(player, master)
 	return player, if uploaded then own.volume else builtIn.volume
 end
 

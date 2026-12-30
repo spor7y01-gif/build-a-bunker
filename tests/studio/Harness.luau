@@ -14,6 +14,7 @@ local failures = 0
 local commands = Instance.new("RemoteEvent")
 commands.Name = "TestCommand"
 local acknowledged: { [Player]: number } = {}
+local answers: { [Player]: any } = {}
 
 function Harness.note(text: string)
 	table.insert(lines, text)
@@ -49,6 +50,12 @@ function Harness.command(player: Player, name: string, ...: any)
 	end)
 	assert(answered, `{player.Name} did not run {name}`)
 	task.wait(0.5)
+end
+
+-- What a client's screen has: which screens exist and whether each is enabled, and its errors so far.
+function Harness.look(player: Player): { errors: { string }, screens: { [string]: boolean } }
+	Harness.command(player, "Look")
+	return answers[player]
 end
 
 function Harness.leave(player: Player)
@@ -96,7 +103,8 @@ function Harness.run(name: string, test: () -> ())
 	if StudioTestService:GetTestArgs() ~= name then
 		return
 	end
-	commands.OnServerEvent:Connect(function(player: Player)
+	commands.OnServerEvent:Connect(function(player: Player, answer: any)
+		answers[player] = answer
 		acknowledged[player] = (acknowledged[player] or 0) + 1
 	end)
 	commands.Parent = ReplicatedStorage
