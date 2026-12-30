@@ -252,13 +252,17 @@ function People.build(tab: MenuPanel.Tab): () -> ()
 		end
 
 		local high = PlayerState.level() >= TradeConfig.minLevel
+		local allowed = localPlayer:GetAttribute("CanTrade") == true
 		trade.setText(
 			"Trade materials",
-			if high
+			if not allowed
+				then "Trading is not available for your account."
+				elseif
+					high
 				then "Stand next to each other. Both of you must agree before anything changes hands."
 				else `Trading opens at level {TradeConfig.minLevel}.`
 		)
-		trade.setButton("Ask", "Ask to trade", high)
+		trade.setButton("Ask", "Ask to trade", high and allowed)
 
 		local named = mine ~= nil and mine:GetAttribute(`Named_{player.UserId}`) == true
 		local helps = mine ~= nil and mine:GetAttribute(`Builder_{player.UserId}`) == true

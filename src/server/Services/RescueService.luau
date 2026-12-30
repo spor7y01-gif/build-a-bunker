@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local SocialConfig = require(ReplicatedStorage.Shared.Config.SocialConfig)
+local Guard = require(ReplicatedStorage.Shared.Util.Guard)
 
 type Down = { character: Model, prompt: ProximityPrompt, endsAt: number }
 
@@ -123,16 +124,18 @@ function RescueService.Start()
 		while true do
 			task.wait(STEP_SECONDS)
 			for player, down in table.clone(downs) do
-				local humanoid = down.character:FindFirstChildOfClass("Humanoid")
-				local isGone = player.Character ~= down.character
-					or not humanoid
-					or humanoid.Health <= 0
-				if isGone or os.clock() >= down.endsAt then
-					RescueService.release(player)
-					if humanoid and not isGone then
-						humanoid.Health = 0
+				Guard.call("watch who is down", function()
+					local humanoid = down.character:FindFirstChildOfClass("Humanoid")
+					local isGone = player.Character ~= down.character
+						or not humanoid
+						or humanoid.Health <= 0
+					if isGone or os.clock() >= down.endsAt then
+						RescueService.release(player)
+						if humanoid and not isGone then
+							humanoid.Health = 0
+						end
 					end
-				end
+				end)
 			end
 		end
 	end)

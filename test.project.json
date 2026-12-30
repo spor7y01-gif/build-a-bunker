@@ -86,6 +86,9 @@
         },
         "Phase8": {
           "$path": "tests/studio/Phase8.server.luau"
+        },
+        "Release": {
+          "$path": "tests/studio/Release.server.luau"
         }
       }
     },

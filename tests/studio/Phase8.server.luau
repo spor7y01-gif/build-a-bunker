@@ -23,6 +23,7 @@ local MemoryStore = require(Server.Data.MemoryStore)
 local SaveBackend = require(Server.Data.SaveBackend)
 local Marketplace = require(Server.Monetization.Marketplace)
 local DisasterService = require(Server.Services.DisasterService)
+local EligibilityService = require(Server.Services.EligibilityService)
 local EntitlementService = require(Server.Services.EntitlementService)
 local LeaderboardService = require(Server.Services.LeaderboardService)
 local PlotService = require(Server.Services.PlotService)
@@ -516,6 +517,13 @@ local function run()
 		end)
 	)
 	local plotA = PlotService.getPlotId(a) :: number
+	-- Roblox's own answer depends on the account. The Release test covers a no.
+	EligibilityService.pretend(function(): any
+		return { IsPaidItemTradingAllowed = true }
+	end)
+	for _, player in { a, b, c } do
+		EligibilityService.refresh(player)
+	end
 	testTutorial(c)
 	for _, player in { a, b } do
 		ProgressService.addXp(player, 3000)

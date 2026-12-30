@@ -5,9 +5,11 @@ local LogService = game:GetService("LogService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StudioTestService = game:GetService("StudioTestService")
+local Workspace = game:GetService("Workspace")
 
 -- The last thing the server said, by name.
-local LISTENED = { "SocialRequest", "TradeState", "ContestResult", "DisasterResult", "Board" }
+local LISTENED =
+	{ "SocialRequest", "TradeState", "ContestResult", "DisasterResult", "Board", "Notice" }
 local received: { [string]: any } = {}
 
 local function look(): any
@@ -38,10 +40,41 @@ for _, name in LISTENED do
 	end)
 end
 
+-- What a cheater might do: every message the game knows, with values that make no sense.
+local function flood()
+	local garbage: { any } = {
+		0 / 0,
+		math.huge,
+		-1,
+		0,
+		1e15,
+		"",
+		"Wood",
+		string.rep("x", 5000),
+		{ 1, 2 },
+		{ id = { id = "x" } },
+		true,
+		Workspace,
+		Vector3.new(0 / 0, 0, 0),
+	}
+	for _, remote in ReplicatedStorage:WaitForChild("Remotes"):GetChildren() do
+		for _, value in garbage do
+			for count = 1, 7 do
+				(remote :: RemoteEvent):FireServer(table.unpack(table.create(count, value)))
+			end
+			-- The rate limit lets few of them through, so give it a moment now and then.
+			task.wait(0.02)
+		end
+	end
+end
+
 local commands = ReplicatedStorage:WaitForChild("TestCommand") :: RemoteEvent
 commands.OnClientEvent:Connect(function(name: string, ...: any)
 	if name == "Leave" then
 		StudioTestService:LeaveTest()
+	elseif name == "Flood" then
+		flood()
+		commands:FireServer()
 	elseif name == "Look" then
 		commands:FireServer(look())
 	else

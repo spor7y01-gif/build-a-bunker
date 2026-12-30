@@ -8,9 +8,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local TradeConfig = require(ReplicatedStorage.Shared.Config.TradeConfig)
+local Guard = require(ReplicatedStorage.Shared.Util.Guard)
 local Progression = require(ReplicatedStorage.Shared.Util.Progression)
 local TradeDeal = require(ReplicatedStorage.Shared.Util.TradeDeal)
 local DisasterState = require(script.Parent.Parent.Disasters.DisasterState)
+local EligibilityService = require(script.Parent.EligibilityService)
 local NetworkService = require(script.Parent.NetworkService)
 local ProgressService = require(script.Parent.ProgressService)
 local RequestService = require(script.Parent.RequestService)
@@ -38,6 +40,8 @@ end
 local function problemOf(player: Player): string?
 	if not SessionService.getData(player) or player:GetAttribute("SwitchingBunker") then
 		return `{player.DisplayName} is not ready`
+	elseif not EligibilityService.canTrade(player) then
+		return `trading is not available for {player.DisplayName}`
 	elseif player:GetAttribute("SaveState") ~= nil then
 		-- What they give away would come back with their next visit.
 		return `{player.DisplayName}'s game is not being saved right now`
@@ -169,6 +173,17 @@ local function onAccept(player: Player, version: number)
 	end
 end
 
+-- Ends a trade that can no longer happen.
+local function watch(trade: Trade)
+	local problem = problemBetween(trade.players[1], trade.players[2])
+	if not problem and os.clock() - trade.deal.changedAt > TradeConfig.idleSeconds then
+		problem = "nothing happened for a while"
+	end
+	if problem then
+		finish(trade, `Trade ended: {problem}`, "Bad")
+	end
+end
+
 function TradeService.Init()
 	NetworkService.bind("RequestTrade", onRequest)
 	NetworkService.bind("SetTradeOffer", onSetOffer)
@@ -193,16 +208,9 @@ function TradeService.Start()
 			task.wait(WATCH_SECONDS)
 			local seen: { [Trade]: boolean } = {}
 			for _, trade in table.clone(trades) do
-				if seen[trade] then
-					continue
-				end
-				seen[trade] = true
-				local problem = problemBetween(trade.players[1], trade.players[2])
-				if not problem and os.clock() - trade.deal.changedAt > TradeConfig.idleSeconds then
-					problem = "nothing happened for a while"
-				end
-				if problem then
-					finish(trade, `Trade ended: {problem}`, "Bad")
+				if not seen[trade] then
+					seen[trade] = true
+					Guard.call("watch a trade", watch, trade)
 				end
 			end
 		end

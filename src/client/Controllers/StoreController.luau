@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local UiTheme = require(Shared.Config.UiTheme)
 local Entitlements = require(Shared.Util.Entitlements)
+local QuestRules = require(Shared.Util.QuestRules)
 local StoreRules = require(Shared.Util.StoreRules)
 local Boosts = require(script.Parent.Parent.Boosts)
 local PlayerState = require(script.Parent.Parent.PlayerState)
@@ -96,6 +97,19 @@ local function recent(times: { [string]: number }, key: string, seconds: number)
 	return at ~= nil and os.clock() - at < seconds
 end
 
+-- Which quests a purchase would add right now, so that nobody pays for something they cannot see.
+local function questNames(): string?
+	local names = {}
+	local ids = localPlayer:GetAttribute("NextExtraQuests")
+	for _, id in if type(ids) == "string" then string.split(ids, ",") else {} do
+		local quest = QuestRules.get(id)
+		if quest then
+			table.insert(names, quest.description)
+		end
+	end
+	return if #names > 0 then `You would get: {table.concat(names, "; ")}` else nil
+end
+
 local function stateOf(offer: Offer): Shop.State
 	local function state(
 		status: string,
@@ -150,6 +164,7 @@ local function stateOf(offer: Offer): Shop.State
 	local note = if problem
 		then `Not now: {problem}`
 		elseif seconds > 0 then `{Boosts.clock(seconds)} left`
+		elseif offer.reward and offer.reward.kind == "Quests" then questNames()
 		elseif isMock() then "Pretend purchase for testing. No Robux are used"
 		else nil
 	return state(

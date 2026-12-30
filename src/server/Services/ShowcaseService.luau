@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 
 local SocialConfig = require(ReplicatedStorage.Shared.Config.SocialConfig)
 local WorldConfig = require(ReplicatedStorage.Shared.Config.WorldConfig)
+local Guard = require(ReplicatedStorage.Shared.Util.Guard)
 local Miniature = require(ReplicatedStorage.Shared.Util.Miniature)
 local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
 local Kit = require(script.Parent.Parent.World.Kit)
@@ -234,7 +235,7 @@ function ShowcaseService.Start()
 	task.spawn(function()
 		while true do
 			task.wait(SocialConfig.showcaseSeconds)
-			ShowcaseService.refresh()
+			Guard.call("showcase", ShowcaseService.refresh)
 		end
 	end)
 end

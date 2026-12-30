@@ -441,7 +441,7 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 		warn(`[PlotService] {placement.structureId} no longer fits in the bunker of {player.Name}`)
 		local structure = assert(BunkerLayout.structure(placement.structureId))
 		home.wear[placement.id] = nil
-		WalletService.grant(player, BuildCost.place(structure))
+		WalletService.grant(player, BuildCost.total(structure, placement.tier))
 	end
 
 	PlotBuilder.buildStarter(contents, plot.site.origin, plot.id)

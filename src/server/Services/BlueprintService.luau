@@ -17,7 +17,6 @@ local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
 local RequestService = require(script.Parent.RequestService)
 local SessionService = require(script.Parent.SessionService)
-local WalletService = require(script.Parent.WalletService)
 
 type Placement = BunkerLayout.Placement
 
@@ -135,12 +134,7 @@ local function onBuild(player: Player, index: number)
 		local left = 0
 		for i = #built, 1, -1 do
 			local entry = built[i]
-			if
-				BuildService.unchanged(plotId, entry.placement)
-				and PlotService.removeStructure(player, plotId, entry.placement.id)
-			then
-				WalletService.grant(player, entry.cost)
-			else
+			if BuildService.takeBack(player, plotId, entry.placement, entry.cost) then
 				left += 1
 			end
 		end

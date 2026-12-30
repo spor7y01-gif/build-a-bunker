@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SocialConfig = require(ReplicatedStorage.Shared.Config.SocialConfig)
+local Guard = require(ReplicatedStorage.Shared.Util.Guard)
 local VisitRules = require(ReplicatedStorage.Shared.Util.VisitRules)
 local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
 local DisasterState = require(script.Parent.Parent.Disasters.DisasterState)
@@ -290,16 +291,16 @@ function VisitService.Start()
 		while true do
 			local waited = task.wait(SocialConfig.guardSeconds)
 			for _, player in Players:GetPlayers() do
-				apply(player)
+				Guard.call("apply visiting rules", apply, player)
 			end
-			guard(waited)
+			Guard.call("watch visitors", guard, waited)
 		end
 	end)
 	task.spawn(function()
 		while true do
 			task.wait(SocialConfig.friendCheckSeconds)
 			for _, player in Players:GetPlayers() do
-				learnFriends(player)
+				Guard.call("ask for friends", learnFriends, player)
 			end
 		end
 	end)
