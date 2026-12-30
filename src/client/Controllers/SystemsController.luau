@@ -24,6 +24,7 @@ local METER_HEIGHT = 22
 local METERS = { "Power", "Battery", "Fuel", "Air", "Water", "Food", "Heat" }
 -- These appear on screen only when something is wrong with them.
 local ONLY_WHEN_LOW = { Water = true, Food = true, Heat = true }
+local MOST_PROBLEMS = 3
 local HELPINGS = LifeSupportConfig.mostHelpings
 
 local palette = WorldConfig.palette
@@ -172,6 +173,11 @@ function SystemsController.buildTab(tab: MenuPanel.Tab): () -> ()
 	end
 
 	local heading = tab.heading("")
+	-- What stopped comes first, so nobody has to scroll to learn what is wrong.
+	local problems: { MenuPanel.Row } = {}
+	for index = 1, MOST_PROBLEMS do
+		problems[index] = tab.row(`Problem{index}`, nil, {})
+	end
 	local readings: { [string]: MenuPanel.Row } = {}
 	for _, name in { "Power", "Battery", "Fuel", "Air", "Water", "Food", "Heat", "Structure" } do
 		local buttons: { MenuPanel.ButtonSpec } = {}
@@ -263,6 +269,9 @@ function SystemsController.buildTab(tab: MenuPanel.Tab): () -> ()
 		local contents = if plotId then BunkerReadings.contents(plotId) else nil
 		if not plotId or not contents then
 			heading.Text = "You have no bunker on this server"
+			for _, row in problems do
+				row.setVisible(false)
+			end
 			for _, row in readings do
 				row.setVisible(false)
 			end
@@ -339,6 +348,25 @@ function SystemsController.buildTab(tab: MenuPanel.Tab): () -> ()
 				)
 			end
 			row.setVisible(true)
+		end
+		local stopped = 0
+		for _, machine in shown do
+			if machine.status.level ~= "Fault" or stopped == MOST_PROBLEMS then
+				continue
+			end
+			stopped += 1
+			local structure =
+				BunkerLayout.structure(machine.model:GetAttribute("StructureId") :: string)
+			local row = problems[stopped]
+			row.setText(
+				`{if structure then structure.displayName else "Machine"}: {machine.status.label}`,
+				machine.status.advice
+			)
+			row.setSwatch(machine.status.colorHex)
+			row.setVisible(true)
+		end
+		for index = stopped + 1, MOST_PROBLEMS do
+			problems[index].setVisible(false)
 		end
 		for index = #shown + 1, #rows do
 			rows[index].setVisible(false)

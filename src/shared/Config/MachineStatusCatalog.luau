@@ -106,7 +106,7 @@ local list: { Status } = {
 	{
 		id = "Disconnected",
 		label = "Not connected",
-		advice = "Too far from power. Build a Junction Box between it and a generator.",
+		advice = "Too far from power. Build Junction Boxes from here to a generator, 5 blocks apart.",
 		colorHex = YELLOW,
 		runs = false,
 		level = "Fault",

@@ -305,6 +305,20 @@ local function powerPlant(source: Source): Plant
 		end
 	end
 
+	-- Whether there is power at all decides what a machine without it should tell the player.
+	local anyPower = false
+	for _, network in networks do
+		anyPower = anyPower or network.made > 0 or (network.hasBattery and conditions.charged)
+	end
+	local without = if anyPower then "Disconnected" else "NoPower"
+	for _, placement in nodes do
+		local network = networkOf[placement]
+		local structure = byId[placement.structureId]
+		if structure.carriesPower and anyPower and network.made == 0 and not network.hasBattery then
+			status[placement.id] = "Disconnected"
+		end
+	end
+
 	for _, placement in users do
 		local need = -byId[placement.structureId].power
 		-- Within reach of two networks, it uses the one with more to spare.
@@ -318,7 +332,7 @@ local function powerPlant(source: Source): Plant
 			end
 		end
 		if not best then
-			status[placement.id] = if #nodes > 0 then "Disconnected" else "NoPower"
+			status[placement.id] = without
 			continue
 		end
 		best.wanted += need
@@ -328,7 +342,7 @@ local function powerPlant(source: Source): Plant
 			best.used += need
 			status[placement.id] = "Running"
 		else
-			status[placement.id] = if best.made > 0 then "Overloaded" else "NoPower"
+			status[placement.id] = if best.made > 0 then "Overloaded" else without
 		end
 	end
 

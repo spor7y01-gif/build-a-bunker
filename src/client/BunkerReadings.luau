@@ -149,7 +149,7 @@ function BunkerReadings.read(contents: Instance): { Reading }
 			then "Good"
 			elseif air >= LifeSupportConfig.stuffyBelow then "Low"
 			else "Bad",
-		detail = `{get("AirMade")} of the {get("AirUsed")} that is needed comes in. ` .. (if air
+		detail = `Your bunker needs {get("AirUsed")} and gets {get("AirMade")}. ` .. (if air
 				>= LifeSupportConfig.freshFrom
 			then "Every dug block needs a little more."
 			elseif air >= LifeSupportConfig.stuffyBelow then "Build a Vent Fan soon."

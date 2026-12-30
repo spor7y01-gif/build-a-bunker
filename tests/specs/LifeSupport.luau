@@ -164,6 +164,21 @@ return {
 		assert(report.faults == 2)
 	end,
 
+	["a Junction Box that reaches nothing says so, and so does what is near it"] = function()
+		local bunker = hall(16, 5)
+		local box = bunker.put("JunctionBox", 13, 1)
+		local fan = bunker.put("VentFan", 12, 0)
+		-- With no power anywhere, a longer line would not help.
+		assert(bunker.report().status[fan] == "NoPower")
+		bunker.put("HandCrankGenerator", 0, 0)
+		local report = bunker.report()
+		assert(report.status[fan] == "Disconnected" and report.status[box] == "Disconnected")
+		bunker.put("JunctionBox", 4, 1)
+		bunker.put("JunctionBox", 9, 1)
+		report = bunker.report()
+		assert(report.running[fan] and report.running[box] and report.faults == 0)
+	end,
+
 	["too little power stops the newest machines, and switching off helps"] = function()
 		local bunker = hall(4, 4)
 		local first = bunker.put("VentFan", 0, 0)
