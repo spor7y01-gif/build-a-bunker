@@ -10,6 +10,7 @@ local MaterialCatalog = require("../../src/shared/Config/MaterialCatalog")
 local ModelBuilder = require("../../scripts/assets/ModelBuilder")
 local StructureCatalog = require("../../src/shared/Config/StructureCatalog")
 local ToolCatalog = require("../../src/shared/Config/ToolCatalog")
+local ToolMotionCatalog = require("../../src/shared/Config/ToolMotionCatalog")
 
 local REBUILD = "run `lune run scripts/assets/build`"
 
@@ -132,6 +133,37 @@ return {
 				local held = tool.Handle.CFrame * tool.Grip
 				assert(sameFrame(held, roblox.CFrame.new()), `{id} is held at an angle: {REBUILD}`)
 			end
+		end
+	end,
+
+	["every tool model has a motion that fits its cooldown"] = function()
+		for id, recipe in recipes do
+			if recipe.kind == "Tool" then
+				local motion = assert(ToolMotionCatalog[id], `{id} has no motion`)
+				local frames = motion.frames
+				assert(frames[1].at == 0 and frames[#frames].at == 1, `{id} is not a full cycle`)
+				assert(motion.impactAt > 0 and motion.impactAt < 1, id)
+				for index, frame in frames do
+					assert(
+						index == 1 or frame.at > frames[index - 1].at,
+						`{id} frames are out of order`
+					)
+					for joint, angles in frame.pose do
+						assert(frames[1].pose[joint], `{id} adds {joint} partway through`)
+						local first = if index == #frames then frames[1].pose[joint] else angles
+						for axis = 1, 3 do
+							assert(first[axis] == angles[axis], `{id} jumps when it repeats`)
+						end
+					end
+					for joint in frames[1].pose do
+						assert(frame.pose[joint], `{id} drops {joint} partway through`)
+					end
+				end
+			end
+		end
+		for _, tool in ToolCatalog do
+			local motion = ToolMotionCatalog[AssetCatalog.tools[tool.id].model]
+			assert(motion.cycleSeconds <= tool.cooldownSeconds, `{tool.id} swings too slowly`)
 		end
 	end,
 

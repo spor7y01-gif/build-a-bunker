@@ -146,8 +146,6 @@ Mono, 44.1 kHz. Loops repeat without a gap.
 |---|---|---|---|---|---|
 | `surface.PlotAndHubKit` | Surface environments | Plot borders, owner signs, bunker entrance, hub buildings and scenery | Phase 1 world | Prototype | Nothing. Belongs to the Phase 1 world work |
 | `underground.CaveDressing` | Underground environments | Roots, stalactites and pebbles for exposed cell faces | Digging | After prototype | Exposed-face rendering, so the part cost can be measured |
-| `animation.DigSwing` | Animations | Overhead swing shared by the shovels and the pickaxe | Tools, digging | Prototype | Studio's Animation Editor and an upload from the game owner's account |
-| `animation.DrillHold` | Animations | Two-handed hold for the Power Drill | Tools, digging | Prototype | Studio's Animation Editor and an upload from the game owner's account |
 | `effect.DigDust` | Environmental effects | Short dust and chip burst in the color of the broken material | Digging | Prototype | Studio, to tune particles by eye |
 | `effect.Storm` | Weather | Rain, lightning flash and darker sky for the thunderstorm | Disasters | Disasters | Studio, to tune particles and lighting by eye |
 | `effect.Blizzard` | Weather | Snow, white fog and frost tint | Disasters | Disasters | Studio, to tune particles and lighting by eye |

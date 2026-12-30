@@ -32,22 +32,6 @@ local planned: { Planned } = {
 		phase = "After prototype",
 	},
 	{
-		id = "animation.DigSwing",
-		category = "Animations",
-		description = "Overhead swing shared by the shovels and the pickaxe",
-		systems = "Tools, digging",
-		blockedBy = "Studio's Animation Editor and an upload from the game owner's account",
-		phase = "Prototype",
-	},
-	{
-		id = "animation.DrillHold",
-		category = "Animations",
-		description = "Two-handed hold for the Power Drill",
-		systems = "Tools, digging",
-		blockedBy = "Studio's Animation Editor and an upload from the game owner's account",
-		phase = "Prototype",
-	},
-	{
 		id = "effect.DigDust",
 		category = "Environmental effects",
 		description = "Short dust and chip burst in the color of the broken material",

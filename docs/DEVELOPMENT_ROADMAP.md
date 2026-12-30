@@ -23,7 +23,8 @@ A phase is finished when its exit check passes in Roblox Studio, not when its co
 - [x] First 12 sounds and 12 icons, as files
 - [ ] Check every model in Roblox Studio
 - [ ] Upload the sounds and icons, and fill in their ids
-- [ ] Dig swing and drill hold animations, dig dust, disaster effects
+- [x] Swing motions for the shovels, pickaxe and wrench, and a drill hold
+- [ ] Dig dust, disaster effects
 - [ ] Cosmetic sets, after the prototype is playable
 
 **Exit check:** every prototype row in `ASSET_INDEX.md` says checked or uploaded.
