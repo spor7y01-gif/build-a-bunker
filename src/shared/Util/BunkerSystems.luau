@@ -335,7 +335,10 @@ local function powerPlant(source: Source): Plant
 			status[placement.id] = without
 			continue
 		end
-		best.wanted += need
+		-- More power would not reach a machine that is cut off, so it does not count as wanted.
+		if best.made > 0 or best.hasBattery or not anyPower then
+			best.wanted += need
+		end
 		local onBattery = best.hasBattery and conditions.charged
 		-- The small margin is for sums like 0.7 + 0.1.
 		if onBattery or best.used + need <= best.made + 1e-6 then

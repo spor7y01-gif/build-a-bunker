@@ -100,7 +100,11 @@ function MenuPanel.new(parent: Instance, onChanged: () -> ()): MenuPanel
 		tabButton.LayoutOrder = tabCount
 		-- Five tabs share the width, so they fit the narrowest phone.
 		tabButton.Size = UDim2.new(0.2, -5, 1, 0)
-		tabButton.TextSize = 14
+		tabButton.TextScaled = true
+		local fit = Instance.new("UITextSizeConstraint")
+		fit.MaxTextSize = 14
+		fit.MinTextSize = 9
+		fit.Parent = tabButton
 		tabButton.Activated:Connect(function()
 			open(name)
 		end)

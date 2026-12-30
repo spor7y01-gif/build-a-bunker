@@ -173,6 +173,7 @@ return {
 		bunker.put("HandCrankGenerator", 0, 0)
 		local report = bunker.report()
 		assert(report.status[fan] == "Disconnected" and report.status[box] == "Disconnected")
+		assert(report.powerWanted == 0, "more power would not reach the fan")
 		bunker.put("JunctionBox", 4, 1)
 		bunker.put("JunctionBox", 9, 1)
 		report = bunker.report()
