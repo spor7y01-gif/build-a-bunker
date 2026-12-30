@@ -143,19 +143,21 @@ pretend shop and passes. Roblox's own shop is not tested yet.
 
 ## Pre-release review
 
-- Full engineering and gameplay review, release checklist, publishing guide, icon and thumbnails
+- Done: engineering review and fixes, performance report, test procedures, release checklist, publishing guide, and drafts of the icon,
+  thumbnails and texts
+- Left: everything that needs Roblox itself, real devices or real players. See `RELEASE_CHECKLIST.md`
 
 ## Performance budget
 
-Targets. Measured values are from Studio on a desktop PC, with Phase 1 to 3 content, except where noted.
+Targets. Measured in Studio on a desktop PC. Details are in `PERFORMANCE_REPORT.md`.
 
 | Measure | Target | Measured |
 |---|---|---|
 | Frame rate on a low-end phone | 30 | not yet |
 | Visible parts from one player's position | under 5,000 | 2,486 in the whole world with 12 plots owned. One heavily built plot has 10,110, most of it hidden or out of range |
-| Server heartbeat with 12 players | 60 per second | 60 with 3 clients and 9 stand-ins |
+| Server heartbeat with 12 players | 60 per second | 60 with 3 clients and 9 stand-ins, all 9 with the heaviest bunker |
 | Saved data per player | under 100 KB | 3 KB for the layout of 600 structures, plus 2 KB for digging |
-| Longest frame while a bunker loads | under 50 ms | Usually 26 to 30 ms for that heavily built plot, which takes 1.1 s in all. About half of the runs have one frame of 265 to 360 ms, in Phase 3 code as well. Not explained yet. One run with Phase 5: 30 ms, 1.5 s in all |
+| Longest frame while a bunker loads | under 50 ms | 20 to 73 ms for the heaviest bunker, over 50 only when five or more of them stand. It takes 2.0 to 2.4 s in all |
 
 ## Main risks
 
