@@ -106,8 +106,40 @@ local protectedCells: { Cell } = {
 	{ x = 8, y = 2, z = 8 },
 }
 
+-- The entrance stairs fill these cells, so nothing can be built in them.
+local noBuildCells: { Cell } = {
+	{ x = 7, y = 0, z = 3 },
+	{ x = 7, y = 0, z = 4 },
+	{ x = 7, y = 0, z = 5 },
+	{ x = 7, y = 1, z = 4 },
+	{ x = 7, y = 1, z = 5 },
+}
+
+-- Parts of cells that PlotBuilder already fills. side is a direction in quarter turns, as in
+-- StructureCatalog placements.
+local builtInSlots: { { x: number, y: number, z: number, slot: string, side: number } } = {
+	-- The hazard frame and sign at the dig site.
+	{ x = 7, y = 1, z = 9, slot = "Wall", side = 2 },
+	{ x = 7, y = 1, z = 10, slot = "Ceiling", side = 0 },
+}
+for x = 6, 8 do
+	for z = 6, 8 do
+		table.insert(builtInSlots, { x = x, y = 1, z = z, slot = "Floor", side = 0 })
+		table.insert(builtInSlots, { x = x, y = 1, z = z, slot = "Ceiling", side = 0 })
+	end
+end
+
+-- Furniture in a bunker that has never been saved. Players can move or sell it.
+local starterStructures: { { id: string, x: number, y: number, z: number, rotation: number } } = {
+	{ id = "BunkBed", x = 6, y = 1, z = 7, rotation = 3 },
+	{ id = "StorageCrate", x = 8, y = 1, z = 7, rotation = 1 },
+}
+
 return table.freeze({
 	plots = plots,
+	noBuildCells = noBuildCells,
+	builtInSlots = builtInSlots,
+	starterStructures = starterStructures,
 	stations = stations,
 	starterOpenCells = starterOpenCells,
 	protectedCells = protectedCells,
