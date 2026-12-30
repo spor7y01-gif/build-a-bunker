@@ -54,7 +54,7 @@ local IN_THE_WAY = "something is already there"
 
 -- The direction a structure's back faces for each rotation, as x and z.
 local BACK = { [0] = { 0, 1 }, [1] = { 1, 0 }, [2] = { 0, -1 }, [3] = { -1, 0 } }
-local SLOT_NUMBER = { Floor = 0, Ceiling = 1, Body = 2, Wall = 4, Mount = 8 }
+local SLOT_NUMBER: { [string]: number } = { Floor = 0, Ceiling = 1, Body = 2, Wall = 4, Mount = 8 }
 local SLOTS_PER_CELL = 12
 
 local byId: { [string]: Structure } = {}
@@ -108,10 +108,7 @@ function BunkerLayout.new(isOpen: (index: number) -> boolean): BunkerLayout
 		return Grid.contains(size, x, y, z) and isOpen(Grid.toIndex(size, x, y, z))
 	end
 
-	local function eachCell(
-		placement: Placement,
-		visit: (x: number, y: number, z: number) -> ()
-	)
+	local function eachCell(placement: Placement, visit: (x: number, y: number, z: number) -> ())
 		local width, height, depth =
 			BunkerLayout.footprint(byId[placement.structureId], placement.rotation)
 		for x = placement.x, placement.x + width - 1 do
@@ -129,11 +126,7 @@ function BunkerLayout.new(isOpen: (index: number) -> boolean): BunkerLayout
 
 	-- Whether the structure would stay up. Something that is about to go does not count: a
 	-- structure by id, and a solid cell by position.
-	local function supportError(
-		placement: Placement,
-		goingId: number?,
-		goingCell: number?
-	): string?
+	local function supportError(placement: Placement, goingId: number?, goingCell: number?): string?
 		local structure = byId[placement.structureId]
 		local problem: string? = nil
 

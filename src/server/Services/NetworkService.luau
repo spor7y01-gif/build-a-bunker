@@ -15,6 +15,18 @@ local NetworkService = { Name = "NetworkService" }
 local handlers: { [string]: Handler } = {}
 local limiters: { [string]: RateLimiter.RateLimiter } = {}
 
+-- The one message that goes the other way: a short line for the player to read. Anything lasting is
+-- sent as attributes instead.
+local notice = Instance.new("RemoteEvent")
+notice.Name = "Notice"
+
+-- `kind` picks the color and sound on the client.
+function NetworkService.notify(player: Player, kind: "Good" | "Bad", message: string)
+	if player.Parent then
+		notice:FireClient(player, kind, message)
+	end
+end
+
 -- Call this from another service's Init. Each remote has exactly one handler.
 function NetworkService.bind(name: string, handler: Handler)
 	assert(RemoteDefinitions[name], `"{name}" is not in RemoteDefinitions`)
@@ -47,6 +59,8 @@ function NetworkService.Start()
 			warn(`[NetworkService] "{name}" has no handler`)
 		end
 	end
+
+	notice.Parent = folder
 
 	Players.PlayerRemoving:Connect(function(player: Player)
 		for _, limiter in limiters do

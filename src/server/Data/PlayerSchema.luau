@@ -1,16 +1,10 @@
 --!strict
 -- The shape of a player's saved data, and the steps that bring older saves up to date.
 
-export type PlacedStructure = {
-	id: string,
-	cell: number, -- Index from Grid.toIndex for the structure's lowest corner.
-	rotation: number, -- Quarter turns, 0 to 3.
-}
-
 export type Bunker = {
 	seed: number, -- Decides where ore is. Never send it to a client.
 	excavated: string, -- Serialized CellSet.
-	structures: { PlacedStructure },
+	layout: string, -- From BunkerLayout. Empty until the bunker is first saved.
 }
 
 export type PlayerData = {
@@ -27,7 +21,15 @@ export type PlayerData = {
 type Migration = (data: any) -> ()
 
 -- migrations[n] turns version n into version n + 1, in place. Never edit one that has shipped.
-local migrations: { Migration } = {}
+local migrations: { Migration } = {
+	-- 1 to 2: structures became a compact string. Nothing could be built in version 1.
+	function(data: any)
+		for _, bunker in data.bunkers do
+			bunker.structures = nil
+			bunker.layout = ""
+		end
+	end,
+}
 
 local PlayerSchema = {}
 
@@ -44,7 +46,7 @@ function PlayerSchema.newPlayer(
 		ownedTools = { startingToolId },
 		equippedTool = startingToolId,
 		backpack = {},
-		bunkers = { { seed = seed, excavated = "", structures = {} } },
+		bunkers = { { seed = seed, excavated = "", layout = "" } },
 		purchaseIds = {},
 	}
 end

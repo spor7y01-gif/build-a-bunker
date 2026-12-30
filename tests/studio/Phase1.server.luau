@@ -234,13 +234,13 @@ local function run()
 		table.insert(bots, bot)
 		check(
 			`stand-in {i} gets a plot`,
-			PlotService.assign(bot, { seed = 1, excavated = "", structures = {} })
+			PlotService.assign(bot, { seed = 1, excavated = "", layout = "" })
 		)
 	end
 	local extra: any = { UserId = -2000, Name = "Extra", DisplayName = "Extra" }
 	check(
 		"a 13th player gets none",
-		not PlotService.assign(extra, { seed = 1, excavated = "", structures = {} })
+		not PlotService.assign(extra, { seed = 1, excavated = "", layout = "" })
 	)
 	check("and would spawn in the hub", PlotService.getSpawn(extra) == WorldService.getHubSpawn())
 	table.insert(lines, `parts with every plot owned: {countParts(Workspace)}`)
