@@ -40,7 +40,7 @@ rojo serve                    # sync to Studio
 
 For the multi-client tests, build `rojo build test.project.json -o build/Test.rbxlx`, open it in Studio and
 run this in the command bar. Most take one to two minutes. Each prints PASSED or what failed.
-Use "Phase1" to "Phase7". "Phase4" and "Phase5" take about five minutes each:
+Use "Phase1" to "Phase8". "Phase4", "Phase5" and "Phase8" take about five minutes each:
 
 ```
 print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase3"))
@@ -92,6 +92,12 @@ CI runs all of the first block plus a `luau-lsp` type check. See `.github/workfl
 - **A player can have two bunkers.** Use `PlayerSchema.activeBunker(data)`, never `data.bunkers[1]`. Anything kept about a plot must notice when
   its owner opens the other one, for which `PlotService.getContents` changes.
 - **Pieces picked up go through `BoostService.collect`**, so that boosts count them.
+- **Who may visit and build** comes from `VisitRules` through `VisitService`, which hands the result to `PlotService`. Ask `VisitService.areFriends`
+  instead of Roblox, because it remembers.
+- **Players ask each other through `RequestService.ask`**, with our own words. Nothing in the game shows text a player wrote.
+- **Trades** move materials only, with `WalletService.exchange`. The deal and its versions are in `TradeDeal`.
+- **Quests** are entries in `QuestCatalog` that count a stat, contests entries in `ContestCatalog`. No streaks, and nothing that is lost by staying away.
+- **Statistics for us** go through `Telemetry` only: no names, texts, positions or other players, and nothing for who switched them off.
 - **Interface.** Colors, text sizes and spacing come from `UiTheme`, and components from `Ui/Widgets`. Every ScreenGui comes from
   `Widgets.screen`, which returns the gui and its scaled root. Lay out in the root, in units, and divide any `AbsoluteSize` by
   `Screen.factor()`. Large screens tell `Ui/Layers` when they open, and small ones read it to make room.

@@ -59,6 +59,7 @@ function RescueController.Start()
 			marker = Instance.new("BillboardGui")
 			marker.Name = "HelpMarker"
 			marker.AlwaysOnTop = true
+			marker.ResetOnSpawn = false
 			marker.MaxDistance = MARKER_STUDS
 			marker.Size = UDim2.fromOffset(150, 34)
 			marker.StudsOffset = Vector3.new(0, 4, 0)

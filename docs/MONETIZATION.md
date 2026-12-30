@@ -37,7 +37,7 @@ Developer products can be bought again.
 | Resource Boost | Every 4th piece picked up counts twice, for 30 minutes of play |
 | Server-Wide Resource Boost | The same for everyone in the server, for 15 minutes |
 | Repair Kit | Repairs everything in the bunker once, but not during a disaster |
-| Additional Daily Quests | Off sale until Phase 8 adds daily quests |
+| Additional Daily Quests | Three more quests, which stay until they are done. At most three can wait |
 
 Cash bundles and resource boosts were ruled out in the first version of this document. The Phase 7 request asks for them, so they
 are here and kept small. Tools and bunker tiers still need their level and depth.
@@ -79,8 +79,8 @@ are here and kept small. Tools and bunker tiers still need their level and depth
 - **A pass or product:** an entry in `MonetizationConfig`. A new kind of reward also needs a giver in `PurchaseService`.
 - **A collection:** an entry in `CosmeticCatalog`, its colors in `AssetStyles`, and a pass that grants it. Everything else follows.
 - **A look:** an entry in `LookCatalog` and a pass that grants it.
-- **Daily quests (Phase 8):** call `PurchaseService.setReward("Quests", ...)` in an `Init`, and take `comingSoon` off `ExtraQuests`. The giver
-  gets the player and the reward, writes to their data, and must not yield.
+- **A new kind of reward:** call `PurchaseService.setReward(...)` in an `Init`, as `QuestService` does. The giver gets the player and the reward,
+  writes to their data, and must not yield.
 
 ## Trying it without Robux
 

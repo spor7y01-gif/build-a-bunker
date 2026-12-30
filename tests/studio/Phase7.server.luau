@@ -110,10 +110,7 @@ local function run()
 	command(a, "MockPurchase", "Nope")
 	command(a, "MockPurchase", 5)
 	command(a, "MockPurchase")
-	command(a, "MockPurchase", "ExtraQuests")
-	check("unknown and unfinished offers give nothing", #dataOf(a).purchaseIds == 0)
-	check("not even with a receipt", not Marketplace.mockReceipt(a.UserId, "ExtraQuests", "q"))
-	check("which is not marked as done", #dataOf(a).purchaseIds == 0)
+	check("unknown offers give nothing", #dataOf(a).purchaseIds == 0)
 
 	-- Receipts
 	local small = 250

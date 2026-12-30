@@ -91,6 +91,7 @@ function TutorialController.Start()
 	marker.Name = "Marker"
 	marker.Adornee = anchor
 	marker.AlwaysOnTop = true
+	marker.ResetOnSpawn = false
 	marker.Size = UDim2.fromOffset(150, 34)
 	marker.StudsOffsetWorldSpace = MARKER_UP
 	marker.Enabled = false

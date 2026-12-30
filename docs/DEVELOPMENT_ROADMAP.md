@@ -107,7 +107,7 @@ covers the rules and passes.
 - [x] Every page looked at or measured on a PC window, two phones, a tablet and a simulated Xbox
 - [ ] Use every menu on a real phone and with a real gamepad
 - [x] Phase 7 connects the premium shop and the second bunker
-- [ ] Phase 8 connects daily and weekly quests, and leaderboards over all servers
+- [x] Phase 8 connects daily and weekly quests, and leaderboards over all servers
 
 **Exit check:** every menu works on a phone, a gamepad and a PC.
 
@@ -119,14 +119,25 @@ covers the rules and passes.
 - [x] Storefront with previews, live prices, ownership and thanks after delivery
 - [ ] Create the passes and products on the Creator Dashboard, following `MONETIZATION_SETUP.md`. Only Jaden can do this
 - [ ] Test with real ids in a private published place
-- [ ] Phase 8 connects Additional Daily Quests
+- [x] Phase 8 connects Additional Daily Quests
 
 **Exit check:** test purchases are granted once each, including when the player leaves mid-purchase. The `Phase7` test covers this with the
 pretend shop and passes. Roblox's own shop is not tested yet.
 
 ## Phase 8: Social play and reasons to return
 
-- Shared shelter rewards, rescue, trading, ratings, showcase, leaderboards, quests, onboarding, analytics
+- [x] Visiting choices for everyone, friends or invited players, and separate rights for helpers
+- [x] Rewards for sheltering together, and helping up players who went down
+- [x] Trading of materials, star ratings, the showcase in the hub, and sharing blueprints
+- [x] Daily and weekly quests, six achievement collections, disaster discovery and trophies
+- [x] Leaderboards of this server, all servers and friends
+- [x] Contests, hard mode and a practice drill
+- [x] A tutorial of nine steps from the first dig to the first disaster, which can be skipped and taken up again
+- [x] Statistics about how the game is played, with a setting to switch them off
+- [ ] Try friends, invitations, leaderboards over all servers and statistics in a private published place
+- [ ] Measure a full server of 12 real players in a disaster
+- [ ] Balance quests, contests and shared rewards with real players
+- [ ] Have new players try the tutorial
 
 **Exit check:** a full server, including a disaster, stays within the performance budget.
 

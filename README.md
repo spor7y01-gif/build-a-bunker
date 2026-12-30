@@ -2,9 +2,9 @@
 
 A multiplayer Roblox game about digging out, building and defending an underground bunker.
 
-The shared world, digging, building, the economy, tools and levels work. Saving works against a stand-in store and
-has not been tried with Roblox's real one. Five disasters strike the server. Machines matter only in
-those so far; see the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
+Digging, building, the economy, disasters, bunker systems, visits, trading and quests work in Studio. Saving, purchases,
+leaderboards over all servers and statistics have only been tried with stand-ins, because the real ones need a
+published place. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Set up
 
