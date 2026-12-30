@@ -4,6 +4,7 @@
 
 local EconomyConfig = require("../Config/EconomyConfig")
 local LifeSupportConfig = require("../Config/LifeSupportConfig")
+local SettingsRules = require("../Util/SettingsRules")
 
 export type RemoteDefinition = {
 	burst: number,
@@ -208,6 +209,16 @@ local definitions: { [string]: RemoteDefinition } = {
 	UpgradeBunker = { burst = 3, perSecond = 1, validate = noArguments },
 
 	ClaimDaily = { burst = 2, perSecond = 0.5, validate = noArguments },
+
+	-- Setting, value. Changes how the game looks, sounds or moves for this player.
+	SetSetting = {
+		burst = 12,
+		perSecond = 5,
+		validate = function(...: any): boolean
+			local id, value = ...
+			return select("#", ...) == 2 and SettingsRules.isValid(id, value)
+		end,
+	},
 
 	-- Takes back the player's own last building action.
 	UndoBuild = {

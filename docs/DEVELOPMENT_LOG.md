@@ -2,6 +2,64 @@
 
 Newest entry first.
 
+## 2026-12-30: Phase 6, the interface
+
+**Added**
+
+- A design system: `UiTheme` for colors, sizes and spacing, `Widgets` for components, `Icons` drawn from shapes, `Tooltip`, `Toasts`,
+  and `Screen`, which scales everything to the device and keeps it in the safe area.
+- A main menu with the bunker selection, and a menu window with 13 pages in four sections.
+- Item and disaster encyclopedias that fill themselves from the catalogs, with search, sorting, filters, pictures and details.
+- Quests (next step, daily reward, closest achievements), achievements, leaderboards of this server, and a profile for each player.
+- Settings that are saved. Save format version 6, with a migration.
+- The HUD, build catalog, disaster warning, results, meters and goal card in the new style. The results have a Repair button.
+- 11 Lune tests, and the `Phase6` multi-client test.
+
+**Decisions, all easy to change**
+
+- The menu is one window, so two menus can never overlap. The HUD hides behind it, and a disaster's countdown moves into it.
+- Hiding the goal card is now a setting, and the goal stays on the Quests page.
+- Daily rewards moved from the Bunker page to Quests.
+- The disaster encyclopedia hides nothing, because knowing what helps is part of the game.
+
+**Waits for another phase**
+
+- Phase 7: prices and purchases in the premium shop (`Shop.connect`), and the second bunker (`TitleController.refresh`). Until then
+  every product says Not on sale.
+- Phase 8: daily and weekly quests, leaderboards over all servers, and trading between players. The first two say so on their pages. Trading has no screen yet.
+- Icons of our own, once they are uploaded, replace the shapes in `Ui/Icons`.
+
+**Fixed on the way**
+
+- `Phase3` sometimes failed, because the autosave of another player used up a simulated failure or wrote the bunker's water in the
+  middle of a comparison. The test now fails only the save it means, and compares only what a cheater could want.
+
+**Checked in Studio, with the stand-in store**
+
+- `Phase1` to `Phase6` pass. `Phase3` passed three times in a row after its fix, the others once.
+- By eye on a PC window: the main menu, all 13 pages, the HUD, build catalog, an earthquake with warning, results and repair button,
+  buying a tool upgrade, claiming the daily reward, larger text and solid panels.
+- A script opened every page on two phones, each on its side and upright, a tablet and a simulated Xbox, partly with the largest
+  text, and looked for text that does not fit and things outside the screen. By eye there: some pages, building, a flood and its results.
+- By eye on a tablet and a simulated Xbox: one page each. Opening the menu with a simulated gamepad selects a button.
+
+**Checked outside Studio**
+
+- 118 Lune tests, formatting, lint, type check and both builds.
+
+**Not checked**
+
+- **A real phone and a real gamepad.** Studio shows sizes, not how it feels to tap, or whether the D-pad moves well between buttons.
+- Whether sound effects follow the volume setting by ear.
+- Frame rate on a slow phone with the encyclopedia open.
+- Leaderboards and profiles of other players by eye.
+
+**To do in Studio**
+
+1. Press Play and look at the main menu, then every page of the menu.
+2. In Test, use the device emulator to try a phone, and plug in a gamepad if you have one. Say which button is hard to reach.
+3. Open Settings, change the size of the text and the sound, and see if both do what you expect.
+
 ## 2026-12-30: Phase 5, bunker systems
 
 **Added**

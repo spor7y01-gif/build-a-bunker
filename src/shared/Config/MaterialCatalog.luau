@@ -4,6 +4,8 @@
 export type Material = {
 	id: string,
 	displayName: string,
+	description: string,
+	rarity: "Common" | "Uncommon" | "Rare" | "Epic", -- How special it is, for the index.
 	colorHex: string,
 	-- "Haul" always takes backpack space. "Resource" goes to the bunker's storage first, and only what
 	-- does not fit there takes backpack space.
@@ -23,6 +25,8 @@ local materials: { Material } = {
 	{
 		id = "Dirt",
 		displayName = "Dirt",
+		description = "Fills the first layers. Worth little, but there is plenty.",
+		rarity = "Common",
 		colorHex = "#9C6B3F",
 		group = "Haul",
 		hardness = 2,
@@ -35,6 +39,8 @@ local materials: { Material } = {
 	{
 		id = "Clay",
 		displayName = "Clay",
+		description = "Heavy and sticky. Starts where the dirt ends.",
+		rarity = "Common",
 		colorHex = "#C9784E",
 		group = "Haul",
 		hardness = 4,
@@ -47,6 +53,8 @@ local materials: { Material } = {
 	{
 		id = "Stone",
 		displayName = "Stone",
+		description = "The solid rock of the deep. Turns timber walls into concrete.",
+		rarity = "Common",
 		colorHex = "#7F8A99",
 		group = "Resource",
 		hardness = 8,
@@ -59,6 +67,8 @@ local materials: { Material } = {
 	{
 		id = "Copper",
 		displayName = "Copper Ore",
+		description = "Sell it, or smelt three into Metal.",
+		rarity = "Uncommon",
 		colorHex = "#E08A4B",
 		group = "Haul",
 		hardness = 6,
@@ -71,6 +81,8 @@ local materials: { Material } = {
 	{
 		id = "Iron",
 		displayName = "Iron Ore",
+		description = "Sell it, or smelt one into Metal.",
+		rarity = "Uncommon",
 		colorHex = "#D9C7B8",
 		group = "Haul",
 		hardness = 12,
@@ -83,6 +95,8 @@ local materials: { Material } = {
 	{
 		id = "GlowCrystal",
 		displayName = "Glow Crystal",
+		description = "Shines in the deepest rock. Sells for more than anything else.",
+		rarity = "Rare",
 		colorHex = "#5CF2E3",
 		group = "Haul",
 		hardness = 24,
@@ -95,6 +109,8 @@ local materials: { Material } = {
 	{
 		id = "Wood",
 		displayName = "Wood",
+		description = "Old roots and beams. Needed for furniture and the first bunker upgrade.",
+		rarity = "Common",
 		colorHex = "#C08A4E",
 		group = "Resource",
 		hardness = 2,
@@ -107,6 +123,8 @@ local materials: { Material } = {
 	{
 		id = "Scrap",
 		displayName = "Scrap",
+		description = "Bits of old machines. Builds new ones, upgrades tools and burns as fuel.",
+		rarity = "Common",
 		colorHex = "#B5523B",
 		group = "Resource",
 		hardness = 4,
@@ -119,6 +137,8 @@ local materials: { Material } = {
 	{
 		id = "Supplies",
 		displayName = "Supplies",
+		description = "Sealed crates of food and water. Fills your stores.",
+		rarity = "Rare",
 		colorHex = "#6FBF5B",
 		group = "Resource",
 		hardness = 4,
@@ -131,6 +151,8 @@ local materials: { Material } = {
 	{
 		id = "Metal",
 		displayName = "Metal",
+		description = "Made by smelting at the Resource Exchange. Strong machines need it.",
+		rarity = "Uncommon",
 		colorHex = "#A9B9C9",
 		group = "Resource",
 		hardness = 1,

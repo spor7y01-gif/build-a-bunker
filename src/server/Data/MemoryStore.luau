@@ -12,8 +12,8 @@ export type MemoryStore = {
 	read: (key: string) -> Record?,
 	write: (key: string, record: Record?) -> (),
 	-- The next `count` calls error. With `afterWriting`, they change the store first, as happens when
-	-- only the answer is lost.
-	failNext: (count: number, afterWriting: boolean?) -> (),
+	-- only the answer is lost. Calls for the keys in `except` neither fail nor count.
+	failNext: (count: number, afterWriting: boolean?, except: { string }?) -> (),
 	calls: () -> number,
 }
 
@@ -23,6 +23,7 @@ function MemoryStore.new(encode: (value: any) -> string, decode: (text: string) 
 	local texts: { [string]: string } = {}
 	local failures = 0
 	local failAfterWriting = false
+	local spared: { string } = {}
 	local calls = 0
 
 	local function read(key: string): Record?
@@ -37,7 +38,7 @@ function MemoryStore.new(encode: (value: any) -> string, decode: (text: string) 
 		backend = {
 			update = function(key: string, transform: (old: Record?) -> Record?, _userId: number)
 				calls += 1
-				local failing = failures > 0
+				local failing = failures > 0 and not table.find(spared, key)
 				if failing then
 					failures -= 1
 				end
@@ -55,9 +56,10 @@ function MemoryStore.new(encode: (value: any) -> string, decode: (text: string) 
 		},
 		read = read,
 		write = write,
-		failNext = function(count: number, afterWriting: boolean?)
+		failNext = function(count: number, afterWriting: boolean?, except: { string }?)
 			failures = count
 			failAfterWriting = afterWriting == true
+			spared = except or {}
 		end,
 		calls = function(): number
 			return calls

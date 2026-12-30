@@ -18,6 +18,7 @@ local SaveBackend = require(script.Parent.Parent.Data.SaveBackend)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
 local ProgressService = require(script.Parent.ProgressService)
+local SettingsService = require(script.Parent.SettingsService)
 local SpawnService = require(script.Parent.SpawnService)
 local ToolService = require(script.Parent.ToolService)
 local WalletService = require(script.Parent.WalletService)
@@ -151,6 +152,7 @@ local function onJoin(player: Player)
 	session.canSave = status == "Loaded"
 	session.data = playerData
 
+	SettingsService.open(player, playerData)
 	WalletService.open(player, playerData)
 	local hasPlot = PlotService.assign(player, playerData.bunkers[1])
 	if session.ended then
@@ -178,6 +180,7 @@ local function onLeave(player: Player)
 	end
 	-- Writes the bunker into the data. None of this yields, so nothing can change it afterwards.
 	PlotService.release(player)
+	SettingsService.close(player)
 	ToolService.close(player)
 	ProgressService.close(player)
 	WalletService.close(player)

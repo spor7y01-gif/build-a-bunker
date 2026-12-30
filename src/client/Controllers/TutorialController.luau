@@ -7,59 +7,52 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ProgressionConfig = require(Shared.Config.ProgressionConfig)
-local WorldConfig = require(Shared.Config.WorldConfig)
+local UiTheme = require(Shared.Config.UiTheme)
 local Progression = require(Shared.Util.Progression)
-local DeviceController = require(script.Parent.DeviceController)
+local Preferences = require(script.Parent.Parent.Preferences)
+local Layers = require(script.Parent.Parent.Ui.Layers)
 local Widgets = require(script.Parent.Parent.Ui.Widgets)
+local DeviceController = require(script.Parent.DeviceController)
+local HudController = require(script.Parent.HudController)
 
-local palette = WorldConfig.palette
+local color = UiTheme.color
 local localPlayer = Players.LocalPlayer
 
 local TutorialController = { Name = "TutorialController" }
 
 function TutorialController.Start()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
-	local gui = Widgets.screen(playerGui, "Tutorial")
-	local card = Widgets.panel(gui, "Card")
+	local gui, root = Widgets.screen(playerGui, "Tutorial")
+	local card = Widgets.panel(root, "Card")
 	card.AnchorPoint = Vector2.new(0, 0.5)
 	card.Position = UDim2.new(0, 12, 0.45, 0)
 	card.Size = UDim2.fromOffset(220, 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	Widgets.padding(card, 12, 10)
-	local layout = Instance.new("UIListLayout")
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 4)
-	layout.Parent = card
-
-	local function line(order: number, size: number, colorHex: string): TextLabel
-		local label = Widgets.text(card, size)
-		label.LayoutOrder = order
-		label.Size = UDim2.fromScale(1, 0)
-		label.AutomaticSize = Enum.AutomaticSize.Y
-		label.TextColor3 = Color3.fromHex(colorHex)
-		return label
-	end
-	local title = line(1, 17, palette.lamp)
-	title.FontFace = Font.fromEnum(Enum.Font.GothamBold)
-	local detail = line(2, 14, palette.cream)
-	local reward = line(3, 14, palette.leafLight)
-	local hide = Widgets.button(card, "Hide tips", palette.concrete)
-	hide.LayoutOrder = 4
-	hide.TextSize = 13
+	Widgets.column(card, 4)
+	local title = Widgets.line(card, 1, UiTheme.text.label, "Bold", color.heading)
+	local detail = Widgets.line(card, 2, UiTheme.text.small)
+	local reward = Widgets.line(card, 3, UiTheme.text.small, nil, color.good)
+	local bar = Widgets.bar(card, 6)
+	bar.track.LayoutOrder = 4
+	local hide = Widgets.button(card, "Hide", color.neutral)
+	hide.LayoutOrder = 5
+	hide.TextSize = UiTheme.text.small
 	hide.Size = UDim2.new(1, 0, 0, 32)
 
-	local hidden = false
 	local function refresh()
 		local index = localPlayer:GetAttribute("TutorialStep") :: number? or 0
 		local step = ProgressionConfig.tutorial[index]
-		local build = playerGui:FindFirstChild("Build") :: ScreenGui?
-		local menu = playerGui:FindFirstChild("Menu") :: ScreenGui?
 		local disaster = playerGui:FindFirstChild("Disaster") :: any
-		local warned = disaster ~= nil and disaster.Warning.Visible
+		local warned = disaster ~= nil and disaster.Root.Warning.Visible
 		-- The build catalog, disaster warnings and the menu need this part of a small screen.
-		local covered = (menu and menu.Enabled)
-			or (DeviceController.current() == "Touch" and (warned or (build and build.Enabled)))
-		gui.Enabled = step ~= nil and not hidden and not covered
+		local covered = Layers.isOpen("Menu")
+			or Layers.isOpen("Title")
+			or (
+				DeviceController.current() == "Touch"
+				and (warned or Layers.isOpen("Build") or Layers.isOpen("Results"))
+			)
+		gui.Enabled = step ~= nil and Preferences.isOn("ShowTips") and not covered
 		if step then
 			local value = localPlayer:GetAttribute(`Stat_{step.stat}`) :: number? or 0
 			title.Text = if step.goal > 1
@@ -70,21 +63,24 @@ function TutorialController.Start()
 				cash = step.reward.cash,
 				materials = step.reward.materials,
 			})}`
+			bar.track.Visible = step.goal > 1
+			bar.set(value / step.goal, color.good)
 		end
 	end
 	hide.Activated:Connect(function()
-		hidden = true
-		refresh()
+		Preferences.set("ShowTips", false)
+		HudController.say("Hidden. Your goals are in the menu, under Quests.", "Good")
 	end)
 	localPlayer.AttributeChanged:Connect(refresh)
 	DeviceController.Changed:Connect(refresh)
-	for _, name in { "Build", "Menu" } do
-		local other = playerGui:WaitForChild(name) :: ScreenGui
-		other:GetPropertyChangedSignal("Enabled"):Connect(refresh)
-	end
+	Layers.Changed:Connect(refresh)
 	task.spawn(function()
 		local disaster = playerGui:WaitForChild("Disaster") :: any
-		disaster:WaitForChild("Warning"):GetPropertyChangedSignal("Visible"):Connect(refresh)
+		disaster
+			:WaitForChild("Root")
+			:WaitForChild("Warning")
+			:GetPropertyChangedSignal("Visible")
+			:Connect(refresh)
 	end)
 	refresh()
 end

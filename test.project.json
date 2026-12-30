@@ -77,6 +77,9 @@
         },
         "Phase5": {
           "$path": "tests/studio/Phase5.server.luau"
+        },
+        "Phase6": {
+          "$path": "tests/studio/Phase6.server.luau"
         }
       }
     },

@@ -14,6 +14,7 @@ local NetworkController = require(script.Parent.Controllers.NetworkController)
 local PlotController = require(script.Parent.Controllers.PlotController)
 local RepairController = require(script.Parent.Controllers.RepairController)
 local SystemsController = require(script.Parent.Controllers.SystemsController)
+local TitleController = require(script.Parent.Controllers.TitleController)
 local ToolAnimationController = require(script.Parent.Controllers.ToolAnimationController)
 local TutorialController = require(script.Parent.Controllers.TutorialController)
 
@@ -31,5 +32,6 @@ Lifecycle.run({
 	MenuController,
 	TutorialController,
 	DisasterController,
+	TitleController,
 })
 NetworkController.send("ClientReady")

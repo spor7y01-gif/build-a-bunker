@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LifeSupportConfig = require(Shared.Config.LifeSupportConfig)
+local UiTheme = require(Shared.Config.UiTheme)
 local PlotSpace = require(Shared.Util.PlotSpace)
 
 export type Level = "Good" | "Low" | "Bad"
@@ -19,7 +20,11 @@ export type Reading = {
 	detail: string, -- What is going on and what to do, for the Systems tab.
 }
 
-local COLORS: { [Level]: string } = { Good = "#5CF27A", Low = "#FFD23F", Bad = "#FF6A52" }
+local COLORS: { [Level]: string } = {
+	Good = UiTheme.color.good,
+	Low = UiTheme.color.warn,
+	Bad = UiTheme.color.bad,
+}
 
 local localPlayer = Players.LocalPlayer
 

@@ -18,8 +18,10 @@ local Sky = require(script.Parent.Parent.Effects.Sky)
 local Strikes = require(script.Parent.Parent.Effects.Strikes)
 local Water = require(script.Parent.Parent.Effects.Water)
 local DisasterPanel = require(script.Parent.Parent.Ui.DisasterPanel)
+local Layers = require(script.Parent.Parent.Ui.Layers)
 local DeviceController = require(script.Parent.DeviceController)
 local HudController = require(script.Parent.HudController)
+local MenuController = require(script.Parent.MenuController)
 local NetworkController = require(script.Parent.NetworkController)
 
 type Disaster = DisasterCatalog.Disaster
@@ -41,7 +43,6 @@ local DisasterController = { Name = "DisasterController" }
 
 local state: Instance
 local panel: DisasterPanel.DisasterPanel
-local chip: TextButton
 local resultCount = 0
 
 local function secondsLeft(): number?
@@ -86,13 +87,10 @@ end
 
 -- The build catalog on a phone, the menu and the results need the place of the warning.
 local function isCovered(): boolean
-	local playerGui = localPlayer:FindFirstChild("PlayerGui")
-	local build = playerGui and playerGui:FindFirstChild("Build") :: ScreenGui?
-	local menu = playerGui and playerGui:FindFirstChild("Menu") :: ScreenGui?
-	local results = playerGui and playerGui:FindFirstChild("DisasterResults") :: ScreenGui?
-	return (menu ~= nil and menu.Enabled)
-		or (results ~= nil and results.Enabled)
-		or (build ~= nil and build.Enabled and DeviceController.current() == "Touch")
+	return Layers.isOpen("Title")
+		or Layers.isOpen("Menu")
+		or Layers.isOpen("Results")
+		or (Layers.isOpen("Build") and DeviceController.current() == "Touch")
 end
 
 local function refresh()
@@ -104,14 +102,20 @@ local function refresh()
 	if not disaster or phase == "Calm" then
 		panel.showWarning(nil)
 		panel.showNext(if left and not covered then `Next disaster in {clock(left)}` else nil)
-		chip.Visible = false
+		HudController.setAlert(nil, "#FFFFFF")
 		return
 	end
 	panel.showNext(nil)
 	local countdown = clock(left or 0)
-	chip.Visible = covered and phase ~= "Recovery"
-	chip.Text = countdown
-	chip.BackgroundColor3 = Color3.fromHex(disaster.colorHex)
+	-- The bar on a phone has room for the time alone.
+	local short = Layers.isOpen("Build") or Layers.isOpen("Results")
+	HudController.setAlert(
+		if not covered or phase == "Recovery"
+			then nil
+			elseif short then countdown
+			else `{disaster.displayName} {PHASE_WORDS[phase]} {countdown}`,
+		disaster.colorHex
+	)
 	if covered then
 		panel.showWarning(nil)
 		return
@@ -201,6 +205,15 @@ local function count(number: number, word: string): string
 	return if number == 1 then `1 {word}` else `{number} {word}s`
 end
 
+local function hideResults()
+	local selected = GuiService.SelectedObject
+	if selected and selected == panel.resultButton() then
+		GuiService.SelectedObject = nil
+	end
+	panel.hideResults()
+	Layers.set("Results", false)
+end
+
 local function showResult(result: any)
 	local disaster = DisasterRules.get(result.disasterId)
 	if not disaster then
@@ -253,10 +266,20 @@ local function showResult(result: any)
 		good = result.survived,
 		lines = lines,
 		reward = if result.rewardText then `+ {result.rewardText}` else nil,
+		canRepair = result.damaged > 0,
 	})
+	Layers.set("Results", true)
+	-- Only when it takes nothing out of the player's hands.
+	if
+		DeviceController.current() == "Gamepad"
+		and not GuiService.SelectedObject
+		and not Layers.isOpen("Build")
+	then
+		GuiService.SelectedObject = panel.resultButton()
+	end
 	task.delay(RESULT_SECONDS, function()
 		if shownNow == resultCount then
-			panel.hideResults()
+			hideResults()
 		end
 	end)
 end
@@ -273,15 +296,19 @@ local effects: { [string]: (...any) -> () } = {
 }
 
 function DisasterController.Start()
-	panel = DisasterPanel.new(localPlayer:WaitForChild("PlayerGui"), function()
-		panel.hideResults()
-		GuiService.SelectedObject = nil
-	end)
+	panel = DisasterPanel.new(localPlayer:WaitForChild("PlayerGui"), {
+		close = hideResults,
+		repair = function()
+			hideResults()
+			MenuController.open("Bunker")
+		end,
+	})
 	panel.onHeight(HudController.setTop)
-	chip = HudController.addButton("DisasterTime", "", "#FFFFFF")
-	chip.Selectable = false
-	chip.AutoButtonColor = false
-	chip.Visible = false
+	Layers.Changed:Connect(function()
+		if state then
+			refresh()
+		end
+	end)
 
 	Sky.start()
 	Water.start()

@@ -1,5 +1,5 @@
 --!strict
--- Shows how a bunker is doing: small meters on screen while the player is in it, and the Systems tab of
+-- Shows how a bunker is doing: small meters on screen while the player is in it, and the Systems page of
 -- the menu, where machines are switched and stores are filled. Every number comes from the server.
 
 local Players = game:GetService("Players")
@@ -8,13 +8,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LifeSupportConfig = require(Shared.Config.LifeSupportConfig)
 local MachineStatusCatalog = require(Shared.Config.MachineStatusCatalog)
-local WorldConfig = require(Shared.Config.WorldConfig)
+local UiTheme = require(Shared.Config.UiTheme)
 local BunkerLayout = require(Shared.Util.BunkerLayout)
 local BunkerSystems = require(Shared.Util.BunkerSystems)
 local MachineFacts = require(Shared.Util.MachineFacts)
 local Progression = require(Shared.Util.Progression)
 local BunkerReadings = require(script.Parent.Parent.BunkerReadings)
+local Preferences = require(script.Parent.Parent.Preferences)
+local Layers = require(script.Parent.Parent.Ui.Layers)
 local MenuPanel = require(script.Parent.Parent.Ui.MenuPanel)
+local Tooltip = require(script.Parent.Parent.Ui.Tooltip)
 local Widgets = require(script.Parent.Parent.Ui.Widgets)
 local NetworkController = require(script.Parent.NetworkController)
 
@@ -27,14 +30,14 @@ local ONLY_WHEN_LOW = { Water = true, Food = true, Heat = true }
 local MOST_PROBLEMS = 3
 local HELPINGS = LifeSupportConfig.mostHelpings
 
-local palette = WorldConfig.palette
+local color = UiTheme.color
 local localPlayer = Players.LocalPlayer
 
 local SystemsController = { Name = "SystemsController" }
 
 local pressed: (() -> ())? = nil
 
-type Meter = { frame: Frame, name: TextLabel, value: TextLabel, fill: Frame }
+type Meter = { frame: Frame, value: TextLabel, bar: Widgets.Bar }
 
 local function newMeter(parent: Instance, name: string, order: number): Meter
 	local frame = Instance.new("Frame")
@@ -44,65 +47,58 @@ local function newMeter(parent: Instance, name: string, order: number): Meter
 	frame.Size = UDim2.new(1, 0, 0, METER_HEIGHT)
 	frame.Visible = false
 	frame.Parent = parent
-	local label = Widgets.text(frame, 13)
+	local label = Widgets.text(frame, UiTheme.smallestText)
 	label.Text = name
 	label.Size = UDim2.new(1, 0, 0, 16)
-	local value = Widgets.text(frame, 13)
+	local value = Widgets.text(frame, UiTheme.smallestText, "Bold")
 	value.Name = "Value"
 	value.Size = UDim2.new(1, 0, 0, 16)
 	value.TextXAlignment = Enum.TextXAlignment.Right
-	value.FontFace = Font.fromEnum(Enum.Font.GothamBold)
-	local track = Instance.new("Frame")
-	track.Position = UDim2.fromOffset(0, 17)
-	track.Size = UDim2.new(1, 0, 0, 4)
-	track.BackgroundColor3 = Color3.fromHex(palette.darkMetal)
-	Widgets.rounded(track, 2)
-	track.Parent = frame
-	local fill = Instance.new("Frame")
-	Widgets.rounded(fill, 2)
-	fill.Parent = track
-	return { frame = frame, name = label, value = value, fill = fill }
+	local bar = Widgets.bar(frame, 4)
+	bar.track.Position = UDim2.fromOffset(0, 17)
+	return { frame = frame, value = value, bar = bar }
 end
 
 local function buildMeters()
-	local gui = Widgets.screen(localPlayer:WaitForChild("PlayerGui"), "Systems")
-	local card = Instance.new("TextButton")
+	local _, root = Widgets.screen(localPlayer:WaitForChild("PlayerGui"), "Systems")
+	local card = Widgets.button(root, "", color.surface)
 	card.Name = "Meters"
-	card.Text = ""
 	card.AutoButtonColor = false
-	card.BackgroundColor3 = Color3.fromHex(palette.bedrock)
-	card.BackgroundTransparency = 0.25
+	Widgets.seeThrough(card, 0.2)
 	-- The right edge is free between the player list and the jump button.
 	card.AnchorPoint = Vector2.new(1, 0.5)
 	card.Position = UDim2.new(1, -10, 0.48, 0)
 	card.Size = UDim2.fromOffset(128, 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.Visible = false
-	Widgets.rounded(card, 10)
 	Widgets.padding(card, 10, 6)
-	local layout = Instance.new("UIListLayout")
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 3)
-	layout.Parent = card
-	card.Parent = gui
+	Widgets.column(card, 3)
+	Tooltip.attach(card, "How the bunker you are in is doing. Press for the details.")
 	card.Activated:Connect(function()
 		if pressed then
 			pressed()
 		end
 	end)
 
-	local faults = Widgets.text(card, 13)
+	local faults = Widgets.text(card, UiTheme.smallestText, "Bold")
 	faults.Name = "Faults"
 	faults.LayoutOrder = 0
 	faults.Size = UDim2.new(1, 0, 0, 18)
-	faults.FontFace = Font.fromEnum(Enum.Font.GothamBold)
-	faults.TextColor3 = Color3.fromHex(BunkerReadings.COLORS.Bad)
+	faults.TextColor3 = Color3.fromHex(color.bad)
 	local meters: { [string]: Meter } = {}
 	for order, name in METERS do
 		meters[name] = newMeter(card, name, order)
 	end
 
 	local function refresh()
+		if
+			not Preferences.isOn("ShowMeters")
+			or Layers.isOpen("Title")
+			or Layers.isOpen("Menu")
+		then
+			card.Visible = false
+			return
+		end
 		local plotId = BunkerReadings.plotHere()
 		local contents = if plotId then BunkerReadings.contents(plotId) else nil
 		if not contents or contents:GetAttribute("Sys_Air") == nil then
@@ -129,16 +125,16 @@ local function buildMeters()
 			meter.frame.Visible = visible
 			if visible then
 				shown = true
-				local color = Color3.fromHex(BunkerReadings.COLORS[reading.level])
+				local level = BunkerReadings.COLORS[reading.level]
 				meter.value.Text = reading.value
-				meter.value.TextColor3 = color
-				meter.fill.BackgroundColor3 = color
-				meter.fill.Size = UDim2.fromScale(reading.share, 1)
+				meter.value.TextColor3 = Color3.fromHex(level)
+				meter.bar.set(reading.share, level)
 			end
 		end
 		card.Visible = shown
 	end
 
+	Layers.Changed:Connect(refresh)
 	task.spawn(function()
 		while true do
 			refresh()
@@ -187,7 +183,7 @@ function SystemsController.buildTab(tab: MenuPanel.Tab): () -> ()
 			if name == first then
 				table.insert(buttons, {
 					name = supply.id,
-					colorHex = palette.hazard,
+					colorHex = color.accent,
 					press = function()
 						local plotId = plot()
 						if plotId then
@@ -249,7 +245,7 @@ function SystemsController.buildTab(tab: MenuPanel.Tab): () -> ()
 		return tab.row(`Machine{index}`, nil, {
 			{
 				name = "Switch",
-				colorHex = palette.leafLight,
+				colorHex = color.positive,
 				press = function()
 					local machine = shown[index]
 					if machine then
