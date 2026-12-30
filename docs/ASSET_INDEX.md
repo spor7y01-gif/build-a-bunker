@@ -97,8 +97,8 @@ Sizes are width × height × depth in studs. A model has a few colliding parts, 
 | Asset id | Description | Status | Size | Parts | Materials | Looks | Moving pieces | Used by | Source and license |
 |---|---|---|---|---|---|---|---|---|---|
 | `model.RockChunk` | Small tumbled rock, used as the pickup for dirt, clay and stone. | made | 2.1 × 1.4 × 1.7 | 3 | SmoothPlastic | Stone, Dirt, Clay | None | Digging, resource collection | Original, project-owned |
-| `model.OreChunk` | Rock with bright ore showing through, used as the pickup for ores. | made | 1.6 × 1.5 × 1.7 | 4 | SmoothPlastic | Copper, Iron, GlowCrystal | None | Digging, resource collection | Original, project-owned |
-| `model.OreDeposit` | Nuggets that sit on the exposed face of an ore cell. | made | 5.7 × 4.9 × 1.5 | 5 | SmoothPlastic | Copper, Iron | None | Digging, exposed cell faces | Original, project-owned |
+| `model.OreChunk` | Rock with bright ore showing through, used as the pickup for ores. | made | 1.6 × 1.5 × 1.7 | 4 | SmoothPlastic | Copper, Iron, GlowCrystal, Wood, Scrap, Supplies | None | Digging, resource collection | Original, project-owned |
+| `model.OreDeposit` | Nuggets that sit on the exposed face of an ore cell. | made | 5.7 × 4.9 × 1.5 | 5 | SmoothPlastic | Copper, Iron, Wood, Scrap, Supplies | None | Digging, exposed cell faces | Original, project-owned |
 | `model.CrystalCluster` | Glowing crystal spikes that sit on the exposed face of a crystal cell. | made | 3.8 × 3.1 × 3.3 | 4 | SmoothPlastic | GlowCrystal | None | Digging, exposed cell faces | Original, project-owned |
 | `model.RubblePile` | Fallen rock that blocks a cell until it is cleared. | made | 7.2 × 4.8 × 6.4 | 6 | SmoothPlastic | Stone, Dirt, Clay | None | Ceiling collapse, disasters, repairs | Original, project-owned |
 

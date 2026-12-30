@@ -52,14 +52,18 @@ because structures must snap to exact cells and Terrain rounds edges off.
 **What is in each cell** is calculated from a secret per-bunker seed and the cell's position. Ore does
 not need to be saved, and clients learn what a cell holds only when it is exposed.
 
-| Material | From layer | Hardness | Sells for | Chance |
-|---|---|---|---|---|
-| Dirt | 1 | 2 | 1 | fills the layer |
-| Clay | 5 | 4 | 3 | fills the layer |
-| Stone | 11 | 8 | 6 | fills the layer |
-| Copper Ore | 3 | 6 | 12 | 8% |
-| Iron Ore | 9 | 12 | 30 | 6% |
-| Glow Crystal | 19 | 24 | 120 | 2% |
+| Material | Group | From layer | Hardness | Sells for | Costs | Chance |
+|---|---|---|---|---|---|---|
+| Dirt | haul | 1 | 2 | 1 | | fills the layer |
+| Clay | haul | 5 | 4 | 3 | | fills the layer |
+| Stone | resource | 11 | 8 | 6 | 14 | fills the layer |
+| Copper Ore | haul | 3 | 6 | 12 | | 8% |
+| Iron Ore | haul | 9 | 12 | 30 | | 6% |
+| Glow Crystal | haul | 19 | 24 | 120 | | 2% |
+| Wood | resource | 3 | 2 | 4 | 10 | 6% |
+| Scrap | resource | 3 | 4 | 4 | 10 | 5% |
+| Supplies | resource | 4 | 4 | 25 | 60 | 1.5% |
+| Metal | resource | made or bought | | 32 | 75 | |
 
 **Ceilings.** An open span wider than 4 cells needs a support pillar. An unsupported ceiling shows
 cracks and drops rubble during disasters, which blocks cells until they are cleared.
@@ -67,18 +71,28 @@ cracks and drops rubble during disasters, which blocks cells until they are clea
 **Ore and pickups.** Dug material drops where the cell was and is collected by walking near it. Only the owner
 and players they allow can collect it. A full backpack leaves it lying there, and a plot keeps the newest 24.
 
+## Economy
+
+- **Haul** is dug to be sold and always takes backpack space. **Resources** are for building: the bunker stores a
+  number of each, set by its tier and storage crates, and only what does not fit takes backpack space.
+- The **Sell Box** in every bunker pays 80%. The **Resource Exchange** in the hub pays full price, sells resources
+  and smelts: 1 Iron Ore, 3 Copper Ore or 6 Scrap make 1 Metal.
+- Buying always costs more than selling pays, so trading in circles loses money.
+- Players start with $50.
+
 ## Tools
 
-| Tool | Price | Power | Swing time |
-|---|---|---|---|
-| Rusty Shovel | free | 1 | 0.4 s |
-| Steel Shovel | 150 | 2 | 0.4 s |
-| Pickaxe | 900 | 4 | 0.4 s |
-| Power Drill | 6,000 | 5 | 0.2 s |
+| Tool | Price | Level | Power | Swing time | First upgrade |
+|---|---|---|---|---|---|
+| Rusty Shovel | free | 1 | 1 | 0.4 s | 40 |
+| Steel Shovel | 150 | 2 | 2 | 0.4 s | 120 |
+| Pickaxe | 900 + 4 Wood + 2 Metal | 5 | 4 | 0.4 s | 500 |
+| Power Drill | 6,000 + 12 Metal + 3 Supplies | 12 | 5 | 0.2 s | 2,500 |
+| Repair Wrench | 120 + 4 Scrap, from Phase 4 | 2 | 25 durability | 0.5 s | 100 |
 
-Swings to break a cell are its hardness divided by tool power, rounded up. With the Rusty Shovel a
-dirt cell takes 0.8 seconds, so the 100 cash still needed for the Steel Shovel is about 80 seconds of
-digging, plus trips to sell.
+Each tool has five upgrade levels. A level adds a quarter of the tool's own power, costs 1.8 times the one before, and
+takes 2 more Scrap. Swings to break a cell are its hardness divided by tool power, rounded up. The Tool Shop in the
+hub sells and upgrades tools.
 
 ## Building
 
@@ -92,16 +106,16 @@ So a cell can hold a floor, four walls, a lamp and a bed, but not two beds.
 - Selling returns 75%, rounded down, **to the plot's owner**, so a helper cannot profit from someone's bunker.
 - Undo takes back a player's own last 20 actions from the last 3 minutes and returns the full cost. It refuses
   if the structure has changed since, or if they may no longer build there.
-- Some structures unlock when the bunker has been dug to a certain layer.
+- Some structures unlock when the bunker reaches a tier and a layer. Helpers build with the owner's unlocks.
 - Walls, floors, ceilings, pillars, ladders and stairs can be upgraded:
 
 | Material | Cost of the upgrade | Durability |
 |---|---|---|
 | Timber | none, the starting material | × 1 |
-| Concrete | 2 × price and 2 Clay | × 2.5 |
-| Steel | 5 × price and 1 Iron Ore | × 5 |
+| Concrete | 2 × price and 2 Stone | × 2.5 |
+| Steel | 5 × price and 1 Metal | × 5 |
 
-Paint is free. The limit is 600 structures per bunker. A layout is saved as text, at five characters per
+Paint is free. The limit is 80 to 600 structures, depending on the bunker's tier. A layout is saved as text, at five characters per
 structure plus the names of the kinds used.
 
 | Action | Keyboard and mouse | Gamepad | Touch |
@@ -113,7 +127,8 @@ structure plus the names of the kinds used.
 | Stop | Q | B | Stop |
 | Undo | Z | X | Undo |
 | Catalog | Tab or mouse | Y | Items |
-| Open a door | E | X | Tap the prompt |
+| Open a door, shop or Sell Box | E | X | Tap the prompt |
+| Menu | M | D-pad down | Menu |
 
 ## Structures and survival systems
 
@@ -127,14 +142,14 @@ Only their prices, placement and looks work so far. The systems themselves come 
 | Ceiling, Floor | 3 | Covers one side of a cell. A floor also carries furniture |
 | Wall, Ladder, Doorway | 4 to 6 | Rooms and ways between them |
 | Stairs | 12 | Climbs one layer |
-| Stool, Wall Lamp, Table, Shelf, Bunk Bed | 6 to 30 | Furniture |
+| Stool, Wall Lamp, Table, Shelf, Bunk Bed | 6 to 30, some with 1 or 2 Wood | Furniture |
 | Support Pillar | 15 | Holds up the ceiling |
-| Storage Crate | 40 | 40 storage slots |
+| Storage Crate | 40 + 3 Wood | Stores 10 more of each resource |
 | Blast Door | 60 | Seals the entrance |
-| Vent Fan | 70 | +4 air, −2 power |
-| Hand-Crank Generator | 80 | +4 power |
-| Water Purifier | 350 + 2 Copper Ore, from layer 5 | +4 water, −3 power |
-| Mushroom Farm | 500 + 8 Dirt + 4 Clay, from layer 7 | +4 food, −1 power, −2 water |
+| Vent Fan | 70 + 2 Scrap, from tier 2 | +4 air, −2 power |
+| Hand-Crank Generator | 80 + 3 Scrap, from tier 2 | +4 power |
+| Water Purifier | 350 + 2 Metal + 4 Scrap, from tier 3 and layer 5 | +4 water, −3 power |
+| Mushroom Farm | 500 + 6 Wood + 1 Supplies, from tier 3 and layer 7 | +4 food, −1 power, −2 water |
 
 If power falls below zero, machines switch off starting with the most recently placed until it
 balances. Food and water give a small comfort bonus in normal play. They never kill a player who is
@@ -174,7 +189,21 @@ floods (deep pumping) and blackouts (stored power).
 ## Progression
 
 - **Depth** opens better ore and is the clearest long-term goal.
-- **Technology** unlocks structures with cash and materials rather than waiting.
+- **Levels** come from digging and from having more structures than ever before. They open better tools and tiers.
+- **Bunker tiers** give a bigger backpack, more storage, a higher structure limit and new structures:
+
+| Tier | Cost | Needs | Backpack | Storage of each | Structures |
+|---|---|---|---|---|---|
+| Dugout | | | 20 | 10 | 80 |
+| Shelter | 100 + 3 Wood | | 30 | 20 | 160 |
+| Bunker | 800 + 15 Wood + 10 Stone + 3 Metal | level 5, layer 5 | 45 | 40 | 300 |
+| Stronghold | 5,000 + 30 Stone + 15 Metal + 5 Supplies | level 12, layer 11 | 60 | 70 | 450 |
+| Underground City | 25,000 + 60 Stone + 40 Metal + 15 Supplies | level 22, layer 19 | 80 | 120 | 600 |
+
+- **The tutorial** is six small goals with rewards, in a card that can be hidden: dig, sell, build, upgrade to a Shelter,
+  get a second tool, reach layer 4. The first four bring a new player to their first upgrade within about a minute.
+- **Daily rewards** go through a list of seven. A missed day loses nothing and resets nothing.
+- **Achievements** pay once, for digging, depth, building, earning, tiers and tool upgrades.
 - **Quests** are three daily and three weekly, drawn from things players already do. Missing a day
   does not cost anything.
 - **Index** records every material, structure and disaster a player has met.
@@ -187,7 +216,7 @@ is warm light against cool rock, with orange and teal industrial details. Machin
 they are working, so a player can see a fault without opening a menu. Avoid photoreal textures and
 screens full of buttons.
 
-During play the screen shows only cash, backpack space, the four system meters and the disaster timer.
+During play the screen shows only cash, backpack space, the current tutorial goal, the four system meters and the disaster timer.
 
 ## Open questions
 

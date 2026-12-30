@@ -1,7 +1,7 @@
 # Monetization
 
 Nothing here is on sale. No products exist on the Creator Dashboard, and purchase code is planned for
-Phase 4.
+Phase 7.
 
 ## Principles
 
@@ -39,7 +39,7 @@ Furniture and seasonal cosmetic sets can be added later under the same principle
 - Use `MarketplaceService` only, and grant items only on the server.
 - Handle developer product receipts in one place. Roblox now offers
   [`BindReceiptHandler`](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService)
-  as the newer alternative to `ProcessReceipt`. Choose one when Phase 4 starts.
+  as the newer alternative to `ProcessReceipt`. Choose one when Phase 7 starts.
 - Record the receipt's purchase id in the player's saved data together with the reward. Confirm the
   receipt only after that save succeeds. If the player has left or the save fails, leave it
   unprocessed so that Roblox sends it again.
@@ -51,5 +51,5 @@ Furniture and seasonal cosmetic sets can be added later under the same principle
 
 ## Check before release
 
-Roblox changes these rules, so read the current policy pages again before Phase 4, and test every item
+Roblox changes these rules, so read the current policy pages again before Phase 7, and test every item
 with a second account.

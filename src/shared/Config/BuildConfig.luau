@@ -12,13 +12,10 @@ return table.freeze({
 	undoSteps = 20,
 	undoSeconds = 180,
 
-	-- Each structure is up to 32 parts, so this bounds what one bunker costs to draw.
+	-- Each structure is up to 32 parts, so this bounds what one bunker costs to draw. A bunker's tier
+	-- may allow fewer.
 	maxStructures = 600,
 
 	pickupReachStuds = 12,
 	maxPickups = 24, -- Per plot. The oldest disappears first.
-
-	-- Nothing can be sold for cash until Phase 3, so building could not be tried in Studio with the
-	-- normal starting cash. Never used in a published game.
-	studioStartingCash = 2000,
 })

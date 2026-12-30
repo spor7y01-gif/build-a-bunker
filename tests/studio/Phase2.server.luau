@@ -79,6 +79,10 @@ local function run()
 			return true
 		end)
 	)
+	-- Enough to try everything. Players really start with much less.
+	for _, player in { a, b, c } do
+		WalletService.grant(player, { cash = 2000, materials = {} })
+	end
 	-- A loose tool takes over two seconds to fall out of the world.
 	task.wait(4)
 	for _, player in { a, b, c } do
@@ -210,7 +214,7 @@ local function run()
 	local before = cash(a)
 	command(a, "UpgradeStructure", plot, wallId)
 	check("an upgrade needs materials", models(plot, "WallPanel")[1]:GetAttribute("Tier") == 1)
-	WalletService.grant(a, { cash = 0, materials = { Clay = 2 } })
+	WalletService.grant(a, { cash = 0, materials = { Stone = 2 } })
 	command(a, "UpgradeStructure", plot, wallId)
 	local function wallTier(): any
 		for _, model in models(plot, "WallPanel") do
@@ -337,19 +341,28 @@ local function run()
 	end
 	local bot: any = { UserId = -1, Name = "Bot", DisplayName = "Bot" }
 	local text = layout.encode()
+	local longestFrame = 0
+	local frames = game:GetService("RunService").Heartbeat:Connect(function(seconds: number)
+		longestFrame = math.max(longestFrame, seconds)
+	end)
 	local began = os.clock()
 	check(
 		"a heavily built plot loads",
-		PlotService.assign(bot, { seed = 5, excavated = open.serialize(), layout = text })
+		PlotService.assign(bot, { seed = 5, excavated = open.serialize(), layout = text, tier = 5 })
 	)
 	local seconds = os.clock() - began
+	-- The frame that finishes the load is only reported in the next one.
+	task.wait(0.2)
+	frames:Disconnect()
 	local botPlot = PlotService.getPlotId(bot) :: number
 	local big = PlotService.getContents(botPlot) :: any
 	Harness.note(
 		`heavy plot: {dug} cells dug, {#layout.all()} structures, {#text} characters saved, `
 			.. `{Harness.countParts(big.Cells)} cell parts, `
 			.. `{Harness.countParts(big.Structures)} structure parts, `
-			.. `{math.round(seconds * 1000)} ms to load`
+			.. `{math.round(seconds * 1000)} ms to load, longest frame {math.round(
+				longestFrame * 1000
+			)} ms`
 	)
 	PlotService.release(bot)
 end

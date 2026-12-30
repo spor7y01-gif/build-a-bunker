@@ -6,12 +6,24 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local MaterialCatalog = require(Shared.Config.MaterialCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local NetworkController = require(script.Parent.NetworkController)
 local Widgets = require(script.Parent.Parent.Ui.Widgets)
 
 local MESSAGE_SECONDS = 2.5
+local SAVE_MESSAGE_SECONDS = 9
+-- By the SaveState attribute that SessionService sets.
+local SAVE_WARNINGS: { [string]: { label: string, message: string } } = {
+	Unsaved = {
+		label = "Not saving",
+		message = "Your save could not be loaded, so this visit is not saved. "
+			.. "Your real bunker is safe. Rejoin in a few minutes to get it back.",
+	},
+	Retrying = {
+		label = "Save delayed",
+		message = "Your last save did not go through. We keep trying.",
+	},
+}
 
 local palette = WorldConfig.palette
 local localPlayer = Players.LocalPlayer
@@ -20,17 +32,18 @@ local HudController = { Name = "HudController" }
 
 local message: TextLabel
 local messageCount = 0
-local backpackPanel: Frame
+local backpackPressed: (() -> ())? = nil
+local closeMenus: (() -> ())? = nil
 
 -- Shows one line near the top of the screen. A new line replaces the last one.
-function HudController.say(text: string, kind: string)
+function HudController.say(text: string, kind: string, seconds: number?)
 	messageCount += 1
 	local count = messageCount
 	message.Text = text
 	message.BackgroundColor3 =
 		Color3.fromHex(if kind == "Bad" then "#8C2F2A" else palette.darkMetal)
 	message.Visible = true
-	task.delay(MESSAGE_SECONDS, function()
+	task.delay(seconds or MESSAGE_SECONDS, function()
 		if count == messageCount then
 			message.Visible = false
 		end
@@ -46,72 +59,43 @@ local function chip(parent: Instance, order: number, colorHex: string): TextButt
 	return button
 end
 
-local function buildBackpack(gui: ScreenGui, toggle: TextButton)
-	local panel = Widgets.panel(gui, "Backpack")
-	backpackPanel = panel
-	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.new(0.5, 0, 0, 58)
-	panel.Size = UDim2.fromOffset(250, 0)
-	panel.AutomaticSize = Enum.AutomaticSize.Y
-	panel.Visible = false
-	Widgets.padding(panel, 10, 10)
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 4)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = panel
-	local empty = Widgets.text(panel, 15)
-	empty.Size = UDim2.new(1, 0, 0, 30)
-	empty.Text = "Empty. Dig something up."
-
+local function watchBackpack(toggle: TextButton)
 	local function refresh()
 		local used = localPlayer:GetAttribute("BackpackUsed") :: number? or 0
 		local capacity = localPlayer:GetAttribute("BackpackCapacity") :: number? or 0
-		toggle.Text = `Backpack {used}/{capacity}`
-		toggle.BackgroundColor3 =
-			Color3.fromHex(if used >= capacity then palette.hazard else palette.concrete)
-		empty.Visible = used == 0
-		for _, material in MaterialCatalog do
-			local count = localPlayer:GetAttribute(`Material_{material.id}`) :: number? or 0
-			local row: any = panel:FindFirstChild(material.id)
-			if row then
-				row.Visible = count > 0
-				row.Count.Text = `{count} {material.displayName}`
-			end
+		toggle.Text = `Bag {used}/{capacity}`
+		toggle.BackgroundColor3 = Color3.fromHex(
+			if used >= capacity and capacity > 0 then palette.hazard else palette.concrete
+		)
+	end
+	localPlayer:GetAttributeChangedSignal("BackpackUsed"):Connect(refresh)
+	localPlayer:GetAttributeChangedSignal("BackpackCapacity"):Connect(refresh)
+	refresh()
+	toggle.Activated:Connect(function()
+		if backpackPressed then
+			backpackPressed()
+		end
+	end)
+end
+
+-- Stays on screen while something is wrong with saving, and explains it when pressed.
+local function watchSaving(warning: TextButton)
+	local function explain()
+		local state = localPlayer:GetAttribute("SaveState")
+		if state then
+			HudController.say(SAVE_WARNINGS[state :: string].message, "Bad", SAVE_MESSAGE_SECONDS)
 		end
 	end
-
-	for order, material in MaterialCatalog do
-		local row = Instance.new("Frame")
-		row.Name = material.id
-		row.LayoutOrder = order
-		row.BackgroundTransparency = 1
-		row.Size = UDim2.new(1, 0, 0, 44)
-		local swatch = Instance.new("Frame")
-		swatch.AnchorPoint = Vector2.new(0, 0.5)
-		swatch.Position = UDim2.fromScale(0, 0.5)
-		swatch.Size = UDim2.fromOffset(18, 18)
-		swatch.BackgroundColor3 = Color3.fromHex(material.colorHex)
-		Widgets.rounded(swatch, 5)
-		swatch.Parent = row
-		local count = Widgets.text(row, 15)
-		count.Name = "Count"
-		count.Position = UDim2.fromOffset(26, 0)
-		count.Size = UDim2.new(1, -100, 1, 0)
-		local drop = Widgets.button(row, "Discard", palette.concrete)
-		drop.AnchorPoint = Vector2.new(1, 0.5)
-		drop.Position = UDim2.fromScale(1, 0.5)
-		drop.Size = UDim2.fromOffset(78, 40)
-		drop.TextSize = 14
-		drop.Activated:Connect(function()
-			NetworkController.send("DiscardMaterial", material.id)
-		end)
-		row.Parent = panel
+	local function refresh()
+		local state = localPlayer:GetAttribute("SaveState")
+		warning.Visible = state ~= nil
+		if state then
+			warning.Text = SAVE_WARNINGS[state :: string].label
+			explain()
+		end
 	end
-
-	toggle.Activated:Connect(function()
-		panel.Visible = not panel.Visible
-	end)
-	localPlayer.AttributeChanged:Connect(refresh)
+	warning.Activated:Connect(explain)
+	localPlayer:GetAttributeChangedSignal("SaveState"):Connect(refresh)
 	refresh()
 end
 
@@ -147,30 +131,54 @@ function HudController.Init()
 
 	local backpack = chip(bar, 2, palette.concrete)
 	backpack.Name = "BackpackToggle"
-	buildBackpack(gui, backpack)
+	watchBackpack(backpack)
 
-	message = Widgets.text(gui, 17)
+	-- On its own screen, so that the menu does not cover the answer to a button pressed in it.
+	local notices = Widgets.screen(gui.Parent :: Instance, "Notices")
+	notices.DisplayOrder = 10
+	message = Widgets.text(notices, 17)
 	message.Name = "Message"
 	message.AnchorPoint = Vector2.new(0.5, 0)
 	message.Position = UDim2.new(0.5, 0, 0, 60)
 	message.Size = UDim2.fromOffset(0, 38)
-	message.AutomaticSize = Enum.AutomaticSize.X
-	message.TextWrapped = false
 	message.TextXAlignment = Enum.TextXAlignment.Center
 	message.BackgroundTransparency = 0.1
-	message.ZIndex = 5
 	message.Visible = false
 	Widgets.rounded(message, 10)
-	Widgets.padding(message, 16, 0)
+	Widgets.padding(message, 16, 9)
+
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(560, math.huge)
+	limit.Parent = message
+	message.TextWrapped = true
+	message.AutomaticSize = Enum.AutomaticSize.XY
+
+	-- After the message label exists, because it may speak at once.
+	local warning = chip(gui, 0, "#E4573D")
+	warning.Name = "SaveWarning"
+	-- Below the bar, which has no room left on a narrow phone.
+	warning.AnchorPoint = Vector2.new(0.5, 0)
+	warning.Position = UDim2.new(0.5, 0, 0, 56)
+	watchSaving(warning)
 
 	NetworkController.onNotice(function(kind: string, text: string)
 		HudController.say(text, kind)
 	end)
 end
 
--- Build mode uses the same part of the screen.
-function HudController.closeBackpack()
-	backpackPanel.Visible = false
+-- MenuController owns the menu, and this lets the HUD and build mode reach it without knowing it.
+function HudController.onBackpackPressed(run: () -> ())
+	backpackPressed = run
+end
+
+function HudController.onCloseMenus(run: () -> ())
+	closeMenus = run
+end
+
+function HudController.closeMenus()
+	if closeMenus then
+		closeMenus()
+	end
 end
 
 -- Where other controllers add their buttons, beside cash and the backpack.

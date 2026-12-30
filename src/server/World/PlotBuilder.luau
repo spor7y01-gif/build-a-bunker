@@ -320,10 +320,31 @@ local function buildDigSite(parent: Instance, origin: CFrame)
 	Kit.lamp(site, origin * CFrame.new(STAIR_X, ROOM_CEILING_Y - 0.4, frontZ + 1.5 * cellStuds), 24)
 end
 
-function PlotBuilder.buildStarter(parent: Instance, origin: CFrame)
+-- Where the owner sells what they dug. MenuController opens the exchange when it is used.
+local function buildSellBox(parent: Instance, origin: CFrame, plotId: number)
+	local cell = WorldConfig.sellBoxCell
+	local model = Kit.model(parent, "SellBox")
+	local base = origin
+		* CFrame.new(
+			(cell.x + 0.5) * cellStuds - halfWidth,
+			ROOM_FLOOR_Y + 0.4,
+			(cell.z + 0.5) * cellStuds - halfDepth
+		)
+	Kit.crate(model, base, 4)
+	local sign = Kit.part(model, Vector3.new(4, 1.6, 0.4), base * CFrame.new(0, 5.4, 0), {
+		name = "SellSign",
+		color = palette.darkMetal,
+	})
+	Kit.label(sign, "SELL", palette.lamp)
+	local prompt = Kit.prompt(sign, "Sell Box", "Sell", "SellBox")
+	prompt:SetAttribute("OwnerPlotId", plotId)
+end
+
+function PlotBuilder.buildStarter(parent: Instance, origin: CFrame, plotId: number)
 	buildEntrance(parent, origin)
 	buildRoom(parent, origin)
 	buildDigSite(parent, origin)
+	buildSellBox(parent, origin, plotId)
 end
 
 return PlotBuilder

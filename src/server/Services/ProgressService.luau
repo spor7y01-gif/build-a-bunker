@@ -1,0 +1,231 @@
+--!strict
+-- Experience, stats, the tutorial, achievements, daily rewards, bunker tiers and what is unlocked.
+-- Other services report what happened, and this decides what it earns. Clients see attributes on their
+-- Player: Xp, TutorialStep, DailyDay, DailyClaims, BunkerTier, Stat_<name> and Achievement_<id>.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BunkerTierCatalog = require(ReplicatedStorage.Shared.Config.BunkerTierCatalog)
+local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
+local StructureCatalog = require(ReplicatedStorage.Shared.Config.StructureCatalog)
+local Progression = require(ReplicatedStorage.Shared.Util.Progression)
+local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
+local NetworkService = require(script.Parent.NetworkService)
+local PlotService = require(script.Parent.PlotService)
+local WalletService = require(script.Parent.WalletService)
+
+local SECONDS_PER_DAY = 86400
+
+local ProgressService = { Name = "ProgressService" }
+
+local open: { [Player]: PlayerSchema.PlayerData } = {}
+
+local function today(): number
+	return os.time() // SECONDS_PER_DAY
+end
+
+local function publish(player: Player, data: PlayerSchema.PlayerData)
+	player:SetAttribute("Xp", data.xp)
+	player:SetAttribute("TutorialStep", data.tutorialStep)
+	player:SetAttribute("DailyDay", data.daily.lastDay)
+	player:SetAttribute("DailyClaims", data.daily.claims)
+	player:SetAttribute("BunkerTier", data.bunkers[1].tier)
+	for stat, value in data.stats do
+		player:SetAttribute(`Stat_{stat}`, value)
+	end
+	for id in data.achievements do
+		player:SetAttribute(`Achievement_{id}`, true)
+	end
+end
+
+local function give(player: Player, reward: ProgressionConfig.Reward)
+	WalletService.grant(player, { cash = reward.cash, materials = reward.materials })
+	ProgressService.addXp(player, reward.xp)
+end
+
+local function rewardText(reward: ProgressionConfig.Reward): string
+	return Progression.costText({ cash = reward.cash, materials = reward.materials })
+end
+
+-- Hands out every tutorial step and achievement that the stats now satisfy.
+local function settle(player: Player, data: PlayerSchema.PlayerData)
+	while true do
+		local step = ProgressionConfig.tutorial[data.tutorialStep]
+		if not step or (data.stats[step.stat] or 0) < step.goal then
+			break
+		end
+		-- Marked first, so the reward cannot come round again.
+		data.tutorialStep += 1
+		give(player, step.reward)
+		NetworkService.notify(player, "Good", `{step.displayName}: +{rewardText(step.reward)}`)
+	end
+	for _, entry in ProgressionConfig.achievements do
+		if not data.achievements[entry.id] and (data.stats[entry.stat] or 0) >= entry.goal then
+			data.achievements[entry.id] = true
+			give(player, entry.reward)
+			NetworkService.notify(
+				player,
+				"Good",
+				`Achievement: {entry.displayName}! +{rewardText(entry.reward)}`
+			)
+		end
+	end
+	publish(player, data)
+end
+
+-- Unlocks what the bunker now qualifies for, and shows it to everyone who may build there.
+local function refreshUnlocks(player: Player, data: PlayerSchema.PlayerData, quiet: boolean?)
+	local layer = data.stats.deepestLayer or 1
+	local new: { string } = {}
+	local all: { string } = {}
+	for _, structure in StructureCatalog do
+		if
+			not data.unlocks[structure.id]
+			and layer > structure.unlockLayer
+			and data.bunkers[1].tier >= structure.unlockTier
+		then
+			data.unlocks[structure.id] = true
+			table.insert(new, structure.displayName)
+		end
+		if data.unlocks[structure.id] then
+			table.insert(all, structure.id)
+		end
+	end
+	PlotService.setUnlocks(player, all)
+	if #new > 0 and not quiet then
+		NetworkService.notify(player, "Good", `Unlocked: {table.concat(new, ", ")}`)
+	end
+end
+
+-- SessionService calls these once the player has a plot, and before their data goes.
+function ProgressService.open(player: Player, data: PlayerSchema.PlayerData)
+	open[player] = data
+	data.stats.bunkerTier = data.bunkers[1].tier
+	data.stats.deepestLayer = math.max(
+		data.stats.deepestLayer or 1,
+		PlotService.getDeepestLayer(PlotService.getPlotId(player)) + 1
+	)
+	data.stats.mostStructures = math.max(
+		data.stats.mostStructures or 0,
+		PlotService.countStructures(PlotService.getPlotId(player))
+	)
+	refreshUnlocks(player, data, true)
+	settle(player, data)
+end
+
+function ProgressService.close(player: Player)
+	open[player] = nil
+end
+
+function ProgressService.getLevel(player: Player): number
+	local data = open[player]
+	return if data then (Progression.levelFor(data.xp)) else 1
+end
+
+function ProgressService.addXp(player: Player, amount: number)
+	local data = open[player]
+	if not data or amount <= 0 then
+		return
+	end
+	local before = Progression.levelFor(data.xp)
+	data.xp += amount
+	local after = Progression.levelFor(data.xp)
+	player:SetAttribute("Xp", data.xp)
+	if after > before then
+		NetworkService.notify(player, "Good", `You are now level {after}`)
+	end
+end
+
+-- Adds to a stat that counts how often something happened.
+function ProgressService.record(player: Player, stat: string, amount: number)
+	local data = open[player]
+	if data then
+		data.stats[stat] = (data.stats[stat] or 0) + amount
+		settle(player, data)
+	end
+end
+
+-- Raises a stat that remembers the best so far. Returns how much it went up by.
+function ProgressService.raise(player: Player, stat: string, value: number): number
+	local data = open[player]
+	local before = if data then data.stats[stat] or 0 else 0
+	if not data or value <= before then
+		return 0
+	end
+	data.stats[stat] = value
+	if stat == "deepestLayer" then
+		refreshUnlocks(player, data)
+	end
+	settle(player, data)
+	return value - before
+end
+
+-- Whether a bunker's owner has unlocked a structure. Helpers build with the owner's unlocks.
+function ProgressService.isUnlocked(owner: Player, structureId: string): boolean
+	local data = open[owner]
+	return data ~= nil and data.unlocks[structureId] == true
+end
+
+function ProgressService.getMaxStructures(owner: Player): number
+	local data = open[owner]
+	return BunkerTierCatalog[if data then data.bunkers[1].tier else 1].maxStructures
+end
+
+local function onUpgradeBunker(player: Player)
+	local data = open[player]
+	local bunker = if data then data.bunkers[1] else nil
+	if not data or not bunker or not PlotService.getPlotId(player) then
+		return
+	end
+	local tier = BunkerTierCatalog[bunker.tier + 1]
+	local function refuse(reason: string)
+		NetworkService.notify(player, "Bad", `Can't upgrade: {reason}`)
+	end
+	if not tier then
+		return refuse("your bunker is already the best there is")
+	end
+	if Progression.levelFor(data.xp) < tier.playerLevel then
+		return refuse(`reach level {tier.playerLevel} first`)
+	end
+	if (data.stats.deepestLayer or 1) < tier.layer then
+		return refuse(`dig down to layer {tier.layer} first`)
+	end
+	local cost = { cash = tier.cash, materials = tier.materials }
+	local missing = WalletService.shortfall(player, cost)
+	if missing then
+		return refuse(missing)
+	end
+	WalletService.spend(player, cost)
+	bunker.tier += 1
+	WalletService.refreshCapacity(player)
+	PlotService.refreshSign(player)
+	NetworkService.notify(player, "Good", `Your bunker is now a {tier.displayName}!`)
+	refreshUnlocks(player, data)
+	ProgressService.raise(player, "bunkerTier", bunker.tier)
+end
+
+local function onClaimDaily(player: Player)
+	local data = open[player]
+	if not data then
+		return
+	end
+	-- Not "different from today", so a clock that jumps back cannot pay twice.
+	if data.daily.lastDay >= today() then
+		NetworkService.notify(player, "Bad", "Come back tomorrow for the next one")
+		return
+	end
+	local rewards = ProgressionConfig.dailyRewards
+	local reward = rewards[data.daily.claims % #rewards + 1]
+	data.daily.lastDay = today()
+	data.daily.claims += 1
+	give(player, reward)
+	publish(player, data)
+	NetworkService.notify(player, "Good", `Daily reward: +{rewardText(reward)}`)
+end
+
+function ProgressService.Init()
+	NetworkService.bind("UpgradeBunker", onUpgradeBunker)
+	NetworkService.bind("ClaimDaily", onClaimDaily)
+end
+
+return ProgressService

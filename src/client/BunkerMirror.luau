@@ -16,7 +16,8 @@ local PlotRules = require(Shared.Util.PlotRules)
 export type Mirror = {
 	contents: Instance,
 	layout: BunkerLayout.BunkerLayout,
-	deepestLayer: () -> number,
+	-- Whether the bunker's owner has unlocked a structure.
+	isUnlocked: (structureId: string) -> boolean,
 	-- How far a cell is toward breaking, from 0 to 1.
 	damage: (x: number, y: number, z: number) -> number,
 	digError: (x: number, y: number, z: number) -> string?,
@@ -68,13 +69,22 @@ local function create(contents: Instance, structures: Instance): Entry
 		readLayer(y)
 	end
 
+	local unlocked: { [string]: boolean } = {}
+	local function readUnlocks()
+		table.clear(unlocked)
+		for _, id in string.split(contents:GetAttribute("Unlocks") :: string? or "", ",") do
+			unlocked[id] = true
+		end
+	end
+	readUnlocks()
+
 	local layout = BunkerLayout.new(isOpen)
 	fill(layout, structures)
 	local mirror: Mirror = {
 		contents = contents,
 		layout = layout,
-		deepestLayer = function(): number
-			return contents:GetAttribute("DeepestLayer") :: number? or 0
+		isUnlocked = function(structureId: string): boolean
+			return unlocked[structureId] == true
 		end,
 		damage = function(x: number, y: number, z: number): number
 			local index = Grid.toIndex(size, x, y, z)
@@ -96,6 +106,8 @@ local function create(contents: Instance, structures: Instance): Entry
 			local y = string.match(name, "^Open_(%d+)$")
 			if y then
 				readLayer(tonumber(y) :: number)
+			elseif name == "Unlocks" then
+				readUnlocks()
 			end
 		end),
 		structures.ChildAdded:Connect(spoil),

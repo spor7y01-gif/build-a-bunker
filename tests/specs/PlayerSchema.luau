@@ -29,12 +29,32 @@ return {
 	["version 1 gets an empty layout and keeps its digging"] = function()
 		local old: any = {
 			version = 1,
+			ownedTools = { "RustyShovel" },
 			bunkers = { { seed = 9, excavated = "ff", structures = {} } },
 		}
 		assert(PlayerSchema.migrate(old))
 		local bunker = old.bunkers[1]
 		assert(bunker.layout == "" and bunker.structures == nil)
 		assert(bunker.seed == 9 and bunker.excavated == "ff")
+	end,
+
+	["version 2 keeps its tools, cash and bunker"] = function()
+		local old: any = {
+			version = 2,
+			cash = 40,
+			ownedTools = { "RustyShovel", "Pickaxe" },
+			equippedTool = "Pickaxe",
+			backpack = { Dirt = 3 },
+			bunkers = { { seed = 9, excavated = "ff", layout = "1||" } },
+			purchaseIds = {},
+		}
+		assert(PlayerSchema.migrate(old))
+		assert(old.tools.RustyShovel == 1 and old.tools.Pickaxe == 1 and old.ownedTools == nil)
+		assert(old.cash == 40 and old.backpack.Dirt == 3 and old.bunkers[1].tier == 1)
+		-- Nothing a new player has may be missing from a migrated one.
+		for field in PlayerSchema.newPlayer(0, "RustyShovel", 1) :: any do
+			assert(old[field] ~= nil, `missing {field}`)
+		end
 	end,
 
 	["unreadable or newer saves are refused"] = function()

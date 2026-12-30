@@ -95,7 +95,9 @@ return {
 			)
 		end
 		for _, material in MaterialCatalog do
-			check(AssetCatalog.pickups, material.id)
+			if material.kind ~= "made" then
+				check(AssetCatalog.pickups, material.id)
+			end
 			if material.kind == "ore" then
 				check(AssetCatalog.deposits, material.id)
 			end

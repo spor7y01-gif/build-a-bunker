@@ -4,10 +4,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lifecycle = require(ReplicatedStorage.Shared.Util.Lifecycle)
 local BuildService = require(script.Parent.Services.BuildService)
 local DigService = require(script.Parent.Services.DigService)
+local EconomyService = require(script.Parent.Services.EconomyService)
 local NetworkService = require(script.Parent.Services.NetworkService)
 local PlotService = require(script.Parent.Services.PlotService)
+local ProgressService = require(script.Parent.Services.ProgressService)
 local SessionService = require(script.Parent.Services.SessionService)
 local SpawnService = require(script.Parent.Services.SpawnService)
+local ToolService = require(script.Parent.Services.ToolService)
 local ToolUseService = require(script.Parent.Services.ToolUseService)
 local WalletService = require(script.Parent.Services.WalletService)
 local WorldService = require(script.Parent.Services.WorldService)
@@ -19,6 +22,9 @@ Lifecycle.run({
 	NetworkService,
 	WalletService,
 	PlotService,
+	ProgressService,
+	EconomyService,
+	ToolService,
 	SpawnService,
 	DigService,
 	BuildService,

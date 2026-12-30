@@ -19,6 +19,7 @@ local tools: { [string]: ModelRef } = {
 	SteelShovel = { model = "Shovel", variant = "SteelTool" },
 	Pickaxe = { model = "Pickaxe" },
 	PowerDrill = { model = "PowerDrill" },
+	RepairWrench = { model = "RepairWrench" },
 }
 
 local structures: { [string]: ModelRef } = {
@@ -50,6 +51,9 @@ local pickups: { [string]: ModelRef } = {
 	Copper = { model = "OreChunk", variant = "Copper" },
 	Iron = { model = "OreChunk", variant = "Iron" },
 	GlowCrystal = { model = "OreChunk", variant = "GlowCrystal" },
+	Wood = { model = "OreChunk", variant = "Wood" },
+	Scrap = { model = "OreChunk", variant = "Scrap" },
+	Supplies = { model = "OreChunk", variant = "Supplies" },
 }
 
 -- What sits on the exposed face of an ore cell.
@@ -57,6 +61,9 @@ local deposits: { [string]: ModelRef } = {
 	Copper = { model = "OreDeposit", variant = "Copper" },
 	Iron = { model = "OreDeposit", variant = "Iron" },
 	GlowCrystal = { model = "CrystalCluster" },
+	Wood = { model = "OreDeposit", variant = "Wood" },
+	Scrap = { model = "OreDeposit", variant = "Scrap" },
+	Supplies = { model = "OreDeposit", variant = "Supplies" },
 }
 
 -- Keys match file names in assets/audio.

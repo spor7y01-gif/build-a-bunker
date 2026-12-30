@@ -9,7 +9,6 @@ return table.freeze({
 
 	startingCash = 50,
 	startingToolId = "RustyShovel",
-	backpackCapacity = 20,
 
 	-- Free rock and dirt cells that one unsupported ceiling can span before it needs a pillar.
 	maxUnsupportedSpan = 4,

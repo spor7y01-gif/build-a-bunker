@@ -7,11 +7,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildConfig = require(ReplicatedStorage.Shared.Config.BuildConfig)
+local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
 local BuildCost = require(ReplicatedStorage.Shared.Util.BuildCost)
 local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
+local ProgressService = require(script.Parent.ProgressService)
+local ToolService = require(script.Parent.ToolService)
 local WalletService = require(script.Parent.WalletService)
 
 type Placement = BunkerLayout.Placement
@@ -20,11 +23,14 @@ type Placement = BunkerLayout.Placement
 type Step = { plotId: number, owner: Player, at: number, run: () -> string? }
 
 local REACH_MARGIN_STUDS = 6
+-- As in DigService: messages do not arrive evenly spaced.
+local EARLY_SECONDS = 0.12
 local CHANGED_SINCE = "it has changed since"
 
 local BuildService = { Name = "BuildService" }
 
 local history: { [Player]: { Step } } = {}
+local nextRepairAt: { [Player]: number } = {}
 
 local function refuse(player: Player, reason: string?)
 	NetworkService.notify(player, "Bad", `Can't do that: {reason or "not possible"}`)
@@ -110,14 +116,21 @@ local function onPlace(
 	rotation: number
 )
 	local structure = BunkerLayout.structure(structureId)
-	if not structure or not PlotService.getOwner(plotId) then
+	local owner = PlotService.getOwner(plotId)
+	if not structure or not owner then
 		return
 	end
 	if not inReach(player, plotId, structureId, x, y, z, rotation) then
 		return refuse(player, "it is too far away")
 	end
-	if PlotService.getDeepestLayer(plotId) < structure.unlockLayer then
-		return refuse(player, `dig down to layer {structure.unlockLayer + 1} to unlock it`)
+	-- Checked before anything that says why, so visitors learn only that they may not build.
+	if PlotService.canBuild(player, plotId) then
+		if not ProgressService.isUnlocked(owner, structureId) then
+			return refuse(player, BunkerLayout.lockText(structure))
+		end
+		if PlotService.countStructures(plotId) >= ProgressService.getMaxStructures(owner) then
+			return refuse(player, "this bunker is full, and needs a higher tier to hold more")
+		end
 	end
 	local cost = BuildCost.place(structure)
 	local missing = WalletService.shortfall(player, cost)
@@ -130,6 +143,9 @@ local function onPlace(
 		return refuse(player, reason)
 	end
 	WalletService.spend(player, cost)
+	ProgressService.record(player, "structuresPlaced", 1)
+	local more = ProgressService.raise(owner, "mostStructures", PlotService.countStructures(plotId))
+	ProgressService.addXp(owner, more * ProgressionConfig.xpPerStructure)
 
 	remember(player, plotId, function(): string?
 		if not unchanged(plotId, placement) then
@@ -275,6 +291,21 @@ local function onPaint(player: Player, plotId: number, placementId: number, pain
 	end
 end
 
+-- One swing of a repair tool.
+local function onRepair(player: Player, plotId: number, placementId: number)
+	local entry, power = ToolService.held(player, "Repair")
+	local now = os.clock()
+	local readyAt = nextRepairAt[player] or 0
+	if not entry or now < readyAt - EARLY_SECONDS or not target(player, plotId, placementId) then
+		return
+	end
+	local ok, reason = PlotService.repairStructure(player, plotId, placementId, power)
+	if not ok then
+		return refuse(player, reason)
+	end
+	nextRepairAt[player] = math.max(now, readyAt) + entry.cooldownSeconds
+end
+
 local function onUndo(player: Player)
 	local steps = history[player]
 	local step = if steps then table.remove(steps) else nil
@@ -300,6 +331,7 @@ function BuildService.Init()
 	NetworkService.bind("UpgradeStructure", onUpgrade)
 	NetworkService.bind("PaintStructure", onPaint)
 	NetworkService.bind("UndoBuild", onUndo)
+	NetworkService.bind("RepairStructure", onRepair)
 	NetworkService.bind("ToggleDoor", function(player: Player, plotId: number, placementId: number)
 		if target(player, plotId, placementId) then
 			PlotService.toggleDoor(plotId, placementId)
@@ -310,6 +342,7 @@ end
 function BuildService.Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		history[player] = nil
+		nextRepairAt[player] = nil
 	end)
 end
 

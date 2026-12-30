@@ -86,6 +86,24 @@ function Kit.label(part: BasePart, text: string, colorHex: string): TextLabel
 	return label
 end
 
+-- A button that opens a menu. MenuController looks at the Station attribute.
+function Kit.prompt(
+	part: BasePart,
+	objectText: string,
+	actionText: string,
+	station: string
+): ProximityPrompt
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "StationPrompt"
+	prompt.ObjectText = objectText
+	prompt.ActionText = actionText
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("Station", station)
+	prompt.Parent = part
+	return prompt
+end
+
 function Kit.lamp(parent: Instance, cframe: CFrame, range: number): Part
 	local bulb = Kit.part(parent, Vector3.new(1.6, 0.6, 1.6), cframe, {
 		name = "Lamp",

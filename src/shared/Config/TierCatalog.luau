@@ -25,14 +25,14 @@ local tiers: { Tier } = {
 		displayName = "Concrete",
 		durabilityFactor = 2.5,
 		priceFactor = 2,
-		materials = { Clay = 2 },
+		materials = { Stone = 2 },
 	},
 	{
 		id = "Steel",
 		displayName = "Steel",
 		durabilityFactor = 5,
 		priceFactor = 5,
-		materials = { Iron = 1 },
+		materials = { Metal = 1 },
 	},
 }
 

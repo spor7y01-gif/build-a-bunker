@@ -2,6 +2,8 @@
 -- Every message a client may send. The server creates remotes from this list only, and each entry
 -- must state its rate limit and check its arguments, so neither can be forgotten.
 
+local EconomyConfig = require("../Config/EconomyConfig")
+
 export type RemoteDefinition = {
 	burst: number,
 	perSecond: number,
@@ -24,6 +26,25 @@ end
 
 local function isId(value: any): boolean
 	return type(value) == "string" and #value > 0 and #value <= 40
+end
+
+-- An id and nothing else.
+local function oneId(...: any): boolean
+	return select("#", ...) == 1 and isId((...))
+end
+
+local function noArguments(...: any): boolean
+	return select("#", ...) == 0
+end
+
+-- An id, and how many: a whole number from 1 to the most one trade allows.
+local function idAndCount(...: any): boolean
+	local id, count = ...
+	return select("#", ...) == 2
+		and isId(id)
+		and integers(1, count)
+		and count >= 1
+		and count <= EconomyConfig.maxTradeCount
 end
 
 local definitions: { [string]: RemoteDefinition } = {
@@ -120,6 +141,37 @@ local definitions: { [string]: RemoteDefinition } = {
 			return integers(2, ...)
 		end,
 	},
+
+	-- Plot, placement. One swing of a repair tool.
+	RepairStructure = {
+		burst = 4,
+		perSecond = 4,
+		validate = function(...: any): boolean
+			return integers(2, ...)
+		end,
+	},
+
+	-- Material, count. Sells at the price of the place the player stands in.
+	SellMaterial = { burst = 6, perSecond = 4, validate = idAndCount },
+
+	-- Sells everything that is only good for selling.
+	SellHaul = { burst = 3, perSecond = 1, validate = noArguments },
+
+	-- Material, count.
+	BuyMaterial = { burst = 6, perSecond = 4, validate = idAndCount },
+
+	-- Recipe, times.
+	Refine = { burst = 6, perSecond = 4, validate = idAndCount },
+
+	-- Each names a tool.
+	BuyTool = { burst = 3, perSecond = 1, validate = oneId },
+	EquipTool = { burst = 4, perSecond = 2, validate = oneId },
+	UpgradeTool = { burst = 4, perSecond = 2, validate = oneId },
+
+	-- Raises the player's bunker to its next tier.
+	UpgradeBunker = { burst = 3, perSecond = 1, validate = noArguments },
+
+	ClaimDaily = { burst = 2, perSecond = 0.5, validate = noArguments },
 
 	-- Takes back the player's own last building action.
 	UndoBuild = {

@@ -16,6 +16,7 @@ local Grid = require(Shared.Util.Grid)
 local PlotSpace = require(Shared.Util.PlotSpace)
 local Aim = require(script.Parent.Parent.Aim)
 local BunkerMirror = require(script.Parent.Parent.BunkerMirror)
+local HeldTool = require(script.Parent.Parent.HeldTool)
 local DeviceController = require(script.Parent.DeviceController)
 local NetworkController = require(script.Parent.NetworkController)
 local Widgets = require(script.Parent.Parent.Ui.Widgets)
@@ -41,16 +42,7 @@ local label: TextLabel
 local digButton: TextButton
 
 local function heldTool(): (Tool?, ToolCatalog.Tool?)
-	local character = localPlayer.Character
-	local held = if character then character:FindFirstChildOfClass("Tool") else nil
-	if held then
-		for _, entry in ToolCatalog do
-			if entry.id == held:GetAttribute("ToolId") then
-				return held, entry
-			end
-		end
-	end
-	return nil, nil
+	return HeldTool.get("Dig")
 end
 
 -- The rock straight ahead of the character, for when the middle of the screen misses.
@@ -165,18 +157,27 @@ local function swing()
 	swinging = false
 end
 
--- Takes the tool in hand when the character spawns, so that digging needs no extra step.
-local function equipFirstTool(character: Model)
+local function isBuilding(): boolean
+	local gui = localPlayer:WaitForChild("PlayerGui"):FindFirstChild("Build")
+	return gui ~= nil and (gui :: ScreenGui).Enabled
+end
+
+-- Takes the digging tool in hand when the character spawns and when the player picks another one, so
+-- that digging needs no extra step.
+local function equipDiggingTool()
+	local character = localPlayer.Character
 	local deadline = os.clock() + EQUIP_WAIT_SECONDS
-	while localPlayer.Character == character and os.clock() < deadline do
-		if character:FindFirstChildOfClass("Tool") then
+	while character and localPlayer.Character == character and os.clock() < deadline do
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local tool = HeldTool.digging()
+		if tool and tool.Parent == character then
 			return
 		end
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		local backpack = localPlayer:FindFirstChildOfClass("Backpack")
-		local tool = if backpack then backpack:FindFirstChildOfClass("Tool") else nil
 		if humanoid and tool and tool:FindFirstChild("Handle") then
-			humanoid:EquipTool(tool)
+			-- Build mode puts tools away, and takes out the right one when it ends.
+			if not isBuilding() then
+				humanoid:EquipTool(tool)
+			end
 			return
 		end
 		task.wait(0.1)
@@ -203,7 +204,7 @@ local function watchCharacter(character: Model)
 	for _, child in character:GetChildren() do
 		watch(child)
 	end
-	task.spawn(equipFirstTool, character)
+	task.spawn(equipDiggingTool)
 end
 
 local function buildMarker()
@@ -293,6 +294,7 @@ function DigController.Start()
 	if localPlayer.Character then
 		watchCharacter(localPlayer.Character)
 	end
+	localPlayer:GetAttributeChangedSignal("EquippedTool"):Connect(equipDiggingTool)
 	RunService.PreRender:Connect(render)
 end
 

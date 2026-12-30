@@ -2,6 +2,69 @@
 
 Newest entry first.
 
+## 2026-12-30: Phase 3, economy, tools, progression and saving
+
+**Added**
+
+- Selling at a Sell Box in every bunker and at the Resource Exchange, buying resources, and smelting:
+  `EconomyService` and `EconomyConfig`. Wood, Scrap, Supplies and Metal joined Stone as resources.
+- `ToolService`: buying, equipping and upgrading tools at the Tool Shop, and the Repair Wrench.
+- `ProgressService`: experience, levels, five bunker tiers, unlocks, tutorial, daily rewards and achievements, from
+  `ProgressionConfig` and `BunkerTierCatalog`.
+- Saving: `ProfileStore` (lock per visit, retries, never overwriting a save that did not load), `SaveBackend`, and
+  autosave in `SessionService`. Save format version 3, with a migration.
+- `MemoryStore`, which stands in for Roblox's data store while the place is unpublished, and in tests.
+- The menu (`MenuController`, `MenuPanel`), the tutorial card, a warning when saving fails, and `RepairController`.
+- The `Phase3` multi-client test.
+
+**Decisions**
+
+- If a save cannot be loaded, the player plays with a new bunker that is never saved, and is told so. Their real save
+  stays as it was.
+- Another server waits up to 40 seconds for the lock, and may take over after 7 minutes of silence.
+- Any tab can be read anywhere, but trading needs the player to stand at the right place. The server works out where
+  they are and at what price.
+- Rebuilding the same thing earns no experience, and selling bought resources does not count as earning.
+- Players start with $50 everywhere, and Studio's $2,000 is gone.
+- The Repair Wrench is not in the shop yet, because nothing damages structures before Phase 4. Set `forSale` then.
+  Damage is not saved either.
+
+**Fixed on the way**
+
+- Loading a huge bunker froze the server for about 0.4 seconds. It is now spread out, and the longest frame was 29 ms.
+- The chat covered the menu and took its clicks, so it folds away while the menu is open.
+
+**Checked in Studio, with the stand-in store**
+
+- `Phase3` passes with three clients: the first minutes, too little money, wrong place, malformed and cheating requests,
+  tools, tiers, daily reward, achievements, damage and repair, store failures, a lost lock, leaving and coming back
+  with everything restored, and joining while the store is down. `Phase1` and `Phase2` still pass.
+- A scripted player that walks and digs at real speed gets the first bunker upgrade after 17 seconds.
+- By hand with mouse and keyboard: the shop prompt, upgrading a tool, all four tabs, and the menu giving way to build mode.
+  The menu was also opened at the size of one phone, upright and on its side.
+
+**Checked outside Studio**
+
+- 73 Lune tests, formatting, lint, type check and build.
+
+**Not checked**
+
+- **Roblox's real data store.** It needs a published place, so real saving, rejoining from another server and a server
+  shutdown are untested.
+- How long real new players take to reach the first upgrade.
+- A real gamepad and a real phone. The menu's gamepad keys have not been pressed.
+- Swinging the wrench by hand, and the save warning on screen. The server side of both is tested.
+- The balance after the first few minutes.
+
+**To do in Studio**
+
+1. Publish the game to a **private** place (File, Publish to Roblox). Nobody else can join it.
+2. In File, Experience Settings, Security, turn on "Enable Studio Access to API Services".
+3. Press Play, dig, build and sell, stop, then press Play again. Everything should be as you left it. Studio uses its own
+   store, `PlayerDataStudio`.
+4. Before release, set up automated deletion requests on the Creator Dashboard for the store `PlayerData` with the key
+   `User_{UserId}`.
+
 ## 2026-12-30: Phase 2, digging and building
 
 **Added**

@@ -11,7 +11,7 @@ Roblox game written in strict Luau and synced to Studio with Rojo. Read
 | `src/server/Main.server.luau` | ServerScriptService.Server | Lists and starts every service |
 | `src/server/Services/` | same | One service per system |
 | `src/server/World/` | same | Builds the hub, plots and dug cells from modular pieces |
-| `src/server/Data/` | same | Saved data shape and migrations |
+| `src/server/Data/` | same | Saved data shape, migrations, and loading and saving it |
 | `src/client/Main.client.luau` | StarterPlayerScripts.Client | Lists and starts every controller |
 | `src/client/Controllers/` | same | Input, UI, camera and effects |
 | `src/client/Ui/` | same | Interface pieces and panels, with no game rules |
@@ -37,10 +37,10 @@ rojo serve                    # sync to Studio
 
 For the multi-client tests, build `rojo build test.project.json -o build/Test.rbxlx`, open it in Studio and
 run this in the command bar. Each takes one to two minutes and prints PASSED or what failed.
-Use "Phase1" or "Phase2":
+Use "Phase1", "Phase2" or "Phase3":
 
 ```
-print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase2"))
+print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase3"))
 ```
 
 `test.project.json` is `default.project.json` plus the scripts in `tests/studio`. Change both together.
@@ -64,7 +64,13 @@ CI runs all of the first block plus a `luau-lsp` type check. See `.github/workfl
 - **Anything that changes a bunker goes through `PlotService`**, which checks ownership and permission.
   Do not edit a plot's parts or cells from another service. Cost, tools and distance are checked before it, in
   `DigService` and `BuildService`.
-- **Cash and backpacks change only through `WalletService`.** Clients read them as attributes on the player.
+- **Cash and materials change only through `WalletService`.** Clients read them as attributes on the player.
+  Swap one thing for another with `trade`, which does all of it or none.
+- **Experience, stats, rewards and unlocks go through `ProgressService`**, and owned tools through `ToolService`.
+  To reward something new, count a stat and add a goal to `ProgressionConfig`.
+- **Only `SessionService` loads and saves.** Keep everything that must last in `PlayerData`. A visit whose save did
+  not load, or whose lock was lost, must never write. `ProfileStore` holds those rules and is tested without
+  Roblox. In an unpublished place `SaveBackend` keeps saves in memory instead.
 - **Where things fit is decided in `BunkerLayout`**, which the server and the preview share.
 - **The world is built in code** when the server starts, from `WorldConfig`. Nothing is placed by hand in
   Studio, so there is no place file to keep.
