@@ -71,7 +71,8 @@ return {
 		data.tools.Pickaxe = 3
 		data.achievements.Digger1 = true
 		data.unlocks.Table = true
-		data.cosmetics.GoldHat = true
+		data.looks.Hat = "GoldHardHat"
+		data.purchaseIds = { "one", "two" }
 		data.bunkers[1].layout = "1|Stool|AAAAA"
 		data.bunkers[1].tier = 2
 		assert(server.save(KEY, 1, "a", data, true) == "Saved")
@@ -79,7 +80,8 @@ return {
 		local again, back = world.server().load(KEY, 1, "b", fresh, always)
 		assert(again == "Loaded" and back)
 		assert(back.cash == 1234 and back.backpack.Dirt == 7 and back.tools.Pickaxe == 3)
-		assert(back.achievements.Digger1 and back.unlocks.Table and back.cosmetics.GoldHat)
+		assert(back.achievements.Digger1 and back.unlocks.Table and back.looks.Hat == "GoldHardHat")
+		assert(#back.purchaseIds == 2 and back.purchaseIds[2] == "two")
 		assert(back.bunkers[1].layout == "1|Stool|AAAAA" and back.bunkers[1].tier == 2)
 		assert(back.bunkers[1].seed == 7, "the ore moved")
 	end,

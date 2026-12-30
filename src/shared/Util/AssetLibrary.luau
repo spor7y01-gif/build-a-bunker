@@ -11,15 +11,20 @@ local Tiers = require(script.Parent.Tiers)
 
 local AssetLibrary = {}
 
--- Restyles a model in place. Upgrading a wall from timber to concrete is one call to this.
-function AssetLibrary.applyVariant(model: Instance, variantId: string)
+-- Restyles a model in place. Upgrading a wall from timber to concrete is one call to this. `overId` is a
+-- second variant that goes on top, as in AssetStyles.resolve.
+function AssetLibrary.applyVariant(model: Instance, variantId: string?, overId: string?)
 	for _, part in model:GetDescendants() do
 		local slot = part:GetAttribute("Slot")
 		if part:IsA("BasePart") and type(slot) == "string" then
-			local style = AssetStyles.resolve(slot, variantId)
+			local style = AssetStyles.resolve(slot, variantId, overId)
 			part.Color = Color3.fromHex(style.colorHex)
 			part.Material = (Enum.Material :: any)[style.material]
 			part.Transparency = style.transparency or 0
+			local light = part:FindFirstChildOfClass("PointLight")
+			if light then
+				light.Color = part.Color
+			end
 		end
 	end
 	model:SetAttribute("Variant", variantId)
@@ -33,14 +38,14 @@ function AssetLibrary.style(model: Instance, structureId: string, tier: number, 
 		end
 		local entry = Tiers.get(structure, tier)
 		if entry then
-			AssetLibrary.applyVariant(model, entry.id)
+			AssetLibrary.applyVariant(model, entry.id, structure.collection)
 		end
 		local slot = structure.paintSlot
 		if not slot then
 			return
 		end
 		local variant = if entry then entry.id else nil
-		local colorHex = AssetStyles.resolve(slot, variant).colorHex
+		local colorHex = AssetStyles.resolve(slot, variant, structure.collection).colorHex
 		for _, paint in PaintCatalog do
 			if paint.code == paintCode then
 				colorHex = paint.colorHex

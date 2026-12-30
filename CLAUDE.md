@@ -12,6 +12,7 @@ Roblox game written in strict Luau and synced to Studio with Rojo. Read
 | `src/server/Services/` | same | One service per system |
 | `src/server/World/` | same | Builds the hub, plots and dug cells from modular pieces |
 | `src/server/Disasters/` | same | What each disaster does while it is active |
+| `src/server/Monetization/` | same | The only code that talks to Roblox's shop, and its stand-in for Studio |
 | `src/server/Data/` | same | Saved data shape, migrations, and loading and saving it |
 | `src/client/Main.client.luau` | StarterPlayerScripts.Client | Lists and starts every controller |
 | `src/client/Controllers/` | same | Input, UI, camera and effects |
@@ -39,7 +40,7 @@ rojo serve                    # sync to Studio
 
 For the multi-client tests, build `rojo build test.project.json -o build/Test.rbxlx`, open it in Studio and
 run this in the command bar. Most take one to two minutes. Each prints PASSED or what failed.
-Use "Phase1" to "Phase6". "Phase4" and "Phase5" take about five minutes each:
+Use "Phase1" to "Phase7". "Phase4" and "Phase5" take about five minutes each:
 
 ```
 print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase3"))
@@ -85,7 +86,12 @@ CI runs all of the first block plus a `luau-lsp` type check. See `.github/workfl
 - **Where things fit is decided in `BunkerLayout`**, which the server and the preview share.
 - **The world is built in code** when the server starts, from `WorldConfig`. Nothing is placed by hand in
   Studio, so there is no place file to keep.
-- **Purchases** follow `docs/MONETIZATION.md`. No paid random rewards.
+- **Purchases** follow `docs/MONETIZATION.md`. No paid random rewards. Offers and ids live in `MonetizationConfig`, and an id is never invented.
+  `Marketplace` sets the only `ProcessReceipt`. A giver in `PurchaseService` writes to the player's data and must not yield. What passes
+  give comes from `EntitlementService.get`, and is never saved.
+- **A player can have two bunkers.** Use `PlayerSchema.activeBunker(data)`, never `data.bunkers[1]`. Anything kept about a plot must notice when
+  its owner opens the other one, for which `PlotService.getContents` changes.
+- **Pieces picked up go through `BoostService.collect`**, so that boosts count them.
 - **Interface.** Colors, text sizes and spacing come from `UiTheme`, and components from `Ui/Widgets`. Every ScreenGui comes from
   `Widgets.screen`, which returns the gui and its scaled root. Lay out in the root, in units, and divide any `AbsoluteSize` by
   `Screen.factor()`. Large screens tell `Ui/Layers` when they open, and small ones read it to make room.

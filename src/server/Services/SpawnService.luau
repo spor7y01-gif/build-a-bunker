@@ -44,6 +44,19 @@ local function waitForDeath(player: Player)
 	end
 end
 
+-- Takes a player who is already in the world to their spawn, after it moved. Yields.
+function SpawnService.sendHome(player: Player)
+	local pad = PlotService.getSpawn(player)
+	player.RespawnLocation = pad
+	pcall(function()
+		player:RequestStreamAroundAsync(pad.Position, STREAM_TIMEOUT_SECONDS)
+	end)
+	local character = player.Character
+	if character and character.PrimaryPart and inServer(player) then
+		character:PivotTo(pad.CFrame * CFrame.new(0, 4, 0))
+	end
+end
+
 -- Keeps the player spawned until they leave. Does not yield.
 function SpawnService.begin(player: Player)
 	task.spawn(function()

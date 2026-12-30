@@ -3,6 +3,8 @@
 -- negative one is consumed, so a bunker's balance is the sum over its structures. Air, water and food
 -- are per minute. The model for each id is in AssetCatalog.structures.
 
+local CosmeticCatalog = require("./CosmeticCatalog")
+
 export type Category =
 	"Structure"
 	| "Furniture"
@@ -68,6 +70,9 @@ export type Structure = {
 	freezes: boolean?, -- Stops when the bunker is below zero.
 	waterproof: boolean?, -- Keeps running under water.
 	sound: string?, -- What it sounds like while it runs, from AssetCatalog.
+
+	-- The collection in CosmeticCatalog it belongs to. Whoever has that collection can build it at once.
+	collection: string?,
 }
 
 local structures: { Structure } = {
@@ -844,5 +849,27 @@ local structures: { Structure } = {
 		sound = "FanLoop",
 	},
 }
+
+-- A collection's piece is a copy of a plain structure, so it cannot be better than one.
+local plain: { [string]: Structure } = {}
+for _, structure in structures do
+	plain[structure.id] = structure
+end
+for _, collection in CosmeticCatalog do
+	for _, piece in collection.pieces do
+		local copy = table.clone(plain[piece.base])
+		copy.id = piece.id
+		copy.displayName = piece.displayName
+		copy.description = piece.description
+		copy.price = piece.price or copy.price
+		copy.collection = collection.id
+		copy.unlockLayer = 0
+		copy.unlockTier = 1
+		if piece.model then
+			copy.paintSlot = piece.paintSlot
+		end
+		table.insert(structures, copy)
+	end
+end
 
 return structures

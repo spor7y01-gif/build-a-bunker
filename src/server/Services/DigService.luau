@@ -7,15 +7,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AssetCatalog = require(ReplicatedStorage.Shared.Config.AssetCatalog)
 local BuildConfig = require(ReplicatedStorage.Shared.Config.BuildConfig)
+local MonetizationConfig = require(ReplicatedStorage.Shared.Config.MonetizationConfig)
 local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
 local AssetLibrary = require(ReplicatedStorage.Shared.Util.AssetLibrary)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
+local BoostService = require(script.Parent.BoostService)
+local EntitlementService = require(script.Parent.EntitlementService)
 local LifeSupportService = require(script.Parent.LifeSupportService)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
 local ProgressService = require(script.Parent.ProgressService)
 local ToolService = require(script.Parent.ToolService)
-local WalletService = require(script.Parent.WalletService)
 
 -- Messages do not arrive evenly spaced, so a swing may come this early. The next one then has to wait
 -- longer, which keeps the average speed right.
@@ -102,7 +104,8 @@ local function onDig(player: Player, plotId: number, x: number, y: number, z: nu
 		end
 		return
 	end
-	nextSwingAt[player] = math.max(now, readyAt) + entry.cooldownSeconds
+	nextSwingAt[player] = math.max(now, readyAt)
+		+ entry.cooldownSeconds / BoostService.digSpeed(player)
 	if material then
 		dropPickup(plotId, material.id, x, y, z)
 		ProgressService.record(player, "cellsDug", 1)
@@ -126,16 +129,20 @@ local function collectNearby()
 			continue
 		end
 		local position = character:GetPivot().Position
+		local reach = BuildConfig.pickupReachStuds
+		if EntitlementService.get(player).looks.Robot then
+			reach *= MonetizationConfig.robotReachFactor
+		end
 		for _, pickup in table.clone(pickups) do
 			local distance = (pickup.model:GetPivot().Position - position).Magnitude
-			if distance > BuildConfig.pickupReachStuds then
+			if distance > reach then
 				continue
 			end
 			-- Visitors may look, but the digging belongs to whoever may build here.
 			if not PlotService.canBuild(player, pickup.plotId) then
 				continue
 			end
-			if WalletService.collect(player, pickup.materialId) then
+			if BoostService.collect(player, pickup.materialId) then
 				removePickup(pickup)
 			elseif os.clock() >= (nextFullNoticeAt[player] or 0) then
 				nextFullNoticeAt[player] = os.clock() + FULL_NOTICE_SECONDS

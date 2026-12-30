@@ -5,12 +5,20 @@ local roblox = require("@lune/roblox")
 local AssetCatalog = require("../../src/shared/Config/AssetCatalog")
 local AssetIndex = require("../../scripts/assets/AssetIndex")
 local AssetStyles = require("../../src/shared/Config/AssetStyles")
+local CosmeticCatalog = require("../../src/shared/Config/CosmeticCatalog")
 local GameConfig = require("../../src/shared/Config/GameConfig")
 local MaterialCatalog = require("../../src/shared/Config/MaterialCatalog")
+local LookCatalog = require("../../src/shared/Config/LookCatalog")
 local ModelBuilder = require("../../scripts/assets/ModelBuilder")
 local StructureCatalog = require("../../src/shared/Config/StructureCatalog")
 local ToolCatalog = require("../../src/shared/Config/ToolCatalog")
 local ToolMotionCatalog = require("../../src/shared/Config/ToolMotionCatalog")
+
+-- A collection's colors go on any structure, so recipes do not list them.
+local collections: { [string]: boolean } = {}
+for _, collection in CosmeticCatalog do
+	collections[collection.id] = true
+end
 
 local REBUILD = "run `lune run scripts/assets/build`"
 
@@ -78,7 +86,9 @@ return {
 			local ref = assert(refs[id], `{id} has no model`)
 			local recipe = assert(recipes[ref.model], `{id} uses missing model {ref.model}`)
 			assert(
-				ref.variant == nil or table.find(recipe.variants or {}, ref.variant),
+				ref.variant == nil
+					or collections[ref.variant]
+					or table.find(recipe.variants or {}, ref.variant),
 				`{ref.model} does not come in {ref.variant}`
 			)
 		end
@@ -93,6 +103,10 @@ return {
 				size.x == wanted.x and size.y == wanted.y and size.z == wanted.z,
 				`{structure.id} is a different size from its model`
 			)
+		end
+		for _, look in LookCatalog do
+			assert(not look.model or recipes[look.model], `{look.id} uses a missing model`)
+			assert(not look.variant or AssetStyles.variants[look.variant], look.id)
 		end
 		for _, material in MaterialCatalog do
 			if material.kind ~= "made" then

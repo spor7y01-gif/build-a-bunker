@@ -39,6 +39,8 @@ export type BuildPanel = {
 	-- Colors the prices of what the player cannot pay for.
 	setAffordable: (canPay: (structureId: string) -> boolean) -> (),
 	setPicked: (structureId: string?) -> (),
+	-- Whether to offer the colors that come with a pass.
+	setExtraPaints: (shown: boolean) -> (),
 	setTouchButtons: (names: { string }) -> (),
 	firstButton: () -> GuiObject?,
 }
@@ -57,11 +59,21 @@ local TOUCH_ACTIONS = {
 
 -- Categories are grouped to keep the tabs few enough for a phone.
 local TABS = {
-	{ label = "Rooms", categories = { Structure = true } },
-	{ label = "Furniture", categories = { Furniture = true, Storage = true } },
+	{ label = "Rooms", categories = { Structure = true }, collections = false },
+	{
+		label = "Furniture",
+		categories = { Furniture = true, Storage = true },
+		collections = false,
+	},
 	{
 		label = "Machines",
 		categories = { Power = true, Heat = true, Air = true, Water = true, Food = true },
+		collections = false,
+	},
+	{
+		label = "Collections",
+		categories = { Structure = true, Furniture = true, Storage = true },
+		collections = true,
 	},
 }
 
@@ -123,7 +135,6 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		stroke.Enabled = false
 		stroke.Parent = card
 
-		ItemPicture.new(card, "Structure", structure.id).Size = UDim2.new(1, 0, 0, 48)
 		local facts = MachineFacts.summary(structure, 1)
 		Tooltip.attach(
 			card,
@@ -164,7 +175,16 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 				Color3.fromHex(if i == index then color.accent else color.neutral)
 		end
 		for _, structure in StructureCatalog do
-			cardOf[structure.id].Visible = TABS[index].categories[structure.category] == true
+			local card = cardOf[structure.id]
+			local shown = TABS[index].categories[structure.category] == true
+				and TABS[index].collections == (structure.collection ~= nil)
+			card.Visible = shown
+			-- Made when first needed, because there are many.
+			if shown and not card:FindFirstChild("Picture") then
+				local picture = ItemPicture.new(card, "Structure", structure.id)
+				picture.Size = UDim2.new(1, 0, 0, 48)
+				picture.ZIndex = 0
+			end
 		end
 		cards.CanvasPosition = Vector2.zero
 	end
@@ -172,8 +192,8 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		local button = Widgets.button(tabs, tab.label, color.neutral)
 		button.Name = tab.label
 		button.LayoutOrder = index
-		button.Size = UDim2.fromOffset(94, 36)
-		button.TextSize = 15
+		button.Size = UDim2.fromOffset(87, 36)
+		button.TextSize = 14
 		button.Activated:Connect(function()
 			openTab(index)
 		end)
@@ -242,7 +262,8 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 	swatches.Position = UDim2.fromOffset(0, 100)
 	swatches.Size = UDim2.new(1, 0, 0, 48)
 	Widgets.row(swatches, 6)
-	local function swatch(code: number, colorHex: string, text: string)
+	local extraPaints: { TextButton } = {}
+	local function swatch(code: number, colorHex: string, text: string, isExtra: boolean?)
 		local button = Widgets.button(swatches, text, colorHex)
 		button.Name = `Paint{code}`
 		button.LayoutOrder = code
@@ -251,10 +272,14 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		button.Activated:Connect(function()
 			handlers.paint(code)
 		end)
+		if isExtra then
+			button.Visible = false
+			table.insert(extraPaints, button)
+		end
 	end
 	swatch(0, color.neutral, "No paint")
 	for _, paint in PaintCatalog do
-		swatch(paint.code, paint.colorHex, "")
+		swatch(paint.code, paint.colorHex, "", paint.isExtra)
 	end
 
 	-- Buttons for thumbs, above and beside Roblox's jump button.
@@ -341,6 +366,11 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		setPicked = function(structureId: string?)
 			for id, card in cardOf do
 				(card:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = id == structureId
+			end
+		end,
+		setExtraPaints = function(shown: boolean)
+			for _, button in extraPaints do
+				button.Visible = shown
 			end
 		end,
 		setTouchButtons = function(names: { string })

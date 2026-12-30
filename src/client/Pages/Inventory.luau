@@ -5,9 +5,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LookCatalog = require(Shared.Config.LookCatalog)
 local MaterialCatalog = require(Shared.Config.MaterialCatalog)
 local ToolCatalog = require(Shared.Config.ToolCatalog)
 local UiTheme = require(Shared.Config.UiTheme)
+local Entitlements = require(Shared.Util.Entitlements)
 local Progression = require(Shared.Util.Progression)
 local NetworkController = require(script.Parent.Parent.Controllers.NetworkController)
 local PlayerState = require(script.Parent.Parent.PlayerState)
@@ -15,6 +17,11 @@ local MenuPanel = require(script.Parent.Parent.Ui.MenuPanel)
 
 local color = UiTheme.color
 local localPlayer = Players.LocalPlayer
+
+local function ownsLook(lookId: string): boolean
+	local pass = Entitlements.passOfLook(lookId)
+	return pass ~= nil and localPlayer:GetAttribute(`Pass_{pass.key}`) == true
+end
 
 return function(tab: MenuPanel.Tab): () -> ()
 	local updates: { () -> () } = {}
@@ -44,6 +51,44 @@ return function(tab: MenuPanel.Tab): () -> ()
 					not inUse
 				)
 			end
+		end)
+	end
+
+	local looksHeading = tab.heading("Your looks")
+	table.insert(updates, function()
+		local any = false
+		for _, look in LookCatalog do
+			any = any or ownsLook(look.id)
+		end
+		looksHeading.Visible = any
+	end)
+	for _, look in LookCatalog do
+		local row = tab.row(look.id, look.colorHex, {
+			{
+				name = "Show",
+				colorHex = color.positive,
+				press = function()
+					NetworkController.send(
+						"SetLook",
+						look.id,
+						localPlayer:GetAttribute(`Look_{look.kind}`) ~= look.id
+					)
+				end,
+			},
+		})
+		if look.model then
+			row.addPicture("Look", look.id)
+		end
+		table.insert(updates, function()
+			local shown = localPlayer:GetAttribute(`Look_{look.kind}`) == look.id
+			row.setVisible(ownsLook(look.id))
+			row.setText(look.displayName, look.description)
+			row.setButton(
+				"Show",
+				if shown then "Hide" else "Show",
+				true,
+				if shown then color.neutral else color.positive
+			)
 		end)
 	end
 

@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildConfig = require(Shared.Config.BuildConfig)
 local MaterialCatalog = require(Shared.Config.MaterialCatalog)
 local MachineStatusCatalog = require(Shared.Config.MachineStatusCatalog)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local UiTheme = require(Shared.Config.UiTheme)
 local BuildCost = require(Shared.Util.BuildCost)
 local BunkerLayout = require(Shared.Util.BunkerLayout)
@@ -246,7 +247,21 @@ end
 
 local outline: Highlight
 
+local function hasExtraPaints(): boolean
+	for _, offer in MonetizationConfig.offers do
+		if
+			offer.grants
+			and offer.grants.paints
+			and localPlayer:GetAttribute(`Pass_{offer.key}`) == true
+		then
+			return true
+		end
+	end
+	return false
+end
+
 local function refreshPanel()
+	panel.setExtraPaints(hasExtraPaints())
 	local touch = isTouch()
 	local placing = pickedId ~= nil or moving ~= nil
 	panel.setPage(if selected then describe(selected) else nil, touch, placing or not browsing)

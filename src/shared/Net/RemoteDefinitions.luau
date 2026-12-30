@@ -4,6 +4,7 @@
 
 local EconomyConfig = require("../Config/EconomyConfig")
 local LifeSupportConfig = require("../Config/LifeSupportConfig")
+local LookCatalog = require("../Config/LookCatalog")
 local SettingsRules = require("../Util/SettingsRules")
 
 export type RemoteDefinition = {
@@ -178,6 +179,52 @@ local definitions: { [string]: RemoteDefinition } = {
 
 	-- Pays to mend everything in the player's own bunker.
 	RepairAll = { burst = 2, perSecond = 0.5, validate = noArguments },
+
+	-- Mends everything in the player's own bunker with a repair kit they have.
+	UseRepairKit = { burst = 2, perSecond = 0.5, validate = noArguments },
+
+	-- Which of the player's bunkers to open.
+	OpenBunker = {
+		burst = 2,
+		perSecond = 0.2,
+		validate = function(...: any): boolean
+			return integers(1, ...)
+		end,
+	},
+
+	-- Look, whether to show it.
+	SetLook = {
+		burst = 6,
+		perSecond = 3,
+		validate = function(...: any): boolean
+			local id, on = ...
+			for _, look in LookCatalog do
+				if look.id == id then
+					return select("#", ...) == 2 and type(on) == "boolean"
+				end
+			end
+			return false
+		end,
+	},
+
+	-- Each names a place for a blueprint. The room is the one the player stands in.
+	SaveBlueprint = {
+		burst = 3,
+		perSecond = 1,
+		validate = function(...: any): boolean
+			return integers(1, ...)
+		end,
+	},
+	BuildBlueprint = {
+		burst = 2,
+		perSecond = 0.5,
+		validate = function(...: any): boolean
+			return integers(1, ...)
+		end,
+	},
+
+	-- An offer. Only the pretend shop in Studio listens. Real purchases never come from a message.
+	MockPurchase = { burst = 4, perSecond = 1, validate = oneId },
 
 	-- Plot, rubble. Takes away fallen rock.
 	ClearRubble = {

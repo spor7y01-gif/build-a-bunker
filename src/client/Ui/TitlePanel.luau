@@ -10,7 +10,7 @@ local Widgets = require(script.Parent.Widgets)
 
 export type Slot = { title: string, detail: string, canPlay: boolean }
 export type Handlers = {
-	play: (slot: number) -> (),
+	play: (slot: number?) -> (), -- Nil for the bunker that is already open.
 	encyclopedia: () -> (),
 	settings: () -> (),
 }
@@ -23,7 +23,13 @@ export type TitlePanel = {
 	firstButton: () -> GuiObject,
 }
 
-type Card = { button: TextButton, title: TextLabel, detail: TextLabel }
+type Card = {
+	button: TextButton,
+	title: TextLabel,
+	detail: TextLabel,
+	open: GuiObject,
+	locked: GuiObject,
+}
 
 local COLUMN = 300
 local GAP = 28
@@ -84,7 +90,7 @@ function TitlePanel.new(parent: Instance, handlers: Handlers): TitlePanel
 	play.Size = UDim2.new(1, 0, 0, 56)
 	play.Activated:Connect(function()
 		if play:GetAttribute("Enabled") then
-			handlers.play(1)
+			handlers.play()
 		end
 	end)
 	local pair = Widgets.group(left, "Pair")
@@ -117,9 +123,13 @@ function TitlePanel.new(parent: Instance, handlers: Handlers): TitlePanel
 		button.Name = `Bunker{index}`
 		button.LayoutOrder = 1 + index
 		button.Size = UDim2.new(1, 0, 0, 84)
-		local icon = Icons.new(button, if index == 1 then "Bunker" else "Locked", 36, color.heading)
-		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, 14, 0.5, 0)
+		local function icon(shape: string): GuiObject
+			local made = Icons.new(button, shape, 36, color.heading)
+			made.AnchorPoint = Vector2.new(0, 0.5)
+			made.Position = UDim2.new(0, 14, 0.5, 0)
+			return made
+		end
+		local openIcon, lockedIcon = icon("Bunker"), icon("Locked")
 		local words = Widgets.group(button, "Words")
 		words.Position = UDim2.fromOffset(64, 0)
 		words.Size = UDim2.new(1, -74, 1, 0)
@@ -133,7 +143,13 @@ function TitlePanel.new(parent: Instance, handlers: Handlers): TitlePanel
 				handlers.play(index)
 			end
 		end)
-		return { button = button, title = title, detail = detail }
+		return {
+			button = button,
+			title = title,
+			detail = detail,
+			open = openIcon,
+			locked = lockedIcon,
+		}
 	end
 
 	local function arrange()
@@ -158,6 +174,8 @@ function TitlePanel.new(parent: Instance, handlers: Handlers): TitlePanel
 				card.title.Text = slot.title
 				card.detail.Text = slot.detail
 				card.button:SetAttribute("Enabled", slot.canPlay)
+				card.open.Visible = index == 1 or slot.canPlay
+				card.locked.Visible = not card.open.Visible
 				card.button.AutoButtonColor = slot.canPlay
 				card.button.Selectable = slot.canPlay
 				card.button.BackgroundTransparency = if slot.canPlay then 0.05 else 0.45

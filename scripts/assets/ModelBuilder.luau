@@ -18,6 +18,7 @@ for _, list in
 		require("../../assets/source/Construction"),
 		require("../../assets/source/Machinery"),
 		require("../../assets/source/Props"),
+		require("../../assets/source/Collections"),
 	}
 do
 	table.move(list, 1, #list, #ModelBuilder.recipes + 1, ModelBuilder.recipes)

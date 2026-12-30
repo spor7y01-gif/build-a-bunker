@@ -7,6 +7,7 @@ local BunkerTierCatalog = require("../Config/BunkerTierCatalog")
 local GameConfig = require("../Config/GameConfig")
 local StructureCatalog = require("../Config/StructureCatalog")
 local WorldConfig = require("../Config/WorldConfig")
+local Entitlements = require("./Entitlements")
 local Grid = require("./Grid")
 local LayoutCodec = require("./LayoutCodec")
 local Tiers = require("./Tiers")
@@ -90,6 +91,12 @@ end
 
 -- What a locked structure needs, for messages and the catalog.
 function BunkerLayout.lockText(structure: Structure): string
+	local pass = if structure.collection
+		then Entitlements.passOfCollection(structure.collection)
+		else nil
+	if pass then
+		return `comes with the {pass.displayName} pass`
+	end
 	local tier = BunkerTierCatalog[structure.unlockTier]
 	if structure.unlockTier > 1 and structure.unlockLayer > 0 then
 		return `needs a {tier.displayName} and layer {structure.unlockLayer + 1}`

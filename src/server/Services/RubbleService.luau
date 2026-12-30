@@ -8,9 +8,9 @@ local AssetCatalog = require(ReplicatedStorage.Shared.Config.AssetCatalog)
 local DisasterConfig = require(ReplicatedStorage.Shared.Config.DisasterConfig)
 local AssetLibrary = require(ReplicatedStorage.Shared.Util.AssetLibrary)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
+local BoostService = require(script.Parent.BoostService)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
-local WalletService = require(script.Parent.WalletService)
 
 type Rubble = { id: number, plotId: number, x: number, y: number, z: number, model: Model }
 
@@ -107,7 +107,7 @@ local function onClear(player: Player, plotId: number, rubbleId: number)
 			table.remove(piles, index)
 			pile.model:Destroy()
 			if PlotService.canBuild(player, plotId) then
-				WalletService.collect(player, DisasterConfig.rubbleMaterialId)
+				BoostService.collect(player, DisasterConfig.rubbleMaterialId)
 			end
 			return
 		end

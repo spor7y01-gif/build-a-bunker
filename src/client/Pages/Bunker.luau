@@ -1,11 +1,15 @@
 --!strict
--- The player's bunker: its tier, the next one, and repairs.
+-- The player's bunker: its tier, the next one, repairs, their other bunker and blueprints.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BunkerTierCatalog = require(Shared.Config.BunkerTierCatalog)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local UiTheme = require(Shared.Config.UiTheme)
+local Blueprint = require(Shared.Util.Blueprint)
+local Entitlements = require(Shared.Util.Entitlements)
 local Progression = require(Shared.Util.Progression)
 local BunkerReadings = require(script.Parent.Parent.BunkerReadings)
 local NetworkController = require(script.Parent.Parent.Controllers.NetworkController)
@@ -14,6 +18,12 @@ local MenuPanel = require(script.Parent.Parent.Ui.MenuPanel)
 
 local color = UiTheme.color
 local number = PlayerState.number
+local localPlayer = Players.LocalPlayer
+
+local MOST_BLUEPRINTS = 0
+for _, offer in MonetizationConfig.offers do
+	MOST_BLUEPRINTS += if offer.grants then offer.grants.blueprints or 0 else 0
+end
 
 return function(tab: MenuPanel.Tab): () -> ()
 	local levelRow = tab.row("Level", nil, {})
@@ -35,6 +45,24 @@ return function(tab: MenuPanel.Tab): () -> ()
 			end,
 		},
 	})
+	local kitRow = tab.row("RepairKit", nil, {
+		{
+			name = "UseKit",
+			colorHex = color.accent,
+			press = function()
+				NetworkController.send("UseRepairKit")
+			end,
+		},
+	})
+	local otherRow = tab.row("OtherBunker", nil, {
+		{
+			name = "Open",
+			colorHex = color.neutral,
+			press = function()
+				NetworkController.send("OpenBunker", if number("ActiveBunker") == 2 then 1 else 2)
+			end,
+		},
+	})
 	tab.heading("Your bunker now")
 	local setTile = tab.tiles({
 		"Structures",
@@ -44,6 +72,76 @@ return function(tab: MenuPanel.Tab): () -> ()
 		"Stores of each",
 		"Machines in trouble",
 	})
+
+	-- Only for those who have the pass, so that nobody meets locked buttons here.
+	local blueprintHeading = tab.heading("Blueprints")
+	local blueprintNote = tab.note(
+		`Stand in the middle of a room. A blueprint holds {Blueprint.SIDE} by {Blueprint.SIDE} blocks around `
+			.. "you on one layer. Building one costs what its pieces cost, and you can undo it in build mode."
+	)
+	local blueprintRows: { MenuPanel.Row } = {}
+	for index = 1, MOST_BLUEPRINTS do
+		blueprintRows[index] = tab.row(`Blueprint{index}`, nil, {
+			{
+				name = "Save",
+				colorHex = color.neutral,
+				press = function()
+					NetworkController.send("SaveBlueprint", index)
+				end,
+			},
+			{
+				name = "Build",
+				colorHex = color.positive,
+				press = function()
+					NetworkController.send("BuildBlueprint", index)
+				end,
+			},
+		})
+	end
+
+	local function updateExtras(damaged: number)
+		local kits = number("RepairKits")
+		kitRow.setVisible(kits > 0)
+		kitRow.setText(
+			PlayerState.plural(kits, "repair kit"),
+			"One kit mends everything in this bunker at once."
+		)
+		kitRow.setButton("UseKit", "Use one", damaged > 0)
+
+		local other = if number("ActiveBunker") == 2 then 1 else 2
+		local otherTier = BunkerTierCatalog[number(`Bunker{other}Tier`)]
+		otherRow.setVisible(number("BunkerSlots") > 1 or other == 1)
+		otherRow.setText(
+			if otherTier
+				then `Your other bunker: {otherTier.displayName}`
+				else "You have room for a second bunker",
+			"Only one is open at a time. The one you leave is saved as it is."
+		)
+		local switching = localPlayer:GetAttribute("SwitchingBunker") == true
+		otherRow.setButton(
+			"Open",
+			if switching then "Opening" elseif otherTier then "Go there" else "Start it",
+			not switching
+		)
+
+		local owned: { [string]: boolean } = {}
+		for _, offer in MonetizationConfig.offers do
+			owned[offer.key] = localPlayer:GetAttribute(`Pass_{offer.key}`) == true
+		end
+		local places = Entitlements.sum(owned).blueprints
+		blueprintHeading.Visible = places > 0
+		blueprintNote.Visible = places > 0
+		for index, row in blueprintRows do
+			row.setVisible(index <= places)
+			local pieces = number(`Blueprint_{index}`)
+			row.setText(
+				`Blueprint {index}`,
+				if pieces > 0 then PlayerState.plural(pieces, "piece") else "Empty"
+			)
+			row.setButton("Save", if pieces > 0 then "Replace" else "Save this room", true)
+			row.setButton("Build", if pieces > 0 then "Build here" else nil, true)
+		end
+	end
 
 	return function()
 		local level, into = Progression.levelFor(number("Xp"))
@@ -98,6 +196,8 @@ return function(tab: MenuPanel.Tab): () -> ()
 			if count > 0 then "Repair all" else nil,
 			number("Cash") >= price
 		)
+
+		updateExtras(count)
 
 		local plotId = BunkerReadings.ownPlot()
 		local contents = if plotId then BunkerReadings.contents(plotId) else nil

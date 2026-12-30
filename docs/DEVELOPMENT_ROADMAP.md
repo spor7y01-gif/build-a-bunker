@@ -106,16 +106,23 @@ covers the rules and passes.
 - [x] Settings that are saved
 - [x] Every page looked at or measured on a PC window, two phones, a tablet and a simulated Xbox
 - [ ] Use every menu on a real phone and with a real gamepad
-- [ ] Phase 7 connects the premium shop and the second bunker
+- [x] Phase 7 connects the premium shop and the second bunker
 - [ ] Phase 8 connects daily and weekly quests, and leaderboards over all servers
 
 **Exit check:** every menu works on a phone, a gamepad and a PC.
 
-## Phase 7: Optional purchases
+## Phase 7: Optional purchases (built and tested with a pretend shop, nothing is on sale)
 
-- Game passes, products and cosmetics, following `MONETIZATION.md`
+- [x] One catalog of 8 game passes and 9 developer products, with ids left at 0
+- [x] Pass checks on the server, and one receipt handler that gives each purchase once
+- [x] Six cosmetic collections, looks, golden tools, a robot, blueprints, boosts, repair kits and a second bunker
+- [x] Storefront with previews, live prices, ownership and thanks after delivery
+- [ ] Create the passes and products on the Creator Dashboard, following `MONETIZATION_SETUP.md`. Only Jaden can do this
+- [ ] Test with real ids in a private published place
+- [ ] Phase 8 connects Additional Daily Quests
 
-**Exit check:** test purchases are granted once each, including when the player leaves mid-purchase.
+**Exit check:** test purchases are granted once each, including when the player leaves mid-purchase. The `Phase7` test covers this with the
+pretend shop and passes. Roblox's own shop is not tested yet.
 
 ## Phase 8: Social play and reasons to return
 

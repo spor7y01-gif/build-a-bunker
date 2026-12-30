@@ -248,6 +248,19 @@ storm (air) and a blackout (stored power). The systems they need are there.
 - **Index** records every material, structure and disaster a player has met.
 - **Leaderboards** rank deepest layer, disasters survived and bunker value.
 
+## Optional purchases
+
+Passes and products are listed in `MONETIZATION.md`. In the game they mean:
+
+- **Collections** are themed copies of ordinary pieces, seven in each of six themes. They work and cost cash like plain ones. Everyone who may
+  build in the owner's bunker can use the owner's collections.
+- **Looks** are a name tag, a hat, a tool skin and a robot. The Inventory page switches them on and off. Only the robot does something:
+  it fetches loose pieces from twice as far away.
+- **The second bunker** shares cash, level, tools, materials and backpack size with the first. It has its own rock, tier, structures
+  and stores. One is open at a time, chosen on the title screen or the Bunker page, and not during a disaster.
+- **Blueprints** copy 5 by 5 blocks on one layer. Building one follows every rule of building and costs the same.
+- **Boosts** make digging 25% faster, or count every 4th piece twice. They never change what is found.
+
 ## Look and sound
 
 Stylized low-poly shapes, flat colors and rounded edges. The surface is bright and green. Underground

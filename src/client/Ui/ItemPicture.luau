@@ -5,9 +5,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetCatalog = require(Shared.Config.AssetCatalog)
+local LookCatalog = require(Shared.Config.LookCatalog)
 local MaterialCatalog = require(Shared.Config.MaterialCatalog)
 local UiTheme = require(Shared.Config.UiTheme)
 local AssetLibrary = require(Shared.Util.AssetLibrary)
+local Icons = require(script.Parent.Icons)
 
 local VIEW = Vector3.new(-0.55, 0.45, -1).Unit
 local FIELD_OF_VIEW = 30
@@ -20,10 +22,22 @@ local REFS: { [string]: { [string]: AssetCatalog.ModelRef } } = {
 	Structure = AssetCatalog.structures,
 	Tool = AssetCatalog.tools,
 	Material = AssetCatalog.pickups,
+	Look = {},
 }
+for _, look in LookCatalog do
+	if look.model then
+		REFS.Look[look.id] = { model = look.model, variant = look.variant }
+	end
+end
 
--- `kind` is one from ItemIndex. A material without a model shows its color.
+-- `kind` is one from ItemIndex, or "Look" for one from LookCatalog, or "Icon" for one of ours. A material
+-- without a model shows its color.
 function ItemPicture.new(parent: Instance, kind: string, id: string): GuiObject
+	if kind == "Icon" then
+		local icon = Icons.new(parent, id, 58, UiTheme.color.heading)
+		icon.Name = "Picture"
+		return icon
+	end
 	local ref = REFS[kind][id]
 	if not ref then
 		local holder = Instance.new("Frame")
