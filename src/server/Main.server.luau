@@ -6,6 +6,7 @@ local BuildService = require(script.Parent.Services.BuildService)
 local DigService = require(script.Parent.Services.DigService)
 local DisasterService = require(script.Parent.Services.DisasterService)
 local EconomyService = require(script.Parent.Services.EconomyService)
+local LifeSupportService = require(script.Parent.Services.LifeSupportService)
 local LootService = require(script.Parent.Services.LootService)
 local NetworkService = require(script.Parent.Services.NetworkService)
 local PlotService = require(script.Parent.Services.PlotService)
@@ -34,6 +35,7 @@ Lifecycle.run({
 	ToolUseService,
 	RubbleService,
 	LootService,
+	LifeSupportService,
 	DisasterService,
 	SessionService,
 })

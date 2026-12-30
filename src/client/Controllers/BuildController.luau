@@ -13,11 +13,14 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildConfig = require(Shared.Config.BuildConfig)
 local MaterialCatalog = require(Shared.Config.MaterialCatalog)
-local TierCatalog = require(Shared.Config.TierCatalog)
+local MachineStatusCatalog = require(Shared.Config.MachineStatusCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local BuildCost = require(Shared.Util.BuildCost)
 local BunkerLayout = require(Shared.Util.BunkerLayout)
+local BunkerSystems = require(Shared.Util.BunkerSystems)
+local MachineFacts = require(Shared.Util.MachineFacts)
 local PlotSpace = require(Shared.Util.PlotSpace)
+local Tiers = require(Shared.Util.Tiers)
 local Aim = require(script.Parent.Parent.Aim)
 local BuildPanel = require(script.Parent.Parent.Ui.BuildPanel)
 local BunkerMirror = require(script.Parent.Parent.BunkerMirror)
@@ -39,6 +42,8 @@ type Spot = {
 
 -- Above the default character and camera controls.
 local INPUT_PRIORITY = 2000
+-- Running wears machines slowly. Less than this is not worth mentioning.
+local DAMAGED_BELOW = 0.9
 local KEYS = {
 	Toggle = { Enum.KeyCode.B, Enum.KeyCode.DPadUp },
 	Confirm = { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 },
@@ -202,20 +207,33 @@ local function describe(model: Model): BuildPanel.Selection?
 		return nil
 	end
 	local tier = model:GetAttribute("Tier") :: number
-	local entry = TierCatalog[tier]
+	local entry = Tiers.get(structure, tier)
+	local nextEntry = Tiers.get(structure, tier + 1)
 	local durability = BunkerLayout.durability(structure.id, tier)
 	local condition = model:GetAttribute("Condition") :: number?
 	local upgrade = BuildCost.upgrade(structure, tier)
 	local refund = BuildCost.refund(structure, tier)
+	local status = MachineStatusCatalog.byId[model:GetAttribute("Status") :: any]
+	local facts = MachineFacts.summary(structure, tier)
+	local detail: string
+	if status and status.level ~= "Fine" then
+		detail = `{status.label}. {status.advice}`
+	elseif condition and condition < DAMAGED_BELOW then
+		detail =
+			`Damaged: {math.floor(durability * condition)} of {math.round(durability)} durability left.`
+	elseif facts ~= "" then
+		detail = `{if status then `{status.label}. ` else ""}{facts}.`
+	else
+		detail = `{structure.description} Durability {math.round(durability)}.`
+	end
 	return {
-		title = if structure.hasTiers
-			then `{entry.displayName} {structure.displayName}`
-			else structure.displayName,
-		detail = if condition
-			then `Damaged: {math.floor(durability * condition)} of {durability} durability left.`
-			else `{structure.description} Durability {durability}.`,
+		title = if not entry
+			then structure.displayName
+			elseif structure.hasMarks then `{structure.displayName} {entry.displayName}`
+			else `{entry.displayName} {structure.displayName}`,
+		detail = detail,
 		upgradeLabel = if upgrade
-			then `{TierCatalog[tier + 1].displayName} {BuildPanel.priceText(
+			then `{if nextEntry then nextEntry.displayName else "Upgrade"} {BuildPanel.priceText(
 				upgrade.cash,
 				upgrade.materials
 			)}`
@@ -283,6 +301,16 @@ local function keyName(action: string): string
 	return if name ~= "" then name else (string.gsub(key.Name, "^Button", ""))
 end
 
+-- Whether a machine would stand out of reach of everything that carries power. It may still be built.
+local function lacksPower(structureId: string, at: Spot): boolean
+	local structure = BunkerLayout.structure(structureId)
+	local mirror = BunkerMirror.get(at.plotId)
+	if not structure or not mirror or structure.power >= 0 then
+		return false
+	end
+	return not BunkerSystems.isNearPower(mirror.layout.all(), at.x, at.y, at.z)
+end
+
 local function render()
 	if not building then
 		return
@@ -305,7 +333,14 @@ local function render()
 		end
 		if not spot then
 			PlacementPreview.hide()
-			panel.setHint("Point at a dug-out space in your bunker", false)
+			local picked = BunkerLayout.structure(structureId)
+			local facts = if picked then MachineFacts.summary(picked, 1) else ""
+			panel.setHint(
+				if picked and facts ~= ""
+					then `{picked.displayName}: {facts}`
+					else "Point at a dug-out space in your bunker",
+				false
+			)
 			return
 		end
 		PlacementPreview.show(
@@ -322,6 +357,8 @@ local function render()
 		)
 		if spot.problem then
 			panel.setHint(`Can't place: {spot.problem}`, true)
+		elseif lacksPower(structureId, spot) then
+			panel.setHint("Fits, but too far from power. Build a Junction Box between", true)
 		elseif isTouch() then
 			panel.setHint("Fits here", false)
 		else

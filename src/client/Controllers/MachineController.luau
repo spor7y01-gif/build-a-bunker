@@ -1,5 +1,6 @@
 --!strict
--- Moves the moving pieces of nearby structures, as docs/ASSET_PIPELINE.md describes them, and lets
+-- Moves the moving pieces of nearby structures, as docs/ASSET_PIPELINE.md describes them, keeps their
+-- lights and sounds going through MachineLooks, and lets
 -- players open doors. The server only keeps whether a door is open.
 
 local CollectionService = game:GetService("CollectionService")
@@ -10,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local BunkerLayout = require(ReplicatedStorage:WaitForChild("Shared").Util.BunkerLayout)
+local MachineLooks = require(script.Parent.Parent.MachineLooks)
 local NetworkController = require(script.Parent.NetworkController)
 
 local TAG = "Structure"
@@ -17,6 +19,7 @@ local NEAR_STUDS = 70
 local MAX_MOVING = 24
 local REFRESH_SECONDS = 0.5
 local SWING_SECONDS = 0.6
+local SPIN_UP_SECONDS = 1.5
 
 type Piece = {
 	model: Model,
@@ -26,6 +29,7 @@ type Piece = {
 	amount: number, -- Radians, or radians per second for "Spin".
 	closed: CFrame, -- The pivot before any turning, relative to the structure.
 	progress: number,
+	speed: number, -- Of a spinning piece, from 0 to 1.
 }
 
 type Ranked = { piece: Piece, distance: number }
@@ -34,6 +38,7 @@ local MachineController = { Name = "MachineController" }
 
 local pieces: { [Model]: { Piece } } = {}
 local near: { Piece } = {}
+local blink = false
 
 local function findPieces(structure: Model): { Piece }
 	local found: { Piece } = {}
@@ -48,6 +53,7 @@ local function findPieces(structure: Model): { Piece }
 				amount = math.rad(item:GetAttribute("MotionAmount") :: number),
 				closed = structure:GetPivot():ToObjectSpace(item:GetPivot()),
 				progress = 0,
+				speed = 0,
 			})
 		end
 	end
@@ -88,6 +94,8 @@ local function refresh()
 	local camera = Workspace.CurrentCamera
 	local here = if character then character:GetPivot().Position else camera.CFrame.Position
 
+	blink = not blink
+	local heard: MachineLooks.Heard = {}
 	local ranked: { Ranked } = {}
 	for _, item in CollectionService:GetTagged(TAG) do
 		local structure = item :: Model
@@ -96,6 +104,7 @@ local function refresh()
 			continue
 		end
 		addPrompt(structure)
+		MachineLooks.update(structure, distance, blink, heard)
 		local own = pieces[structure]
 		if not own then
 			own = findPieces(structure)
@@ -105,6 +114,7 @@ local function refresh()
 			table.insert(ranked, { piece = piece, distance = distance })
 		end
 	end
+	MachineLooks.playHeard(heard)
 	table.sort(ranked, function(a: Ranked, b: Ranked): boolean
 		return a.distance < b.distance
 	end)
@@ -117,11 +127,16 @@ end
 local function step(deltaTime: number)
 	for _, piece in near do
 		if piece.kind == "Spin" then
-			-- Phase 5 decides which machines have power. Until then only broken ones stand still.
-			if piece.structure:GetAttribute("Broken") then
+			-- Machines take a moment to get going, and to run down.
+			local change = deltaTime / SPIN_UP_SECONDS
+			piece.speed = if MachineLooks.runs(piece.structure)
+				then math.min(1, piece.speed + change)
+				else math.max(0, piece.speed - change)
+			if piece.speed == 0 then
 				continue
 			end
-			piece.progress = (piece.progress + piece.amount * deltaTime) % (2 * math.pi)
+			piece.progress = (piece.progress + piece.amount * piece.speed * deltaTime)
+				% (2 * math.pi)
 			local turn = CFrame.fromAxisAngle(piece.axis, piece.progress)
 			piece.model:PivotTo(piece.structure:GetPivot() * piece.closed * turn)
 		elseif piece.kind == "Swing" then
@@ -142,6 +157,7 @@ end
 function MachineController.Start()
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(structure: Instance)
 		pieces[structure :: Model] = nil
+		MachineLooks.forget(structure :: Model)
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
 		local structure = prompt:FindFirstAncestorWhichIsA("Model")

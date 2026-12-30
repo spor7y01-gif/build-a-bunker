@@ -190,6 +190,38 @@ local achievements: { Goal } = {
 		goal = 500,
 		reward = { cash = 200, xp = 100, materials = { Scrap = 6 } },
 	},
+	{
+		id = "Machines1",
+		displayName = "Lights On",
+		description = "Keep 5 machines running at once",
+		stat = "mostRunning",
+		goal = 5,
+		reward = { cash = 150, xp = 80, materials = { Scrap = 5 } },
+	},
+	{
+		id = "Machines2",
+		displayName = "Power Station",
+		description = "Keep 20 machines running at once",
+		stat = "mostRunning",
+		goal = 20,
+		reward = { cash = 1500, xp = 400, materials = { Metal = 5 } },
+	},
+	{
+		id = "Machines3",
+		displayName = "Tuned Up",
+		description = "Upgrade a machine to Mk III",
+		stat = "bestMachine",
+		goal = 3,
+		reward = { cash = 500, xp = 200, materials = { Metal = 3 } },
+	},
+	{
+		id = "Comfort1",
+		displayName = "Home Comforts",
+		description = "Spend 30 minutes in a bunker with water, food and good air",
+		stat = "comfortMinutes",
+		goal = 30,
+		reward = { cash = 400, xp = 200, materials = { Supplies = 2 } },
+	},
 }
 
 -- Each disaster brings its own.

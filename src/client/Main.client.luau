@@ -13,6 +13,7 @@ local MenuController = require(script.Parent.Controllers.MenuController)
 local NetworkController = require(script.Parent.Controllers.NetworkController)
 local PlotController = require(script.Parent.Controllers.PlotController)
 local RepairController = require(script.Parent.Controllers.RepairController)
+local SystemsController = require(script.Parent.Controllers.SystemsController)
 local ToolAnimationController = require(script.Parent.Controllers.ToolAnimationController)
 local TutorialController = require(script.Parent.Controllers.TutorialController)
 
@@ -26,6 +27,7 @@ Lifecycle.run({
 	BuildController,
 	RepairController,
 	MachineController,
+	SystemsController,
 	MenuController,
 	TutorialController,
 	DisasterController,

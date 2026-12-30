@@ -2,6 +2,66 @@
 
 Newest entry first.
 
+## 2026-12-30: Phase 5, bunker systems
+
+**Added**
+
+- Power networks, batteries, fuel, air, water, food, temperature, structural integrity and slow wear. The rules are in
+  `BunkerSystems` and `LifeSupport`, without Roblox APIs, and all numbers are in `LifeSupportConfig`.
+- `LifeSupportService`, which runs them for each owned plot, warns the owner, and handles switches and supplies.
+- Junction Box, Battery Bank, Scrap Burner, Geothermal Plant, Water Tank, Food Locker and Air Chiller, five of them with new
+  models. Three marks for every machine.
+- 15 machine statuses with advice, shown by lights, signs, the build panel and the new Systems tab. Meters on screen.
+- Machines that spin, glow and hum only while they run.
+- Disasters: surges cut the power, blizzards freeze pipes, floods stop machines on the floor, meteors bring dust into the air,
+  and a weak bunker takes more damage.
+- Save format version 5, with a migration. 4 achievements, and the `Phase5` multi-client test.
+
+**Decisions, all easy to change**
+
+- No wires or pipes. Reach decides what is connected.
+- Life support never hurts anyone, and stands still while the owner is offline.
+- Water and food are shared by the whole bunker, and are a bonus instead of a need.
+- Helpers may switch machines. Whoever adds fuel or supplies pays with their own.
+
+**Fixed on the way**
+
+- Machines beside a Junction Box that reached no generator were told that nothing makes power. They now say Not connected, and
+  no longer count as power the bunker lacks.
+- The heat of a normal machine room was too much, so rock takes away more of it.
+
+**Checked in Studio, with the stand-in store**
+
+- `Phase5` passes with three clients on the final code, and passed once more before the last small changes. It builds, switches,
+  overloads, upgrades, fuels, fills with stuffy air, breaks and repairs machines, runs a thunderstorm and a blizzard, and
+  puts the bunker away and back.
+- `Phase1` to `Phase4` still pass, once each. In `Phase4`, wear under 3% no longer counts as damage from a disaster.
+- By eye on a PC: the machines, a power cut, the meters, the Systems tab, placing a machine and its details. By eye at the
+  size of a small phone, upright and on its side: the meters, the Systems tab, and the build panel on its side.
+
+**Checked outside Studio**
+
+- 107 Lune tests, formatting, lint, type check and both builds.
+
+**Not checked**
+
+- **All machine sounds.** They play in code, but nobody has listened to them.
+- The signs over stopped machines, which Studio's screenshots leave out, and the hint about distance to power while placing.
+- The Geothermal Plant and Junction Box up close, and how Mk II and Mk III look.
+- Freezing, flooding and overheating by eye. The rules are tested.
+- The dust from meteors and the flooding of machines in Studio. Only the Lune tests cover them.
+- A real phone, a real gamepad, 12 players, and saving in Roblox's real data store.
+- Balance. All numbers are first guesses.
+- The exit check, which needs people who have not seen the game.
+
+**To do in Studio**
+
+1. Press Play and reach the Shelter tier, then build a Vent Fan. Its light blinks and a sign says No power. Build a
+   Hand-Crank Generator within 5 blocks, and watch it start.
+2. Open Menu, Systems. Switch a machine off and on, and see if the advice makes sense to you.
+3. Listen to the generator, fan and pump, and say which should be louder, quieter or replaced.
+4. Ask someone who has not played to look at a bunker with a fault and say what is wrong.
+
 ## 2026-12-30: Phase 4, the disaster engine
 
 **Added**

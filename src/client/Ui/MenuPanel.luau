@@ -14,7 +14,9 @@ export type Row = {
 	-- Nil hides the button. A disabled one stays readable, and pressing it does nothing.
 	setButton: (name: string, label: string?, enabled: boolean) -> (),
 	-- From 0 to 1, or nil for no bar.
-	setProgress: (share: number?) -> (),
+	setProgress: (share: number?, colorHex: string?) -> (),
+	-- The colored square in front, which appears when it is first set.
+	setSwatch: (colorHex: string) -> (),
 	setVisible: (visible: boolean) -> (),
 }
 export type Tab = {
@@ -96,8 +98,13 @@ function MenuPanel.new(parent: Instance, onChanged: () -> ()): MenuPanel
 		local tabButton = Widgets.button(bar, label, palette.concrete)
 		tabButton.Name = name
 		tabButton.LayoutOrder = tabCount
-		-- Four tabs share the width, so they fit the narrowest phone.
-		tabButton.Size = UDim2.new(0.25, -5, 1, 0)
+		-- Five tabs share the width, so they fit the narrowest phone.
+		tabButton.Size = UDim2.new(0.2, -5, 1, 0)
+		tabButton.TextScaled = true
+		local fit = Instance.new("UITextSizeConstraint")
+		fit.MaxTextSize = 14
+		fit.MinTextSize = 9
+		fit.Parent = tabButton
 		tabButton.Activated:Connect(function()
 			open(name)
 		end)
@@ -156,15 +163,14 @@ function MenuPanel.new(parent: Instance, onChanged: () -> ()): MenuPanel
 			local flow = Widgets.row(frame, 6)
 			flow.HorizontalFlex = Enum.UIFlexAlignment.None
 
-			if swatchHex then
-				local swatch = Instance.new("Frame")
-				swatch.Name = "Swatch"
-				swatch.LayoutOrder = 1
-				swatch.Size = UDim2.fromOffset(18, 18)
-				swatch.BackgroundColor3 = Color3.fromHex(swatchHex)
-				Widgets.rounded(swatch, 5)
-				swatch.Parent = frame
-			end
+			local swatch = Instance.new("Frame")
+			swatch.Name = "Swatch"
+			swatch.LayoutOrder = 1
+			swatch.Size = UDim2.fromOffset(18, 18)
+			swatch.BackgroundColor3 = Color3.fromHex(swatchHex or palette.concrete)
+			swatch.Visible = swatchHex ~= nil
+			Widgets.rounded(swatch, 5)
+			swatch.Parent = frame
 
 			local words = Instance.new("Frame")
 			words.Name = "Words"
@@ -244,7 +250,12 @@ function MenuPanel.new(parent: Instance, onChanged: () -> ()): MenuPanel
 						else Color3.fromHex(palette.rock)
 					button.BackgroundTransparency = if enabled then 0 else 0.45
 				end,
-				setProgress = function(share: number?)
+				setSwatch = function(colorHex: string)
+					swatch.BackgroundColor3 = Color3.fromHex(colorHex)
+					swatch.Visible = true
+				end,
+				setProgress = function(share: number?, colorHex: string?)
+					fill.BackgroundColor3 = Color3.fromHex(colorHex or palette.leafLight)
 					track.Visible = share ~= nil
 					fill.Size = UDim2.fromScale(math.clamp(share or 0, 0, 1), 1)
 				end,

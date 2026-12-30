@@ -12,15 +12,16 @@ local BunkerTierCatalog = require(ReplicatedStorage.Shared.Config.BunkerTierCata
 local MaterialCatalog = require(ReplicatedStorage.Shared.Config.MaterialCatalog)
 local PaintCatalog = require(ReplicatedStorage.Shared.Config.PaintCatalog)
 local SaveConfig = require(ReplicatedStorage.Shared.Config.SaveConfig)
-local TierCatalog = require(ReplicatedStorage.Shared.Config.TierCatalog)
 local WorldConfig = require(ReplicatedStorage.Shared.Config.WorldConfig)
 local BuildCost = require(ReplicatedStorage.Shared.Util.BuildCost)
 local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
 local BunkerSystems = require(ReplicatedStorage.Shared.Util.BunkerSystems)
 local CellSet = require(ReplicatedStorage.Shared.Util.CellSet)
 local Grid = require(ReplicatedStorage.Shared.Util.Grid)
+local LifeSupport = require(ReplicatedStorage.Shared.Util.LifeSupport)
 local PlotRules = require(ReplicatedStorage.Shared.Util.PlotRules)
 local PlotSpace = require(ReplicatedStorage.Shared.Util.PlotSpace)
+local Tiers = require(ReplicatedStorage.Shared.Util.Tiers)
 local WearCodec = require(ReplicatedStorage.Shared.Util.WearCodec)
 local PlayerSchema = require(script.Parent.Parent.Data.PlayerSchema)
 local CellRenderer = require(script.Parent.Parent.World.CellRenderer)
@@ -54,6 +55,9 @@ type Home = {
 	wear: { [number]: number },
 	-- What the bunker can stand up to. Nil after anything changed, until somebody asks.
 	report: BunkerSystems.Report?,
+	-- Stores, air and temperature. LifeSupportService moves them on and says what they mean for machines.
+	systems: LifeSupport.State,
+	conditions: BunkerSystems.Conditions,
 	-- Whether the owner is about to be told what repairs cost.
 	pricing: boolean,
 }
@@ -171,13 +175,20 @@ local function publishRepairs(home: Home)
 	end)
 end
 
+-- The report depends on condition only in steps this wide, and on what works.
+local REPORT_CONDITION_STEP = 0.1
+
 -- Only damaged structures carry Condition, and only those that stopped working carry Broken.
 local function publishWear(home: Home, placementId: number)
 	local model = home.structures.get(placementId)
 	if model then
 		local now = condition(home, placementId)
 		local broken = now < DisasterConfig.brokenBelow
-		if broken ~= (model:GetAttribute("Broken") == true) then
+		local before = model:GetAttribute("Condition") :: number? or 1
+		if
+			broken ~= (model:GetAttribute("Broken") == true)
+			or before // REPORT_CONDITION_STEP ~= now // REPORT_CONDITION_STEP
+		then
 			home.report = nil
 		end
 		if model:GetAttribute("Condition") ~= (if now < 1 then now else nil) then
@@ -331,6 +342,8 @@ function PlotService.assign(player: Player, bunker: PlayerSchema.Bunker): boolea
 		-- A saved placement's id is its position in the layout. The starter furniture's is too.
 		wear = WearCodec.decode(bunker.wear),
 		report = nil,
+		systems = LifeSupport.load(bunker.systems),
+		conditions = BunkerSystems.FINE,
 		pricing = false,
 	}
 	plot.home = home
@@ -422,6 +435,7 @@ function PlotService.writeBack(player: Player)
 			table.insert(ids, placement.id)
 		end
 		home.bunker.wear = WearCodec.encode(ids, home.wear)
+		home.bunker.systems = LifeSupport.save(home.systems, ids)
 	end
 end
 
@@ -632,6 +646,7 @@ function PlotService.removeStructure(
 	local placement = assert(home.layout.get(placementId))
 	hide(home, placement)
 	home.wear[placementId] = nil
+	home.systems.off[placementId] = nil
 	refreshStorage(home)
 	return placement, nil
 end
@@ -690,7 +705,7 @@ function PlotService.restyleStructure(
 		return nil, "it is no longer there"
 	end
 	local structure = assert(BunkerLayout.structure(before.structureId))
-	if tier ~= before.tier and not (structure.hasTiers and TierCatalog[tier]) then
+	if tier ~= before.tier and not Tiers.get(structure, tier) then
 		return nil, "it cannot be upgraded"
 	end
 	if paint ~= before.paint then
@@ -746,10 +761,78 @@ function PlotService.getReport(plotId: any): BunkerSystems.Report?
 				local model = home.structures.get(id)
 				return model ~= nil and model:GetAttribute("Open") == true
 			end,
+			condition = function(id: number): number
+				return condition(home, id)
+			end,
+			isOff = function(id: number): boolean
+				return home.systems.off[id] == true
+			end,
+			conditions = home.conditions,
 		})
 		home.report = report
 	end
 	return report
+end
+
+-- The stores, air and temperature of a bunker, or nil as for getReport. Only LifeSupportService changes
+-- them.
+function PlotService.getSystems(plotId: any): (LifeSupport.State?, BunkerSystems.Conditions?)
+	local plot = getPlot(plotId)
+	local home = if plot then plot.home else nil
+	if not home or home.loading then
+		return nil, nil
+	end
+	return home.systems, home.conditions
+end
+
+function PlotService.setConditions(plotId: any, conditions: BunkerSystems.Conditions)
+	local plot = getPlot(plotId)
+	local home = if plot then plot.home else nil
+	if home and not LifeSupport.sameConditions(home.conditions, conditions) then
+		home.conditions = conditions
+		home.report = nil
+	end
+end
+
+-- Puts what each machine is doing on its model, as the Status attribute.
+function PlotService.publishStatus(plotId: any, status: { [number]: string })
+	local plot = getPlot(plotId)
+	local home = if plot then plot.home else nil
+	if home then
+		for id, name in status do
+			local model = home.structures.get(id)
+			if model then
+				model:SetAttribute("Status", name)
+			end
+		end
+	end
+end
+
+-- Switches a machine on or off. Returns whether it is now off, or nil and the reason it cannot.
+function PlotService.switchMachine(
+	player: Player,
+	plotId: any,
+	placementId: number
+): (boolean?, string?)
+	local home, denied = enter(player, plotId)
+	if not home then
+		return nil, denied
+	end
+	local placement = home.layout.get(placementId)
+	local structure = if placement then BunkerLayout.structure(placement.structureId) else nil
+	if not structure or not BunkerSystems.canSwitch(structure) then
+		return nil, "it has no switch"
+	end
+	local off = not home.systems.off[placementId]
+	home.systems.off[placementId] = if off then true else nil
+	home.report = nil
+	return off, nil
+end
+
+-- How good a structure still is, from 0 to 1.
+function PlotService.getCondition(plotId: any, placementId: number): number
+	local plot = getPlot(plotId)
+	return if plot and plot.home then condition(plot.home, placementId) else 1
 end
 
 -- What it costs to make everything in a bunker as good as new at once, and how many need it.

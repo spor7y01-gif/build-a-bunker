@@ -4,7 +4,7 @@
 
 local BuildConfig = require("../Config/BuildConfig")
 local StructureCatalog = require("../Config/StructureCatalog")
-local TierCatalog = require("../Config/TierCatalog")
+local Tiers = require("./Tiers")
 
 export type Cost = { cash: number, materials: { [string]: number } }
 
@@ -16,8 +16,8 @@ end
 
 -- The cost of going from `tier` to the next one, or nil when there is none.
 function BuildCost.upgrade(structure: StructureCatalog.Structure, tier: number): Cost?
-	local nextTier = TierCatalog[tier + 1]
-	if not structure.hasTiers or not nextTier then
+	local nextTier = Tiers.get(structure, tier + 1)
+	if not nextTier then
 		return nil
 	end
 	return {

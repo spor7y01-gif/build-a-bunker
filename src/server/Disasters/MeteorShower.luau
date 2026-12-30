@@ -86,6 +86,9 @@ local function shakeBunker(context: Context.Context, position: Vector3)
 end
 
 function MeteorShower.Step(context: Context.Context, deltaTime: number)
+	for _, bunker in context.bunkers() do
+		context.strain(bunker, 0, context.tuning.dustyAirShare)
+	end
 	if not impactDue(deltaTime) then
 		return
 	end

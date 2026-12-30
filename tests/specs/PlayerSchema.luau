@@ -67,6 +67,24 @@ return {
 		assert(old.bunkers[1].layout == "1||" and old.bunkers[1].tier == 2)
 	end,
 
+	["version 4 gets stores and keeps its damage"] = function()
+		local old: any = {
+			version = 4,
+			bunkers = { { seed = 9, excavated = "ff", layout = "1||", tier = 2, wear = "1:5" } },
+		}
+		assert(PlayerSchema.migrate(old))
+		local bunker = old.bunkers[1]
+		assert(bunker.wear == "1:5" and bunker.layout == "1||" and bunker.tier == 2)
+		local new = PlayerSchema.newPlayer(0, "RustyShovel", 1).bunkers[1]
+		for field, value in new.systems :: any do
+			assert(bunker.systems[field] == value, field)
+		end
+		-- Nothing a new bunker has may be missing from a migrated one.
+		for field in new :: any do
+			assert(bunker[field] ~= nil, `missing {field}`)
+		end
+	end,
+
 	["unreadable or newer saves are refused"] = function()
 		for _, bad in { {}, "x", { version = 0 }, { version = 1.5 }, { version = 99 } } :: { any } do
 			assert(not PlayerSchema.migrate(bad), "accepted a bad save")

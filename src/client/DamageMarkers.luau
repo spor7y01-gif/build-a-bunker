@@ -1,11 +1,14 @@
 --!strict
--- Signs over damaged structures near the player: always over broken ones, and over every damaged one
--- while a repair tool is in hand.
+-- Signs over structures near the player that need something: always over broken ones and machines that
+-- stopped, and over every damaged one while a repair tool is in hand.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local MachineStatusCatalog =
+	require(ReplicatedStorage:WaitForChild("Shared").Config.MachineStatusCatalog)
 local HeldTool = require(script.Parent.HeldTool)
 local Widgets = require(script.Parent.Ui.Widgets)
 
@@ -15,7 +18,7 @@ local MOST = 14
 local REFRESH_SECONDS = 0.25
 
 type Near = { structure: Model, distance: number }
-type Marker = { gui: BillboardGui, label: TextLabel, fill: Frame }
+type Marker = { gui: BillboardGui, label: TextLabel, track: Frame, fill: Frame }
 
 local DamageMarkers = {}
 
@@ -26,7 +29,7 @@ local function create(structure: Model, parent: Instance): Marker
 	gui.Name = "Damage"
 	gui.Adornee = structure
 	gui.AlwaysOnTop = true
-	gui.Size = UDim2.fromOffset(84, 30)
+	gui.Size = UDim2.fromOffset(110, 30)
 	gui.MaxDistance = NEAR_STUDS + 10
 	gui.ResetOnSpawn = false
 	gui.Parent = parent
@@ -44,7 +47,13 @@ local function create(structure: Model, parent: Instance): Marker
 	local fill = Instance.new("Frame")
 	fill.Parent = track
 	Widgets.rounded(fill, 4)
-	return { gui = gui, label = label, fill = fill }
+	return { gui = gui, label = label, track = track, fill = fill }
+end
+
+-- What is wrong with a machine, if it stopped for a reason other than damage.
+local function faultOf(structure: Model): MachineStatusCatalog.Status?
+	local status = MachineStatusCatalog.byId[structure:GetAttribute("Status") :: any]
+	return if status and status.level == "Fault" and status.id ~= "Broken" then status else nil
 end
 
 local function refresh(parent: Instance)
@@ -58,7 +67,9 @@ local function refresh(parent: Instance)
 	for _, item in CollectionService:GetTagged(TAG) do
 		local structure = item :: Model
 		if
-			structure:GetAttribute("Broken") or (repairing and structure:GetAttribute("Condition"))
+			structure:GetAttribute("Broken")
+			or faultOf(structure)
+			or (repairing and structure:GetAttribute("Condition"))
 		then
 			local distance = (structure:GetPivot().Position - here).Magnitude
 			if distance <= NEAR_STUDS then
@@ -79,9 +90,14 @@ local function refresh(parent: Instance)
 			marker = create(structure, parent)
 			markers[structure] = marker
 		end
-		local condition = structure:GetAttribute("Condition") :: number? or 0
+		local condition = structure:GetAttribute("Condition") :: number? or 1
 		local broken = structure:GetAttribute("Broken") == true
-		marker.label.Text = if broken then "Broken" else `{math.floor(condition * 100)}%`
+		local fault = if broken then nil else faultOf(structure)
+		marker.label.Text = if broken
+			then "Broken"
+			elseif fault then fault.label
+			else `{math.floor(condition * 100)}%`
+		marker.track.Visible = fault == nil
 		marker.fill.Size = UDim2.fromScale(condition, 1)
 		marker.fill.BackgroundColor3 = Color3.fromHex(if broken then "#FF6A52" else "#FFD36B")
 	end

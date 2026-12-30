@@ -3,6 +3,7 @@
 -- must state its rate limit and check its arguments, so neither can be forgotten.
 
 local EconomyConfig = require("../Config/EconomyConfig")
+local LifeSupportConfig = require("../Config/LifeSupportConfig")
 
 export type RemoteDefinition = {
 	burst: number,
@@ -148,6 +149,29 @@ local definitions: { [string]: RemoteDefinition } = {
 		perSecond = 4,
 		validate = function(...: any): boolean
 			return integers(2, ...)
+		end,
+	},
+
+	-- Plot, placement. Switches a machine on or off.
+	SwitchMachine = {
+		burst = 6,
+		perSecond = 4,
+		validate = function(...: any): boolean
+			return integers(2, ...)
+		end,
+	},
+
+	-- Supply, helpings, plot. Puts carried materials into the bunker's stores.
+	AddSupply = {
+		burst = 5,
+		perSecond = 3,
+		validate = function(...: any): boolean
+			local id, helpings, plotId = ...
+			return select("#", ...) == 3
+				and isId(id)
+				and integers(2, helpings, plotId)
+				and helpings >= 1
+				and helpings <= LifeSupportConfig.mostHelpings
 		end,
 	},
 

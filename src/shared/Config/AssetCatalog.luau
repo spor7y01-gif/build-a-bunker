@@ -44,6 +44,13 @@ local structures: { [string]: ModelRef } = {
 	SpaceHeater = { model = "SpaceHeater" },
 	SumpPump = { model = "SumpPump" },
 	FuseBox = { model = "FuseBox" },
+	JunctionBox = { model = "JunctionBox" },
+	BatteryBank = { model = "BatteryBank" },
+	ScrapBurner = { model = "ScrapBurner" },
+	GeothermalPlant = { model = "GeothermalPlant" },
+	WaterTank = { model = "WaterTank" },
+	FoodLocker = { model = "FoodLocker" },
+	AirChiller = { model = "AirChiller" },
 }
 
 -- The loose piece a player picks up after breaking a cell.
@@ -122,6 +129,25 @@ local builtInSounds: { [string]: BuiltInSound } = {
 		speed = 1.3,
 		volume = 0.35,
 		looped = false,
+	},
+	-- Machines. They play from the machine itself, so they are much quieter than the weather.
+	GeneratorLoop = {
+		asset = "rbxasset://sounds/action_falling.ogg",
+		speed = 0.35,
+		volume = 0.35,
+		looped = true,
+	},
+	FanLoop = {
+		asset = "rbxasset://sounds/action_falling.ogg",
+		speed = 0.9,
+		volume = 0.18,
+		looped = true,
+	},
+	PumpLoop = {
+		asset = "rbxasset://sounds/action_swim.mp3",
+		speed = 0.6,
+		volume = 0.25,
+		looped = true,
 	},
 }
 

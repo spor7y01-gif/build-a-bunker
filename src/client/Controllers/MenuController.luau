@@ -1,5 +1,5 @@
 --!strict
--- The menu: what the player carries, their bunker and goals, the tool shop and the exchange. Everything
+-- The menu: what the player carries, their bunker and goals, its machines, the tool shop and the exchange. Everything
 -- shown comes from attributes that the server sets on the player, and every button is a request that
 -- the server may refuse. Any tab can be read anywhere, but trading needs the player to stand at the
 -- right place.
@@ -27,6 +27,7 @@ local BuildController = require(script.Parent.BuildController)
 local DeviceController = require(script.Parent.DeviceController)
 local HudController = require(script.Parent.HudController)
 local NetworkController = require(script.Parent.NetworkController)
+local SystemsController = require(script.Parent.SystemsController)
 
 local INPUT_PRIORITY = 2002
 local SECONDS_PER_DAY = 86400
@@ -580,11 +581,15 @@ function MenuController.Start()
 	end)
 	buildItems(panel.addTab("Items", "Items"))
 	buildBunker(panel.addTab("Bunker", "Bunker"))
+	onRefresh("Systems", SystemsController.buildTab(panel.addTab("Systems", "Systems")))
 	buildTools(panel.addTab("Tools", "Tools"))
 	buildTrade(panel.addTab("Trade", "Trade"))
 
 	HudController.onBackpackPressed(function()
 		toggle("Items")
+	end)
+	SystemsController.onPressed(function()
+		toggle("Systems")
 	end)
 	HudController.onCloseMenus(function()
 		panel.close()

@@ -132,11 +132,27 @@ structure plus the names of the kinds used.
 
 ## Structures and survival systems
 
-Every structure adds to or draws from the bunker's power, air, water and food. The balance is a simple
-sum, shown as one meter per system. There is no wiring or pipe routing in the first version.
+Each system answers one question a player can ask, and each has something they can build, repair or switch to fix it.
 
-So far only disasters use this, with a simple power sum in `BunkerSystems`. Phase 5 replaces what is inside that module
-and adds air, water and food. Disasters read its report and need no change.
+| System | How it works | When it goes wrong |
+|---|---|---|
+| Power | Generators, batteries and Junction Boxes reach 5 cells sideways and 3 layers up or down. What is in reach of each other forms a network. No wires | Machines get power in the order they were built. The newest stop first |
+| Batteries | Store spare power and fill the gap when machines need more | Run dry, and count again at 15% |
+| Fuel | One Scrap is 3 fuel. A Scrap Burner uses 1 a minute, and less when little power is needed | The burner stops |
+| Air | Each dug cell and person needs some. The open stairs bring in 4, and less behind a shut door | Below 35% everyone walks slower. Nobody chokes |
+| Water, food | Made by machines, or added with Supplies. Stocked, they give 5% more XP each, and people heal during a disaster | The bonus stops. Nobody goes hungry |
+| Temperature | Machines warm the bunker, rock cools it, and a blizzard chills it | From 28 °C generators give less, and from 32 °C hot machines stop. At 0 °C pipes and crops freeze |
+| Integrity | Falls with ceilings that are too wide and with broken pieces | Disasters do up to 1.5 times the damage |
+| Wear | Running costs a machine 0.4% of its durability a minute, never below half | Below 70% it gives less. Only disasters break one |
+
+Good air, comfortable temperature, water and food together give another 5% XP. Nothing runs, wears or empties while the
+owner is offline.
+
+**Finding a fault.** A machine that stops blinks, stands still and has a sign over it that says why: No power, Not connected,
+Overloaded, Power cut, No fuel, No water, Broken, Under water, Frozen or Too hot. Small meters show the main systems. The
+Systems tab in the menu lists what stopped first, each with what to do, and has a switch for every machine that can be switched.
+
+**Marks.** Machines are upgraded to Mk II and Mk III, which make or store 1.5 and 2.25 times as much for the same power.
 
 | Structure | Price | Effect |
 |---|---|---|
@@ -152,12 +168,15 @@ and adds air, water and food. Disasters read its report and need no change.
 | Fuse Box | 45 + 2 Scrap, from tier 2 | Saves 4 machines from surges |
 | Sump Pump | 75 + 3 Scrap, from tier 2 | Pumps out flood water, −1 power |
 | Space Heater | 90 + 2 Scrap, from tier 2 | Warms 3 cells around it, −2 power |
+| Junction Box | 25 + 1 Scrap, from tier 2 | Passes power on |
+| Food Locker | 160 + 4 Wood + 1 Metal, from tier 3 | Stores 60 food |
+| Water Tank | 180 + 2 Metal, from tier 3 | Stores 60 water |
+| Battery Bank | 260 + 2 Metal + 3 Scrap, from tier 3 | Stores 24 power |
+| Air Chiller | 300 + 2 Metal + 2 Scrap, from tier 3 | Takes away 5 heat, −2 power |
+| Scrap Burner | 420 + 3 Metal + 4 Scrap, from tier 3 | +10 power, −3 air, burns fuel, gives off 4 heat |
 | Water Purifier | 350 + 2 Metal + 4 Scrap, from tier 3 and layer 5 | +4 water, −3 power |
 | Mushroom Farm | 500 + 6 Wood + 1 Supplies, from tier 3 and layer 7 | +4 food, −1 power, −2 water |
-
-If power falls below zero, machines switch off starting with the most recently placed until it
-balances. Food and water give a small comfort bonus in normal play. They never kill a player who is
-away or offline.
+| Geothermal Plant | 4,500 + 10 Metal + 2 Supplies, from tier 4 and layer 12 | +18 power without fuel, gives off 6 heat |
 
 ## Disasters
 
@@ -188,7 +207,7 @@ repaired: free with a Repair Wrench, or all at once from the menu for 40% of wha
 blocks a cell until someone clears it, which gives a Stone. Damage is saved. Nothing is ever deleted.
 
 **Adding a disaster** takes an entry in `DisasterCatalog` and a module in `src/server/Disasters`. Candidates are a toxic
-storm (air) and a blackout (stored power), which need the systems of Phase 5.
+storm (air) and a blackout (stored power). The systems they need are there.
 
 ## Playing together
 
