@@ -97,9 +97,17 @@ for all five disasters and passes.
 **Exit check:** testers who have not seen the game can say why their bunker failed. This needs people. The `Phase5` test
 covers the rules and passes.
 
-## Phase 6: Interface
+## Phase 6: Interface (built and tested in Studio, exit check not yet done)
 
-- One design system, the HUD and every menu, on PC, mobile and console
+- [x] One design system: colors, text sizes, icons, buttons, panels, tooltips, messages, and scaling to the screen
+- [x] Main menu with the bunker selection, and one menu window with 13 pages
+- [x] Item and disaster encyclopedias from the catalogs, with search, filters, previews and details
+- [x] HUD, build catalog, disaster warning and results in the same style
+- [x] Settings that are saved
+- [x] Every page looked at or measured on a PC window, two phones, a tablet and a simulated Xbox
+- [ ] Use every menu on a real phone and with a real gamepad
+- [ ] Phase 7 connects the premium shop and the second bunker
+- [ ] Phase 8 connects daily and weekly quests, and leaderboards over all servers
 
 **Exit check:** every menu works on a phone, a gamepad and a PC.
 

@@ -16,6 +16,7 @@ Roblox game written in strict Luau and synced to Studio with Rojo. Read
 | `src/client/Main.client.luau` | StarterPlayerScripts.Client | Lists and starts every controller |
 | `src/client/Controllers/` | same | Input, UI, camera and effects |
 | `src/client/Ui/` | same | Interface pieces and panels, with no game rules |
+| `src/client/Pages/` | same | One module per page of the menu |
 | `src/shared/Config/` | ReplicatedStorage.Shared | Catalogs and tuning values |
 | `src/shared/Net/` | same | The list of client messages |
 | `src/shared/Util/` | same | Pure helpers |
@@ -38,7 +39,7 @@ rojo serve                    # sync to Studio
 
 For the multi-client tests, build `rojo build test.project.json -o build/Test.rbxlx`, open it in Studio and
 run this in the command bar. Most take one to two minutes. Each prints PASSED or what failed.
-Use "Phase1" to "Phase5". "Phase4" and "Phase5" take about five minutes each:
+Use "Phase1" to "Phase6". "Phase4" and "Phase5" take about five minutes each:
 
 ```
 print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase3"))
@@ -85,6 +86,12 @@ CI runs all of the first block plus a `luau-lsp` type check. See `.github/workfl
 - **The world is built in code** when the server starts, from `WorldConfig`. Nothing is placed by hand in
   Studio, so there is no place file to keep.
 - **Purchases** follow `docs/MONETIZATION.md`. No paid random rewards.
+- **Interface.** Colors, text sizes and spacing come from `UiTheme`, and components from `Ui/Widgets`. Every ScreenGui comes from
+  `Widgets.screen`, which returns the gui and its scaled root. Lay out in the root, in units, and divide any `AbsoluteSize` by
+  `Screen.factor()`. Large screens tell `Ui/Layers` when they open, and small ones read it to make room.
+- **A menu page** is a function in `src/client/Pages` that fills a tab once and returns what brings it up to date. Add it in
+  `MenuController`. Icons in `Ui/Icons` are drawn from shapes until ours are uploaded.
+- **A setting** is an entry in `SettingsCatalog`. Read it on the client with `Preferences`. It never changes the rules of the game.
 - A service has a `Name`, an optional `Init` that binds things and does not yield, and an optional
   `Start`. Add it to the list in `Main`.
 - **Art is generated.** Follow `docs/ASSET_PIPELINE.md`. Never edit a `.rbxm` or `ASSET_INDEX.md` by hand,

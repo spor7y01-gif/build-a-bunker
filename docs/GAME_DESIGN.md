@@ -129,6 +129,8 @@ structure plus the names of the kinds used.
 | Catalog | Tab or mouse | Y | Items |
 | Open a door, shop or Sell Box | E | X | Tap the prompt |
 | Menu | M | D-pad down | Menu |
+| Next and last menu page | Click the list | R1 and L1 | Tap the list |
+| Close the menu | M, or the cross | B | The cross |
 
 ## Structures and survival systems
 
@@ -150,7 +152,7 @@ owner is offline.
 
 **Finding a fault.** A machine that stops blinks, stands still and has a sign over it that says why: No power, Not connected,
 Overloaded, Power cut, No fuel, No water, Broken, Under water, Frozen or Too hot. Small meters show the main systems. The
-Systems tab in the menu lists what stopped first, each with what to do, and has a switch for every machine that can be switched.
+Systems page in the menu lists what stopped first, each with what to do, and has a switch for every machine that can be switched.
 
 **Marks.** Machines are upgraded to Mk II and Mk III, which make or store 1.5 and 2.25 times as much for the same power.
 
@@ -252,6 +254,23 @@ Stylized low-poly shapes, flat colors and rounded edges. The surface is bright a
 is warm light against cool rock, with orange and teal industrial details. Machines always move when
 they are working, so a player can see a fault without opening a menu. Avoid photoreal textures and
 screens full of buttons.
+
+**Main menu.** A player joins to a slow look at the hub with Play, their bunkers, the encyclopedia and the settings. The game
+has already loaded their bunker behind it.
+
+**Menu.** One window with a list of pages. On a narrow screen the list becomes a strip above the page.
+
+| Section | Pages |
+|---|---|
+| Bunker | Bunker, Systems, Inventory, Tool shop, Exchange |
+| Progress | Quests, Achievements, Leaderboards, Profile |
+| Encyclopedia | Items, Disasters |
+| More | Premium shop, Settings |
+
+Only the player opens a page, except that a shop, the exchange and the Sell Box open theirs. Nothing ever opens the premium shop
+by itself. A dot marks a reward that waits. The encyclopedia fills itself from the catalogs, so a new item needs no work there.
+
+**Settings.** Size of text, solid panels, sound effects, camera shake, less motion, the goal card and the meters. They are saved.
 
 During play the screen shows only cash, backpack space, the current tutorial goal, the four system meters and the disaster timer.
 

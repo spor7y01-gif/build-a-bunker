@@ -129,7 +129,14 @@ return function(tab: MenuPanel.Tab): () -> ()
 		for _, setting in SettingsCatalog do
 			local row = rows[setting.id]
 			row.setText(setting.displayName, setting.description)
-			row.setButton("Change", labelOf(setting), true)
+			local value = Preferences.get(setting.id)
+			local off = value == false or value == 0
+			row.setButton(
+				"Change",
+				labelOf(setting),
+				true,
+				if off then color.neutral else color.positive
+			)
 		end
 		reset.setText("Back to normal", "Puts every setting back to what it was at first.")
 		reset.setButton("Reset", "Reset", true)

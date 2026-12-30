@@ -90,6 +90,28 @@ local function describe(value: any): string
 	return `\{{table.concat(list, ",")}\}`
 end
 
+-- What a request could cheat with. An autosave at that moment changes other things, such as the water.
+local function valuables(player: Player): string
+	local data = dataOf(player)
+	return describe({
+		cash = data.cash,
+		backpack = data.backpack,
+		tools = data.tools,
+		tier = data.bunkers[1].tier,
+	})
+end
+
+-- The saves of the other players, whose autosaves must not use up a failure meant for `player`.
+local function othersThan(player: Player?): { string }
+	local keys: { string } = {}
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			table.insert(keys, SaveBackend.keyFor(other.UserId))
+		end
+	end
+	return keys
+end
+
 local function run()
 	local a, b, c = table.unpack(Harness.waitForPlayers(3))
 	check(
@@ -159,7 +181,7 @@ local function run()
 	-- Invalid requests
 	WalletService.grant(b, { cash = 1000, materials = { Dirt = 10, Iron = 2, Copper = 5 } })
 	goToStation(b, "ResourceExchange")
-	local old = describe(dataOf(b))
+	local old = valuables(b)
 	command(b, "SellMaterial", "Dirt", -5)
 	command(b, "SellMaterial", "Dirt", 0)
 	command(b, "SellMaterial", "Dirt", 1.5)
@@ -177,7 +199,7 @@ local function run()
 	command(b, "BuyTool", "Excalibur")
 	command(b, "EquipTool", "PowerDrill")
 	command(b, "UpgradeTool", "PowerDrill")
-	check("invalid requests change nothing", describe(dataOf(b)) == old)
+	check("invalid requests change nothing", valuables(b) == old)
 	-- A client can change its own copy of these, and the server must not care.
 	b:SetAttribute("Cash", 1e9)
 	command(b, "BuyMaterial", "Metal", 900)
@@ -290,15 +312,15 @@ local function run()
 
 	-- Saving
 	local key = SaveBackend.keyFor(b.UserId)
-	memory.failNext(1)
+	memory.failNext(1, false, othersThan(b))
 	check("a save survives one failure", SessionService.save(b))
 	check(
 		"what is stored is what b has",
 		describe((memory.read(key) :: any).data) == describe(dataOf(b))
 	)
-	memory.failNext(1, true)
+	memory.failNext(1, true, othersThan(b))
 	check("and a lost answer", SessionService.save(b))
-	memory.failNext(4)
+	memory.failNext(4, false, othersThan(b))
 	check("four failures are reported", not SessionService.save(b))
 	check("b is told", b:GetAttribute("SaveState") == "Retrying")
 	check("the next save works", SessionService.save(b) and b:GetAttribute("SaveState") == nil)
@@ -371,7 +393,7 @@ local function run()
 	for _, player in Players:GetPlayers() do
 		present[player] = true
 	end
-	memory.failNext(4)
+	memory.failNext(4, false, othersThan(nil))
 	StudioTestService:AddPlayers(1)
 	local late: Player? = nil
 	check(

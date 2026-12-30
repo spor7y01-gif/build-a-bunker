@@ -18,7 +18,7 @@ export type ButtonSpec = { name: string, colorHex: string, press: () -> () }
 export type Row = {
 	setText: (title: string, detail: string) -> (),
 	-- Nil hides the button. A disabled one stays readable, and pressing it does nothing.
-	setButton: (name: string, label: string?, enabled: boolean) -> (),
+	setButton: (name: string, label: string?, enabled: boolean, colorHex: string?) -> (),
 	-- From 0 to 1, or nil for no bar.
 	setProgress: (share: number?, colorHex: string?) -> (),
 	-- The colored square in front, which appears when it is first set.
@@ -239,11 +239,16 @@ local function newTab(page: GuiObject): Tab
 				detail.Text = detailText
 				detail.Visible = detailText ~= ""
 			end,
-			setButton = function(buttonName: string, labelText: string?, enabled: boolean)
+			setButton = function(
+				buttonName: string,
+				labelText: string?,
+				enabled: boolean,
+				colorHex: string?
+			)
 				local button = made[buttonName]
 				local visible = labelText ~= nil
 				button.Text = labelText or ""
-				Widgets.setEnabled(button, enabled, colors[buttonName])
+				Widgets.setEnabled(button, enabled, colorHex or colors[buttonName])
 				if button.Visible ~= visible then
 					button.Visible = visible
 					arrange()

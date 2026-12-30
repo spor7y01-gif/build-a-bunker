@@ -92,6 +92,7 @@ local function play()
 			camera.CameraSubject = humanoid
 		end
 	end
+	GuiService.TouchControlsEnabled = true
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
 end
 
@@ -112,6 +113,7 @@ function TitleController.Start()
 	refresh()
 	panel.setVisible(true)
 	HudController.onAlert(panel.setAlert)
+	GuiService.TouchControlsEnabled = false
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 	RunService:BindToRenderStep(CAMERA_STEP, Enum.RenderPriority.Camera.Value + 1, moveCamera)
 

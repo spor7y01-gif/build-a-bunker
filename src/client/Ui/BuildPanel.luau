@@ -123,26 +123,25 @@ function BuildPanel.new(parent: Instance, handlers: Handlers): BuildPanel
 		stroke.Enabled = false
 		stroke.Parent = card
 
-		ItemPicture.new(card, "Structure", structure.id).Size = UDim2.new(1, 0, 0, 60)
+		ItemPicture.new(card, "Structure", structure.id).Size = UDim2.new(1, 0, 0, 48)
 		local facts = MachineFacts.summary(structure, 1)
 		Tooltip.attach(
 			card,
 			if facts ~= "" then `{structure.description} {facts}.` else structure.description
 		)
 		local name = Widgets.text(card, 13)
-		name.Position = UDim2.fromOffset(4, 58)
+		name.Position = UDim2.fromOffset(4, 46)
 		name.Size = UDim2.new(1, -8, 0, 28)
 		name.TextXAlignment = Enum.TextXAlignment.Center
 		name.Text = structure.displayName
 		local price = Widgets.text(card, 13)
-		price.Position = UDim2.fromOffset(2, 87)
-		price.Size = UDim2.new(1, -4, 0, 18)
+		price.Position = UDim2.fromOffset(2, 75)
+		price.Size = UDim2.new(1, -4, 0, 30) -- Two lines, for machines that also cost materials.
 		price.TextXAlignment = Enum.TextXAlignment.Center
 		price.TextColor3 = Color3.fromHex(color.heading)
-		price.TextScaled = next(structure.materials) ~= nil
 		price.Text = BuildPanel.priceText(structure.price, structure.materials)
 		local lock = Widgets.text(card, 13)
-		lock.Size = UDim2.new(1, 0, 0, 56)
+		lock.Size = UDim2.new(1, 0, 0, 46)
 		lock.TextXAlignment = Enum.TextXAlignment.Center
 		lock.BackgroundTransparency = 0.3
 		lock.BackgroundColor3 = Color3.fromHex(color.sunken)
