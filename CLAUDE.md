@@ -22,7 +22,7 @@ Roblox game written in strict Luau and synced to Studio with Rojo. Read
 | `src/shared/Net/` | same | The list of client messages |
 | `src/shared/Util/` | same | Pure helpers |
 | `assets/models/` | ReplicatedStorage.Assets | Models generated from `assets/source/` |
-| `assets/` (the rest) | not synced | Recipes, sounds and icons, listed in `docs/ASSET_INDEX.md` |
+| `assets/` (the rest) | not synced | Recipes, sounds and icons, listed in `docs/ASSET_INDEX.md`, and drafts for the store page in `assets/marketing/` |
 | `tests/specs/` | not synced | Tests that run outside Roblox |
 | `tests/studio/` | test place only | Multi-client tests, one per phase, see below |
 
@@ -40,7 +40,8 @@ rojo serve                    # sync to Studio
 
 For the multi-client tests, build `rojo build test.project.json -o build/Test.rbxlx`, open it in Studio and
 run this in the command bar. Most take one to two minutes. Each prints PASSED or what failed.
-Use "Phase1" to "Phase8", or "Release" for cheating, failures and leaving at a bad moment. "Phase6" and "Phase7" need 2 clients instead of 3. "Phase4", "Phase5" and "Phase8" take about five minutes each:
+Use "Phase1" to "Phase8", "Release" for cheating, failures and leaving at a bad moment, or "Performance" for a full server of large bunkers, whose numbers
+go into `docs/PERFORMANCE_REPORT.md`. "Phase6" and "Phase7" need 2 clients instead of 3. "Phase4", "Phase5" and "Phase8" take about five minutes each:
 
 ```
 print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(3, "Phase3"))

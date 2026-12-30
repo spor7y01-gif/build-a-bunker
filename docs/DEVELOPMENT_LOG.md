@@ -2,6 +2,25 @@
 
 Newest entry first.
 
+## 2026-12-30: Pre-release review, part 2
+
+**Added**
+
+- `PERFORMANCE_REPORT.md`, `TEST_PROCEDURES.md`, `RELEASE_CHECKLIST.md`, `PUBLISHING_GUIDE.md` and `RELEASE_MATERIALS.md`.
+- Three icon and three thumbnail concepts in `assets/marketing`, drawn by `scripts/marketing/draw.py`.
+- The `Performance` test. It fills 9 plots with the heaviest bunker and measures the server and the clients.
+
+**Fixed**
+
+- Loading a very large bunker stopped the server for about 0.3 s, because its 12,000 parts entered the world at once. Now 20 to 73 ms.
+- The water effect searched the whole world twice a second for each empty plot.
+
+**Tested in Studio** on a PC, with both fixes in: `Performance` twice, then `Phase1` to `Phase8` and `Release` once each. All passed. `Phase6` and `Phase7` with 2
+clients, the others with 3. Lune: 153 pass. Format, lint, type check and builds pass.
+
+**Not tested:** Roblox's real services, phones, consoles, slow devices, 12 real players and a server shutdown. The steps for a person are in
+`TEST_PROCEDURES.md`, and what must be done before the release in `RELEASE_CHECKLIST.md`.
+
 ## 2026-12-30: Pre-release review, part 1 (not finished)
 
 **Fixed.** All were found by reading the code. The old code was not made to fail first.
@@ -17,8 +36,7 @@ Newest entry first.
 **Tested in Studio** on a PC with 2 or 3 clients: `Phase1` to `Phase8` and the new `Release` test pass. Lune: 153 pass. Format, lint, the type
 check and the builds pass. Nothing was tried with Roblox's real services. The extra quest names in the shop were not looked at.
 
-**Left of the review:** performance measurements and report, test procedures for every system, release checklist, publishing guide, and the
-icon, thumbnail, description, announcement and video ideas. Open problems are in `KNOWN_ISSUES.md`.
+**Left for part 2:** performance, test procedures, release documents and drafts. Open problems are in `KNOWN_ISSUES.md`.
 
 ## 2026-12-30: Phase 8, playing together and reasons to return
 

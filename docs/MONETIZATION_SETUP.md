@@ -9,7 +9,7 @@ Roblox moves its menus now and then. If a name differs, look for the closest one
 
 ## Before you start
 
-1. The game has to exist on Roblox. In Studio, open the built place and choose **File > Publish to Roblox**. Keep it **private**.
+1. The game has to exist on Roblox. In Studio, open the built place and choose **File > Publish**. Keep it **private**. `PUBLISHING_GUIDE.md` has the details.
 2. Read Roblox's current rules on [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items) and
    answer the questionnaire about the game's content.
 3. Have a square picture for each item, at most 512 by 512 pixels, as jpg, png or bmp. Roblox shows it in a circle, so keep the corners
@@ -77,7 +77,7 @@ If you change what an item gives, change its texts in the same file and on the d
 open Menu > Premium shop. Everything says Test and is delivered by the real code. Remove the attribute afterwards.
 
 **With the real ids, in Studio.** Roblox does not charge for purchases made while testing in Studio. Check that the window shows the right
-name and price for each item. Saving needs **Game Settings > Security > Enable Studio Access to API Services**.
+name and price for each item. Saving needs **File > Experience Settings > Security > Enable Studio Access to API Services**.
 
 **On Roblox, before release.** With the private game and a second account that has some Robux:
 
