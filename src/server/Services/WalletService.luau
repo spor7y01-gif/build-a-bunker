@@ -174,6 +174,57 @@ function WalletService.trade(player: Player, takes: Cost, gives: Cost): string?
 	return nil
 end
 
+-- Swaps materials between two players in a single step. Returns why it did not happen, or nil, and then
+-- both have changed. It never yields, so nothing can come between.
+function WalletService.exchange(
+	one: Player,
+	other: Player,
+	oneGives: { [string]: number },
+	otherGives: { [string]: number }
+): string?
+	local first, second = wallets[one], wallets[other]
+	if one == other or not first or not second then
+		return "a player is not ready"
+	end
+	for _, gives in { oneGives, otherGives } do
+		for _, count in gives do
+			-- Also false for a number that is not one.
+			if not (count > 0 and count % 1 == 0) then
+				return "that is not a whole number"
+			end
+		end
+	end
+	if
+		WalletService.shortfall(one, { cash = 0, materials = oneGives })
+		or WalletService.shortfall(other, { cash = 0, materials = otherGives })
+	then
+		return "somebody no longer has what they offered"
+	end
+	local usedFirst, usedSecond = used(first), used(second)
+	local function move(factor: number)
+		for id, count in oneGives do
+			add(first, id, -count * factor)
+			add(second, id, count * factor)
+		end
+		for id, count in otherGives do
+			add(second, id, -count * factor)
+			add(first, id, count * factor)
+		end
+	end
+	move(1)
+	local function isOver(wallet: Wallet, before: number): boolean
+		local after = used(wallet)
+		return after > capacity(wallet) and after > before
+	end
+	if isOver(first, usedFirst) or isOver(second, usedSecond) then
+		move(-1)
+		return "somebody has no room for that"
+	end
+	publish(one, first)
+	publish(other, second)
+	return nil
+end
+
 -- Takes one piece of material that was dug up. Returns false when there is no room.
 function WalletService.collect(player: Player, materialId: string): boolean
 	local wallet = wallets[player]

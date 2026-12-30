@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared").Config.UiTheme)
 local DeviceController = require(script.Parent.DeviceController)
 local NetworkController = require(script.Parent.NetworkController)
+local Plots = require(script.Parent.Parent.Plots)
 local Widgets = require(script.Parent.Parent.Ui.Widgets)
 
 local MARKER_MIN_DISTANCE = 90
@@ -123,6 +124,7 @@ local function render()
 		titleLabel.Text = `{state:GetAttribute("OwnerName")}'s Bunker`
 		note.Text = if state:GetAttribute(`Builder_{localPlayer.UserId}`) == true
 			then "You can look around and build here."
+			elseif not Plots.mayVisit(state) then "This bunker is private."
 			else "You can look around. Only the owner can let you build."
 	else
 		titleLabel.Text = "Your bunker"
@@ -134,8 +136,8 @@ local function render()
 			end
 		end
 		note.Text = if others > 0
-			then "Anyone can visit. Tap a player to change whether they can build."
-			else "Anyone can visit. When others join, you can let them build here."
+			then "Tap a player to change whether they can build. More rules are in Menu, Players."
+			else "When others join, you can let them build here. More rules are in Menu, Players."
 	end
 
 	limit.MaxSize = if list:FindFirstChildOfClass("Frame")

@@ -48,7 +48,9 @@ local function structureGroup(structure: StructureCatalog.Structure): (string, s
 	if structure.collection then
 		return "Collections", collectionNames[structure.collection]
 	end
-	if MACHINES[structure.category] then
+	if structure.trophy then
+		return "Furniture", "Trophies"
+	elseif MACHINES[structure.category] then
 		return "Machines", structure.category
 	elseif structure.category == "Storage" then
 		return "Furniture", "Storage"
@@ -105,6 +107,7 @@ local function fromStructure(structure: StructureCatalog.Structure): Item
 	local free = structure.unlockTier <= 1
 		and structure.unlockLayer <= 0
 		and structure.collection == nil
+		and structure.trophy == nil
 	return {
 		key = `Structure.{structure.id}`,
 		id = structure.id,
@@ -118,6 +121,7 @@ local function fromStructure(structure: StructureCatalog.Structure): Item
 		-- Passes stand after everything that is played for.
 		unlockOrder = if structure.collection
 			then 1000
+			elseif structure.trophy then 900
 			else structure.unlockTier * 100 + structure.unlockLayer,
 		facts = facts,
 	}

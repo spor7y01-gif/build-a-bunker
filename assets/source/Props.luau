@@ -163,6 +163,30 @@ local recipes: { Kit.Recipe } = {
 		},
 	},
 	{
+		id = "Trophy",
+		category = "Furniture",
+		description = "Gold cup on a dark stand, holding a ball that glows in its disaster's color.",
+		systems = "Disaster trophies",
+		kind = "Structure",
+		sizeCells = cell,
+		variants = { "Thunderstorm", "FlashFlood", "Earthquake", "Blizzard", "MeteorShower" },
+		parts = {
+			block("Frame", { 3, 0.6, 3 }, { 0, 0.3, 0 }, { collide = true, name = "Foot" }),
+			block("Wood", { 2.2, 1.9, 2.2 }, { 0, 1.5, 0 }, { collide = true, name = "Stand" }),
+			block("Metal", { 1.3, 0.7, 0.14 }, { 0, 1.5, -1.14 }, { name = "Plate" }),
+			cylinder("Trim", 1.5, 0.3, "y", { 0, 2.6, 0 }, { name = "Base" }),
+			cylinder("Trim", 0.45, 0.9, "y", { 0, 3.15, 0 }, { name = "Stem" }),
+			cylinder("Trim", 1.9, 0.9, "y", { 0, 3.95, 0 }, { name = "Cup" }),
+			block("Trim", { 2.9, 0.22, 0.3 }, { 0, 4.2, 0 }, { name = "Handles" }),
+			Kit.ball(
+				"Glow",
+				1.5,
+				{ 0, 4.75, 0 },
+				{ name = "Lamp", light = { range = 10, brightness = 0.7 } }
+			),
+		},
+	},
+	{
 		id = "RubblePile",
 		category = "Structural materials",
 		description = "Fallen rock that blocks a cell until it is cleared.",

@@ -444,8 +444,28 @@ function BuildService.Init()
 	NetworkService.bind("RepairAll", onRepairAll)
 	NetworkService.bind("UseRepairKit", onUseRepairKit)
 	NetworkService.bind("ToggleDoor", function(player: Player, plotId: number, placementId: number)
-		if target(player, plotId, placementId) then
-			PlotService.toggleDoor(plotId, placementId)
+		if
+			not target(player, plotId, placementId)
+			or not PlotService.toggleDoor(plotId, placementId)
+		then
+			return
+		end
+		-- A guest may walk out in the middle of a disaster, but cannot leave the owner's door open.
+		local phase = DisasterState.phase()
+		if
+			(phase == "Preparation" or phase == "Active")
+			and not PlotService.canBuild(player, plotId)
+			and PlotService.isDoorOpen(plotId, placementId)
+		then
+			local contents = PlotService.getContents(plotId)
+			task.delay(BuildConfig.guestDoorSeconds, function()
+				if
+					PlotService.getContents(plotId) == contents
+					and PlotService.isDoorOpen(plotId, placementId)
+				then
+					PlotService.toggleDoor(plotId, placementId)
+				end
+			end)
 		end
 	end)
 end

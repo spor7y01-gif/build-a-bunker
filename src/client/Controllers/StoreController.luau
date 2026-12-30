@@ -55,6 +55,7 @@ local function problemOf(offer: Offer): string?
 		phase = if disaster then disaster:GetAttribute("Phase") :: string else "Calm",
 		saveState = localPlayer:GetAttribute("SaveState") :: string?,
 		owned = isOwned(offer),
+		extraQuests = localPlayer:GetAttribute("ExtraQuests") :: number? or 0,
 		boostSeconds = if offer.reward then Boosts.secondsLeft(offer.reward.kind) else 0,
 	})
 end

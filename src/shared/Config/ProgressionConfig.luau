@@ -3,7 +3,11 @@
 --   cellsDug, deepestLayer (counted from 1), structuresPlaced, mostStructures (standing at once in the
 --   player's own bunker), cashEarned (from selling what was dug), bunkerTier, toolsOwned, toolUpgrades,
 --   secondsPlayed, disastersSurvived, disastersIntact (nothing broke), repairs (durability given back),
---   survived_<disaster id>
+--   survived_<disaster id>, intact_<disaster id>, seen_<disaster id>, disastersSeen (different ones),
+--   hardSurvived (in hard mode), coopSurvivals (in a bunker with someone else), rescues, oreDug, smelted,
+--   roomsSealed (1 once they stood behind closed doors in their own bunker), drillsPassed,
+--   bunkersVisited, contestsFinished, contestsWon, best_<contest id>, tradesDone, questsDone,
+--   stars (praise their bunkers got) and raters (how many players gave it)
 
 local DisasterCatalog = require("./DisasterCatalog")
 
@@ -16,9 +20,36 @@ export type Goal = {
 	goal: number,
 	reward: Reward,
 }
+export type Achievement = {
+	id: string,
+	displayName: string,
+	description: string,
+	stat: string,
+	goal: number,
+	reward: Reward,
+	collection: string, -- An id from `collections`.
+}
+-- Finishing every achievement of a collection pays once more. It is saved as Set_<id> beside them.
+export type Collection = {
+	id: string,
+	displayName: string,
+	description: string,
+	reward: Reward,
+}
+-- Where a tutorial step takes place. The client puts a marker there.
+export type Place = "DigSite" | "SellBox" | "Entrance" | "Home" | "ToolShop"
+export type Step = {
+	id: string,
+	displayName: string,
+	description: string,
+	stat: string,
+	goal: number,
+	reward: Reward,
+	place: Place?,
+}
 
 -- Done in order. A step that is already met when it comes up is completed at once.
-local tutorial: { Goal } = {
+local tutorial: { Step } = {
 	{
 		id = "FirstDig",
 		displayName = "Dig 5 blocks",
@@ -26,6 +57,7 @@ local tutorial: { Goal } = {
 		stat = "cellsDug",
 		goal = 5,
 		reward = { cash = 30, xp = 5, materials = { Wood = 3 } },
+		place = "DigSite",
 	},
 	{
 		id = "FirstSale",
@@ -34,6 +66,7 @@ local tutorial: { Goal } = {
 		stat = "cashEarned",
 		goal = 1,
 		reward = { cash = 20, xp = 5, materials = {} },
+		place = "SellBox",
 	},
 	{
 		id = "FirstBuild",
@@ -49,7 +82,25 @@ local tutorial: { Goal } = {
 		description = "Open Menu, then Bunker.",
 		stat = "bunkerTier",
 		goal = 2,
-		reward = { cash = 25, xp = 20, materials = { Scrap = 4 } },
+		reward = { cash = 65, xp = 20, materials = { Scrap = 4 } },
+	},
+	{
+		id = "FirstShelter",
+		displayName = "Shut out the weather",
+		description = "Put a Blast Door at the bottom of the stairs, and stand behind it.",
+		stat = "roomsSealed",
+		goal = 1,
+		reward = { cash = 40, xp = 20, materials = {} },
+		place = "Entrance",
+	},
+	{
+		id = "FirstDrill",
+		displayName = "Pass a practice drill",
+		description = "Go outside, then start one in Menu, under Challenges.",
+		stat = "drillsPassed",
+		goal = 1,
+		reward = { cash = 30, xp = 20, materials = { Wood = 2 } },
+		place = "Home",
 	},
 	{
 		id = "FirstTool",
@@ -58,6 +109,7 @@ local tutorial: { Goal } = {
 		stat = "toolsOwned",
 		goal = 2,
 		reward = { cash = 25, xp = 20, materials = { Wood = 4 } },
+		place = "ToolShop",
 	},
 	{
 		id = "FirstDepth",
@@ -66,12 +118,23 @@ local tutorial: { Goal } = {
 		stat = "deepestLayer",
 		goal = 4,
 		reward = { cash = 40, xp = 30, materials = { Supplies = 1 } },
+		place = "DigSite",
+	},
+	{
+		id = "FirstDisaster",
+		displayName = "Survive a real disaster",
+		description = "When the siren sounds, go behind your door and stay there.",
+		stat = "disastersSurvived",
+		goal = 1,
+		reward = { cash = 60, xp = 40, materials = { Scrap = 3 } },
+		place = "Home",
 	},
 }
 
-local achievements: { Goal } = {
+local achievements: { Achievement } = {
 	{
 		id = "Digger1",
+		collection = "Digging",
 		displayName = "Getting Dirty",
 		description = "Dig 100 blocks",
 		stat = "cellsDug",
@@ -80,6 +143,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Digger2",
+		collection = "Digging",
 		displayName = "Human Mole",
 		description = "Dig 1,000 blocks",
 		stat = "cellsDug",
@@ -88,6 +152,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Depth1",
+		collection = "Digging",
 		displayName = "Clay Country",
 		description = "Reach layer 5",
 		stat = "deepestLayer",
@@ -96,6 +161,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Depth2",
+		collection = "Digging",
 		displayName = "Rock Bottom",
 		description = "Reach layer 11",
 		stat = "deepestLayer",
@@ -104,6 +170,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Depth3",
+		collection = "Digging",
 		displayName = "It Glows Down Here",
 		description = "Reach layer 19",
 		stat = "deepestLayer",
@@ -112,6 +179,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Builder1",
+		collection = "Building",
 		displayName = "Homemaker",
 		description = "Have 25 structures in your bunker",
 		stat = "mostStructures",
@@ -120,6 +188,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Builder2",
+		collection = "Building",
 		displayName = "Architect",
 		description = "Have 150 structures in your bunker",
 		stat = "mostStructures",
@@ -128,6 +197,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Earner1",
+		collection = "Digging",
 		displayName = "Dirt Cheap",
 		description = "Earn $1,000 from selling",
 		stat = "cashEarned",
@@ -136,6 +206,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Earner2",
+		collection = "Digging",
 		displayName = "Underground Economy",
 		description = "Earn $25,000 from selling",
 		stat = "cashEarned",
@@ -144,6 +215,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Bunker1",
+		collection = "Building",
 		displayName = "Proper Bunker",
 		description = "Upgrade your bunker to tier 3",
 		stat = "bunkerTier",
@@ -152,6 +224,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Tools1",
+		collection = "Building",
 		displayName = "Sharp Edge",
 		description = "Upgrade your tools 4 times",
 		stat = "toolUpgrades",
@@ -160,6 +233,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Survivor1",
+		collection = "Survival",
 		displayName = "Still Standing",
 		description = "Survive a disaster",
 		stat = "disastersSurvived",
@@ -168,6 +242,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Survivor2",
+		collection = "Survival",
 		displayName = "Seen Worse",
 		description = "Survive 25 disasters",
 		stat = "disastersSurvived",
@@ -176,6 +251,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Intact1",
+		collection = "Survival",
 		displayName = "Built to Last",
 		description = "Get through 5 disasters with nothing broken",
 		stat = "disastersIntact",
@@ -184,6 +260,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Repairs1",
+		collection = "Building",
 		displayName = "Good as New",
 		description = "Repair 500 durability with a wrench",
 		stat = "repairs",
@@ -192,6 +269,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Machines1",
+		collection = "Machines",
 		displayName = "Lights On",
 		description = "Keep 5 machines running at once",
 		stat = "mostRunning",
@@ -200,6 +278,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Machines2",
+		collection = "Machines",
 		displayName = "Power Station",
 		description = "Keep 20 machines running at once",
 		stat = "mostRunning",
@@ -208,6 +287,7 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Machines3",
+		collection = "Machines",
 		displayName = "Tuned Up",
 		description = "Upgrade a machine to Mk III",
 		stat = "bestMachine",
@@ -216,11 +296,129 @@ local achievements: { Goal } = {
 	},
 	{
 		id = "Comfort1",
+		collection = "Machines",
 		displayName = "Home Comforts",
 		description = "Spend 30 minutes in a bunker with water, food and good air",
 		stat = "comfortMinutes",
 		goal = 30,
 		reward = { cash = 400, xp = 200, materials = { Supplies = 2 } },
+	},
+	{
+		id = "Seen1",
+		collection = "Discovery",
+		displayName = "Field Notes",
+		description = "See 3 different disasters",
+		stat = "disastersSeen",
+		goal = 3,
+		reward = { cash = 150, xp = 80, materials = { Scrap = 3 } },
+	},
+	{
+		id = "Seen2",
+		collection = "Discovery",
+		displayName = "Seen Everything",
+		description = "See every kind of disaster",
+		stat = "disastersSeen",
+		goal = 5,
+		reward = { cash = 600, xp = 250, materials = { Metal = 3 } },
+	},
+	{
+		id = "Drill1",
+		collection = "Survival",
+		displayName = "By the Book",
+		description = "Pass a practice drill",
+		stat = "drillsPassed",
+		goal = 1,
+		reward = { cash = 40, xp = 20, materials = {} },
+	},
+	{
+		id = "Hard1",
+		collection = "Survival",
+		displayName = "Storm Chaser",
+		description = "Survive 3 disasters in hard mode",
+		stat = "hardSurvived",
+		goal = 3,
+		reward = { cash = 600, xp = 250, materials = { Metal = 2 } },
+	},
+	{
+		id = "Coop1",
+		collection = "Friends",
+		displayName = "Room for Two",
+		description = "Survive a disaster in a bunker with someone else",
+		stat = "coopSurvivals",
+		goal = 1,
+		reward = { cash = 100, xp = 50, materials = { Scrap = 2 } },
+	},
+	{
+		id = "Coop2",
+		collection = "Friends",
+		displayName = "Full Shelter",
+		description = "Survive 20 disasters in a bunker with others",
+		stat = "coopSurvivals",
+		goal = 20,
+		reward = { cash = 1500, xp = 500, materials = { Supplies = 3 } },
+	},
+	{
+		id = "Rescue1",
+		collection = "Friends",
+		displayName = "Helping Hand",
+		description = "Help up a player during a disaster",
+		stat = "rescues",
+		goal = 1,
+		reward = { cash = 150, xp = 75, materials = { Supplies = 1 } },
+	},
+	{
+		id = "Rescue2",
+		collection = "Friends",
+		displayName = "First Responder",
+		description = "Help up players 15 times",
+		stat = "rescues",
+		goal = 15,
+		reward = { cash = 1500, xp = 500, materials = { Metal = 4 } },
+	},
+	{
+		id = "Visit1",
+		collection = "Friends",
+		displayName = "House Guest",
+		description = "Visit the bunkers of 5 players",
+		stat = "bunkersVisited",
+		goal = 5,
+		reward = { cash = 150, xp = 75, materials = { Wood = 4 } },
+	},
+	{
+		id = "Trade1",
+		collection = "Friends",
+		displayName = "Fair Deal",
+		description = "Finish a trade with another player",
+		stat = "tradesDone",
+		goal = 1,
+		reward = { cash = 75, xp = 40, materials = {} },
+	},
+	{
+		id = "Stars1",
+		collection = "Friends",
+		displayName = "Talk of the Town",
+		description = "Get 25 stars for your bunker",
+		stat = "stars",
+		goal = 25,
+		reward = { cash = 750, xp = 300, materials = { Supplies = 2 } },
+	},
+	{
+		id = "Contest1",
+		collection = "Friends",
+		displayName = "On the Podium",
+		description = "Win a contest against others",
+		stat = "contestsWon",
+		goal = 1,
+		reward = { cash = 150, xp = 75, materials = { Scrap = 3 } },
+	},
+	{
+		id = "Quests1",
+		collection = "Digging",
+		displayName = "To-do List",
+		description = "Finish 20 quests",
+		stat = "questsDone",
+		goal = 20,
+		reward = { cash = 600, xp = 250, materials = { Metal = 2 } },
 	},
 }
 
@@ -228,6 +426,7 @@ local achievements: { Goal } = {
 for _, disaster in DisasterCatalog do
 	table.insert(achievements, {
 		id = `Survive{disaster.id}`,
+		collection = "Discovery",
 		displayName = disaster.achievement.displayName,
 		description = `Survive {disaster.achievement.survive} of: {disaster.displayName}`,
 		stat = `survived_{disaster.id}`,
@@ -235,6 +434,45 @@ for _, disaster in DisasterCatalog do
 		reward = disaster.achievement.reward,
 	})
 end
+
+local collections: { Collection } = {
+	{
+		id = "Digging",
+		displayName = "Miner",
+		description = "Dig, sell and go deeper",
+		reward = { cash = 5000, xp = 1000, materials = { Metal = 5 } },
+	},
+	{
+		id = "Building",
+		displayName = "Builder",
+		description = "A large bunker, kept in good repair",
+		reward = { cash = 4000, xp = 1000, materials = { Metal = 5 } },
+	},
+	{
+		id = "Machines",
+		displayName = "Engineer",
+		description = "Machines that keep running",
+		reward = { cash = 3000, xp = 800, materials = { Supplies = 4 } },
+	},
+	{
+		id = "Survival",
+		displayName = "Survivor",
+		description = "Come through, whatever the weather",
+		reward = { cash = 4000, xp = 1000, materials = { Supplies = 4 } },
+	},
+	{
+		id = "Discovery",
+		displayName = "Storm Watcher",
+		description = "Meet every disaster and master each one",
+		reward = { cash = 5000, xp = 1200, materials = { GlowCrystal = 3 } },
+	},
+	{
+		id = "Friends",
+		displayName = "Good Company",
+		description = "Things that are better together",
+		reward = { cash = 3000, xp = 800, materials = { Supplies = 4 } },
+	},
+}
 
 -- One a day, in this order and then from the top again. Missing days changes nothing.
 local dailyRewards: { Reward } = {
@@ -250,6 +488,7 @@ local dailyRewards: { Reward } = {
 return table.freeze({
 	tutorial = tutorial,
 	achievements = achievements,
+	collections = collections,
 	dailyRewards = dailyRewards,
 
 	maxLevel = 50,

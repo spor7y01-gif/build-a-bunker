@@ -4,6 +4,7 @@
 local DisasterCatalog = require("../Config/DisasterCatalog")
 local DisasterConfig = require("../Config/DisasterConfig")
 local ProgressionConfig = require("../Config/ProgressionConfig")
+local SocialConfig = require("../Config/SocialConfig")
 
 type Disaster = DisasterCatalog.Disaster
 
@@ -11,6 +12,7 @@ export type Outcome = {
 	survived: boolean,
 	sheltered: boolean,
 	intact: boolean, -- Nothing in the player's own bunker stopped working.
+	together: number?, -- What `togetherShare` came to.
 }
 
 local DisasterRules = {}
@@ -60,6 +62,17 @@ function DisasterRules.vulnerability(damageKind: string, category: string): numb
 	return DisasterConfig.vulnerability[damageKind][category] or 0
 end
 
+-- What surviving with others adds to the reward, as a share of it.
+function DisasterRules.togetherShare(
+	companions: number,
+	withFriend: boolean,
+	everyoneSurvived: boolean
+): number
+	return math.min(companions, SocialConfig.mostCompanions) * SocialConfig.companionShare
+		+ (if companions > 0 and withFriend then SocialConfig.friendShare else 0)
+		+ (if everyoneSurvived then SocialConfig.everyoneShare else 0)
+end
+
 function DisasterRules.reward(
 	disaster: Disaster,
 	difficulty: number,
@@ -71,6 +84,9 @@ function DisasterRules.reward(
 	end
 	if outcome.survived and outcome.intact then
 		share += DisasterConfig.intactBonusShare
+	end
+	if outcome.survived then
+		share += outcome.together or 0
 	end
 	return {
 		cash = math.floor(disaster.reward.cash * difficulty * share),

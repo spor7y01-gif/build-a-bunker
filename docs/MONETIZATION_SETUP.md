@@ -50,7 +50,7 @@ Roblox moves its menus now and then. If a name differs, look for the closest one
 | `ResourceBoost` | Resource Boost | Every 4th piece you pick up counts twice, for 30 minutes of play. |
 | `ServerBoost` | Server-Wide Resource Boost | Every 4th piece anyone in your server picks up counts twice, for 15 minutes. |
 | `RepairKit` | Repair Kit | Repairs everything in your bunker once. Cannot be used during a disaster. |
-| `ExtraQuests` | Additional Daily Quests | **Do not create this one yet.** It needs the daily quests of Phase 8. |
+| `ExtraQuests` | Additional Daily Quests | Three more daily quests, which stay until you finish them. |
 
 You choose the prices. The game reads them from Roblox, so changing one later needs no change here.
 

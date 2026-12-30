@@ -15,14 +15,17 @@ local UiTheme = require(ReplicatedStorage:WaitForChild("Shared").Config.UiTheme)
 local Pages = script.Parent.Parent.Pages
 local Achievements = require(Pages.Achievements)
 local Bunker = require(Pages.Bunker)
+local Challenges = require(Pages.Challenges)
 local DisasterEncyclopedia = require(Pages.DisasterEncyclopedia)
 local Inventory = require(Pages.Inventory)
 local ItemEncyclopedia = require(Pages.ItemEncyclopedia)
 local Leaderboards = require(Pages.Leaderboards)
+local People = require(Pages.People)
 local Profile = require(Pages.Profile)
 local Quests = require(Pages.Quests)
 local Settings = require(Pages.Settings)
 local Shop = require(Pages.Shop)
+local Showcase = require(Pages.Showcase)
 local Tools = require(Pages.Tools)
 local Trade = require(Pages.Trade)
 local PlayerState = require(script.Parent.Parent.PlayerState)
@@ -39,8 +42,13 @@ local OPEN_INPUT_PRIORITY = 2003
 -- How often the menu checks where the player stands while it is open.
 local PLACE_CHECK_SECONDS = 0.3
 -- Which page each prompt opens.
-local PAGE_OF_STATION =
-	{ ToolShop = "Tools", ResourceExchange = "Trade", SellBox = "Trade" } :: { [string]: string }
+local PAGE_OF_STATION: { [string]: string } = {
+	ToolShop = "Tools",
+	ResourceExchange = "Trade",
+	SellBox = "Trade",
+	Tutorial = "Challenges",
+	BunkerShowcase = "Showcase",
+}
 
 local localPlayer = Players.LocalPlayer
 
@@ -265,6 +273,21 @@ function MenuController.Init()
 		end)
 	)
 	add("Progress", "Profile", "Profile", "Profile", Profile.build)
+	local function openPlayer(player: Player)
+		People.choose(player)
+		MenuController.open("People")
+	end
+	add("Together", "People", "Players", "People", People.build)
+	add("Together", "Showcase", "Showcase", "Showcase", Showcase(openPlayer))
+	add(
+		"Together",
+		"Challenges",
+		"Challenges",
+		"Challenges",
+		Challenges(function()
+			panel.close()
+		end)
+	)
 	add("Encyclopedia", "Items", "Items", "Items", ItemEncyclopedia, true)
 	add("Encyclopedia", "Disasters", "Disasters", "Warning", DisasterEncyclopedia, true)
 	add("More", "Shop", "Premium shop", "Shop", Shop.build, true)

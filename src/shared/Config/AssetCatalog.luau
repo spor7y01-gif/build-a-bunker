@@ -4,6 +4,7 @@
 -- code must skip an entry whose robloxId is 0.
 
 local CosmeticCatalog = require("./CosmeticCatalog")
+local DisasterCatalog = require("./DisasterCatalog")
 
 export type ModelRef = {
 	model: string, -- File name in assets/models.
@@ -61,6 +62,10 @@ for _, collection in CosmeticCatalog do
 			variant = collection.id,
 		}
 	end
+end
+
+for _, disaster in DisasterCatalog do
+	structures[`Trophy{disaster.id}`] = { model = "Trophy", variant = disaster.id }
 end
 
 -- The loose piece a player picks up after breaking a cell.

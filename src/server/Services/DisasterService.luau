@@ -4,8 +4,8 @@
 -- DisasterCatalog. The server alone decides who is hurt, what breaks and who survived.
 --
 -- Clients see DisasterState, and attributes on their own Player: Shelter (Surface, Exposed or Sealed),
--- DisasterStatus (Protected for new players, Out for those knocked out, otherwise nil), Checks (which
--- things on the checklist their bunker has) and Warmth.
+-- DisasterStatus (Protected for new players, Down for those waiting for help, Out for those knocked out,
+-- otherwise nil), Checks (which things on the checklist their bunker has), Warmth and HardMode.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,7 +14,9 @@ local Workspace = game:GetService("Workspace")
 
 local DisasterCatalog = require(ReplicatedStorage.Shared.Config.DisasterCatalog)
 local DisasterConfig = require(ReplicatedStorage.Shared.Config.DisasterConfig)
+local ContestCatalog = require(ReplicatedStorage.Shared.Config.ContestCatalog)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local SocialConfig = require(ReplicatedStorage.Shared.Config.SocialConfig)
 local BunkerChecks = require(ReplicatedStorage.Shared.Util.BunkerChecks)
 local BunkerLayout = require(ReplicatedStorage.Shared.Util.BunkerLayout)
 local DisasterRules = require(ReplicatedStorage.Shared.Util.DisasterRules)
@@ -27,7 +29,9 @@ local LifeSupportService = require(script.Parent.LifeSupportService)
 local NetworkService = require(script.Parent.NetworkService)
 local PlotService = require(script.Parent.PlotService)
 local ProgressService = require(script.Parent.ProgressService)
+local RescueService = require(script.Parent.RescueService)
 local RubbleService = require(script.Parent.RubbleService)
+local VisitService = require(script.Parent.VisitService)
 
 type Disaster = DisasterCatalog.Disaster
 
@@ -39,6 +43,11 @@ type Entry = {
 	seconds: number,
 	shelteredSeconds: number,
 	damageTaken: number,
+	hard: boolean, -- Chose hard mode before it began.
+	downs: number, -- How often they went down.
+	safeUntil: number, -- After being helped up.
+	rescues: number,
+	company: { [Player]: number }, -- Seconds spent in the same bunker as somebody.
 }
 
 -- What happened to one bunker, by its owner.
@@ -58,6 +67,13 @@ local entries: { [Player]: Entry } = {}
 local tolls: { [Player]: Toll } = {}
 local requested: { disaster: Disaster, timing: Timing? }? = nil
 local lastId: string? = nil
+local hardMode: { [Player]: boolean } = {}
+local endListeners: { (player: Player, result: any) -> () } = {}
+
+-- Calls `listener` with how it went, once for each player who took part.
+function DisasterService.onEnded(listener: (player: Player, result: any) -> ())
+	table.insert(endListeners, listener)
+end
 
 local function living(player: Player): (Model?, Humanoid?)
 	local character = player.Character
@@ -73,10 +89,11 @@ local function isProtected(player: Player): boolean
 end
 
 local function difficultyOf(player: Player): number
+	local entry = entries[player]
 	return DisasterRules.difficulty(
 		ProgressService.getBunkerTier(player),
 		ProgressService.getLevel(player)
-	)
+	) * (if entry and entry.hard then ContestCatalog.hardFactor else 1)
 end
 
 local function place(player: Player): (Vector3?, string, number?, Vector3?)
@@ -104,6 +121,7 @@ local function publishPlayers(disaster: Disaster)
 			"DisasterStatus",
 			if entry and entry.out
 				then "Out"
+				elseif RescueService.isDown(player) then "Down"
 				elseif if entry then entry.protected else isProtected(player) then "Protected"
 				else nil
 		)
@@ -126,6 +144,45 @@ local function clearPlayers()
 		for _, name in { "Shelter", "DisasterStatus", "Checks", "Warmth" } do
 			player:SetAttribute(name, nil)
 		end
+	end
+end
+
+-- Whether anybody who can still walk is near enough to help this player up.
+local function hasHelper(player: Player): boolean
+	local position, _, plotId, cell = place(player)
+	for other, entry in entries do
+		if other ~= player and not entry.out and not RescueService.isDown(other) then
+			local there, _, otherPlot, otherCell = place(other)
+			if position and there then
+				local together = cell ~= nil and otherCell ~= nil and plotId == otherPlot
+				if together or (position - there).Magnitude <= SocialConfig.rescueNearStuds then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+local function onHelped(rescuer: Player, player: Player)
+	local helped, helper = entries[player], entries[rescuer]
+	if helped then
+		helped.safeUntil = os.clock() + SocialConfig.rescuedSafeSeconds
+	end
+	NetworkService.notify(player, "Good", `{rescuer.DisplayName} helped you up!`)
+	-- Only so many count, so that two players gain nothing by taking turns.
+	if helper and helper.rescues < SocialConfig.mostRescueRewards then
+		helper.rescues += 1
+		local reward = SocialConfig.rescueReward
+		ProgressService.reward(rescuer, reward)
+		ProgressService.record(rescuer, "rescues", 1)
+		NetworkService.notify(
+			rescuer,
+			"Good",
+			`You helped {player.DisplayName} up: +${reward.cash} and {reward.xp} XP`
+		)
+	else
+		NetworkService.notify(rescuer, "Good", `You helped {player.DisplayName} up`)
 	end
 end
 
@@ -194,9 +251,22 @@ local function makeContext(disaster: Disaster, isRunning: () -> boolean): Contex
 	local function hurt(survivor: Context.Survivor, amount: number)
 		local entry = entries[survivor.player]
 		local _, humanoid = living(survivor.player)
-		if entry and humanoid and not entry.out and not entry.protected and amount > 0 then
+		if not entry or RescueService.isDown(survivor.player) or os.clock() < entry.safeUntil then
+			return
+		end
+		if humanoid and not entry.out and not entry.protected and amount > 0 then
 			local before = humanoid.Health
-			humanoid:TakeDamage(amount * survivor.difficulty)
+			local loss = amount * survivor.difficulty
+			if
+				loss >= before
+				and entry.downs < SocialConfig.mostRescuesEach
+				and hasHelper(survivor.player)
+				and RescueService.down(survivor.player)
+			then
+				entry.downs += 1
+			else
+				humanoid:TakeDamage(loss)
+			end
 			entry.damageTaken += before - humanoid.Health
 		end
 	end
@@ -299,6 +369,23 @@ local function makeContext(disaster: Disaster, isRunning: () -> boolean): Contex
 	}
 end
 
+-- Everyone who made it and spent enough of the disaster in the same bunker as this player.
+local function companionsOf(entry: Entry): { Player }
+	local list: { Player } = {}
+	for other, seconds in entry.company do
+		local theirs = entries[other]
+		if
+			theirs
+			and not theirs.out
+			and other.Parent
+			and seconds >= entry.seconds * SocialConfig.companionFrom
+		then
+			table.insert(list, other)
+		end
+	end
+	return list
+end
+
 -- Pays everyone who took part, counts it, and tells them how it went.
 local function settle(disaster: Disaster)
 	local names: { string } = {}
@@ -329,11 +416,27 @@ local function settle(disaster: Disaster)
 			damaged = 0,
 			broken = toll.broken,
 			rewardText = nil :: string?,
+			hard = entry.hard,
+			rescues = entry.rescues,
+			companions = {} :: { string },
+			everyone = took > 1 and #names == took,
+			firstTime = false,
 			survivors = names,
 			players = took,
 		}
 		for _ in toll.damaged do
 			result.damaged += 1
+		end
+		local companions = companionsOf(entry)
+		local withFriend = false
+		for _, other in companions do
+			table.insert(result.companions, other.DisplayName)
+			withFriend = withFriend or VisitService.areFriends(player, other)
+		end
+		if ProgressService.getStat(player, `seen_{disaster.id}`) == 0 then
+			result.firstTime = true
+			ProgressService.record(player, `seen_{disaster.id}`, 1)
+			ProgressService.record(player, "disastersSeen", 1)
 		end
 		-- Being out of reach is no feat, so new players earn this only by taking shelter.
 		if not entry.protected or (sheltered and not entry.out) then
@@ -341,6 +444,7 @@ local function settle(disaster: Disaster)
 				survived = result.survived,
 				sheltered = sheltered,
 				intact = result.intact,
+				together = DisasterRules.togetherShare(#companions, withFriend, result.everyone),
 			})
 			ProgressService.reward(player, reward)
 			local paid = Progression.costText({ cash = reward.cash, materials = reward.materials })
@@ -350,10 +454,20 @@ local function settle(disaster: Disaster)
 				ProgressService.record(player, `survived_{disaster.id}`, 1)
 				if result.intact then
 					ProgressService.record(player, "disastersIntact", 1)
+					ProgressService.record(player, `intact_{disaster.id}`, 1)
+				end
+				if entry.hard then
+					ProgressService.record(player, "hardSurvived", 1)
+				end
+				if #companions > 0 then
+					ProgressService.record(player, "coopSurvivals", 1)
 				end
 			end
 		end
 		NetworkService.tell(player, "DisasterResult", result)
+		for _, listener in endListeners do
+			listener(player, result)
+		end
 	end
 end
 
@@ -394,6 +508,11 @@ local function run(disaster: Disaster, timing: Timing)
 				seconds = 0,
 				shelteredSeconds = 0,
 				damageTaken = 0,
+				hard = hardMode[player] == true and not isProtected(player),
+				downs = 0,
+				safeUntil = 0,
+				rescues = 0,
+				company = {},
 			}
 			tolls[player] = { damaged = {}, broken = 0 }
 		end
@@ -416,11 +535,21 @@ local function run(disaster: Disaster, timing: Timing)
 	end)
 	through(timing.active, function(deltaTime: number)
 		noticeKnockouts()
+		local under: { [Player]: number } = {}
 		for player, entry in entries do
 			if not entry.out then
-				local _, shelter = place(player)
+				local _, shelter, plotId, cell = place(player)
 				entry.seconds += deltaTime
 				entry.shelteredSeconds += if shelter ~= "Surface" then deltaTime else 0
+				under[player] = if plotId and cell then plotId else nil
+			end
+		end
+		for player, plotId in under do
+			local company = entries[player].company
+			for other, otherPlot in under do
+				if other ~= player and plotId == otherPlot then
+					company[other] = (company[other] or 0) + deltaTime
+				end
 			end
 		end
 		guard("Step", function()
@@ -429,6 +558,10 @@ local function run(disaster: Disaster, timing: Timing)
 		publishPlayers(disaster)
 	end)
 	noticeKnockouts()
+	-- Whoever is still waiting for help made it.
+	for player in entries do
+		RescueService.release(player)
+	end
 
 	DisasterState.set("Recovery", disaster.id, timing.recovery)
 	guard("Result", function()
@@ -501,12 +634,26 @@ function DisasterService.Init()
 		modules[disaster.id] = (require)(module) :: Context.Module
 	end
 	DisasterState.publish()
+	RescueService.setHelped(onHelped)
+	-- Counts from the next disaster on, and only for the player who chose it and their own bunker.
+	NetworkService.bind("SetHardMode", function(player: Player, on: boolean)
+		if on and isProtected(player) then
+			return NetworkService.notify(
+				player,
+				"Bad",
+				"Play a little longer before you try hard mode"
+			)
+		end
+		hardMode[player] = if on then true else nil
+		player:SetAttribute("HardMode", if on then true else nil)
+	end)
 end
 
 function DisasterService.Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		entries[player] = nil
 		tolls[player] = nil
+		hardMode[player] = nil
 	end)
 
 	-- To try one in Studio, run this from the server's command bar:

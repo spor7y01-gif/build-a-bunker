@@ -4,12 +4,14 @@
 
 local LookCatalog = require("../Config/LookCatalog")
 local MonetizationConfig = require("../Config/MonetizationConfig")
+local QuestCatalog = require("../Config/QuestCatalog")
 
 export type Situation = {
 	phase: string, -- Of the disaster.
 	saveState: string?, -- The player's SaveState attribute.
 	owned: boolean, -- For a game pass.
 	boostSeconds: number, -- What is left of the boost that this would add to.
+	extraQuests: number, -- Bought quests that are not done yet.
 }
 
 -- What a look is set to when the player wants none.
@@ -42,6 +44,9 @@ function StoreRules.problem(offer: MonetizationConfig.Offer, now: Situation): st
 			or reward.kind == "ServerBoost"
 		if isBoost and now.boostSeconds + reward.amount > MonetizationConfig.mostBoostSeconds then
 			return "you have plenty of this boost left"
+		end
+		if reward.kind == "Quests" and now.extraQuests >= QuestCatalog.mostExtraOpen then
+			return "finish the extra quests you have first"
 		end
 	end
 	return nil

@@ -98,6 +98,7 @@ Sizes are width × height × depth in studs. A model has a few colliding parts, 
 | `model.Table` | Plain wooden table on steel legs. | checked | 6.4 × 3 × 3.8 | 5 | SmoothPlastic | One | None | Construction, comfort | Original, project-owned |
 | `model.Stool` | Round shop stool with a padded seat. | checked | 1.9 × 2 × 1.9 | 3 | Metal, SmoothPlastic | One | None | Construction, comfort | Original, project-owned |
 | `model.Shelf` | Tall steel shelf stocked with tins and boxes. | checked | 6.3 × 6.6 × 1.8 | 11 | Metal, SmoothPlastic | One | None | Construction, storage | Original, project-owned |
+| `model.Trophy` | Gold cup on a dark stand, holding a ball that glows in its disaster's color. | checked | 3 × 5.5 × 3 | 8 | Metal, Neon, SmoothPlastic | Thunderstorm, FlashFlood, Earthquake, Blizzard, MeteorShower | None | Disaster trophies | Original, project-owned |
 
 ### Structural materials
 

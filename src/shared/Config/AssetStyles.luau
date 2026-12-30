@@ -1,6 +1,7 @@
 --!strict
 -- Colors and materials for every model. A model part names a slot, never a color, so one model can
 -- be recolored or upgraded by swapping styles instead of copying geometry.
+local DisasterCatalog = require("./DisasterCatalog")
 local MaterialCatalog = require("./MaterialCatalog")
 
 export type Style = {
@@ -223,6 +224,14 @@ for _, material in MaterialCatalog do
 		slots = if material.kind == "ore"
 			then { Ore = style, OreCore = table.clone(style) }
 			else { Rock = style },
+	}
+end
+-- A trophy glows in the color of its disaster.
+for _, disaster in DisasterCatalog do
+	assert(variants[disaster.id] == nil, `variant {disaster.id} is defined twice`)
+	variants[disaster.id] = {
+		displayName = disaster.displayName,
+		slots = { Glow = { colorHex = disaster.colorHex, material = "Neon" } },
 	}
 end
 variants.GlowCrystal.slots.OreCore.material = "Neon"

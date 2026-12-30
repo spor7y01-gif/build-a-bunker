@@ -7,6 +7,9 @@ return table.freeze({
 	-- From a character to the middle of the structure.
 	buildReachStuds = 40,
 
+	-- A door that a guest opens during a disaster shuts again after this.
+	guestDoorSeconds = 4,
+
 	-- Share of the price and materials returned when a structure is sold.
 	refundRate = 0.75,
 	undoSteps = 20,

@@ -169,7 +169,7 @@ local function run()
 	check("the first upgrade is now affordable", before >= 100 and has(a, "Wood") >= 3, before)
 	command(a, "UpgradeBunker")
 	check("the bunker is a Shelter", dataOf(a).bunkers[1].tier == 2)
-	check("paid for, with a reward", cash(a) == before - 100 + 25 and has(a, "Scrap") >= 4, cash(a))
+	check("paid for, with a reward", cash(a) == before - 100 + 65 and has(a, "Scrap") >= 4, cash(a))
 	check(
 		"with more room",
 		a:GetAttribute("BackpackCapacity") == 30

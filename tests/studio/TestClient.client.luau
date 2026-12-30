@@ -6,6 +6,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StudioTestService = game:GetService("StudioTestService")
 
+-- The last thing the server said, by name.
+local LISTENED = { "SocialRequest", "TradeState", "ContestResult", "DisasterResult", "Board" }
+local received: { [string]: any } = {}
+
 local function look(): any
 	local errors: { string } = {}
 	for _, entry in LogService:GetLogHistory() do
@@ -22,7 +26,16 @@ local function look(): any
 			screens[gui.Name] = gui.Enabled
 		end
 	end
-	return { errors = errors, screens = screens }
+	return { errors = errors, screens = screens, received = received }
+end
+
+for _, name in LISTENED do
+	task.spawn(function()
+		local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(name) :: RemoteEvent
+		remote.OnClientEvent:Connect(function(first: any, _, third: any)
+			received[name] = if name == "Board" then third else first
+		end)
+	end)
 end
 
 local commands = ReplicatedStorage:WaitForChild("TestCommand") :: RemoteEvent

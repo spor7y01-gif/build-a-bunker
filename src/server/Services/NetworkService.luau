@@ -24,6 +24,10 @@ for _, name in
 		"DisasterEffect", -- Something to show, such as a lightning strike.
 		"DisasterResult", -- How the disaster went for this player.
 		"PurchaseResult", -- An offer, and whether it has been delivered.
+		"SocialRequest", -- Another player asks something. See RequestService.
+		"TradeState", -- Both sides of the player's trade, or nil when it is over.
+		"ContestResult", -- Who won.
+		"Board", -- A leaderboard the client asked for.
 	}
 do
 	local remote = Instance.new("RemoteEvent")

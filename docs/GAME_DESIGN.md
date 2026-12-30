@@ -215,14 +215,34 @@ storm (air) and a blackout (stored power). The systems they need are there.
 
 - Up to 12 players per server, each with a plot around a shared surface hub. `WorldConfig.plots` sets how
   many plots there are and where. A player without a plot can still visit.
-- The hub has a siren tower and four reserved places: Tool Shop, Resource Exchange, Survival School and
-  Bunker Showcase.
+- The hub has a siren tower and four places: Tool Shop, Resource Exchange, Survival School, which opens the
+  Challenges page, and Bunker Showcase.
 - Players spawn and respawn at their own gate. A marker points home when they are far away.
-- Anyone can visit any bunker. Only the owner can build, plus players in the server they allow at their sign.
-  Permission ends when either player leaves. Allowing all friends at once comes with Phase 8.
+- **Who comes in** is the owner's choice: everyone, friends, or only players they let build. Visitors who may not be there are
+  set down at the gate. Nobody who was welcome is sent out during a disaster. An owner can also send one player away for the visit.
+- **Who builds** is the owner, players they pick (until either leaves), and all friends if they switch that on. By default helpers
+  may dig, but move and sell only what they placed themselves. Doors that a visitor opens during a disaster shut again.
 - When an owner leaves, visitors in the bunker are moved to the hub.
-- Trading resources needs both players to confirm the final offer, and it is settled on the server in
-  one step. Items bought with Robux cannot be traded.
+- **Trading** is for materials only, never cash or anything bought with Robux. Both players must be level 3, stand near each other and
+  have a working save. Any change takes back both confirmations and starts a 3 second wait, and the swap is one step on the server.
+- **Sheltering together** pays 10% more for each of up to 3 companions who spent half the disaster in the same bunker, 10% more with a
+  friend among them, and 10% more if everyone on the server made it.
+- **Rescue.** Someone who would be knocked out while a player is near goes down for 25 seconds instead. Another player holds the button to
+  help them up. That works twice for each player in a disaster, and pays the rescuer up to 3 times.
+- **Stars** are praise only: 1 to 3, after 20 seconds in a bunker and from level 2. A new rating replaces the old one.
+- **The showcase** in the hub has small models of the three best loved bunkers on the server that everyone may visit. Owners can stay out of it.
+- **Blueprints** can be offered to a player who also has the pass. They get a copy of the plan and pay for the pieces themselves.
+- **No free text.** Every question between players is a fixed sentence, can be switched off in the settings, and cannot be repeated
+  to the same player for 30 seconds.
+
+## Challenges
+
+Nobody is entered without pressing a button, and nothing is lost by losing.
+
+- **Practice drill.** 30 seconds to get behind a shut Blast Door, then 12 seconds there.
+- **Contests.** Dig Race (most blocks in 2 minutes) and Ore Rush (most ore in 4). Anyone on the server can join within 20 seconds. Everyone who does
+  enough is paid, and the winner gets more. Alone, players run against their own best.
+- **Hard mode** makes disasters 1.5 times as hard and as rewarding, for the player who chose it and their bunker only.
 
 ## Progression
 
@@ -238,15 +258,22 @@ storm (air) and a blackout (stored power). The systems they need are there.
 | Stronghold | 5,000 + 30 Stone + 15 Metal + 5 Supplies | level 12, layer 11 | 60 | 70 | 450 |
 | Underground City | 25,000 + 60 Stone + 40 Metal + 15 Supplies | level 22, layer 19 | 80 | 120 | 600 |
 
-- **The tutorial** is six small goals with rewards, in a card that can be hidden: dig, sell, build, upgrade to a Shelter,
-  get a second tool, reach layer 4. The first four bring a new player to their first upgrade within about a minute.
+- **The tutorial** is nine small goals with rewards, played in the player's own bunker: dig, sell, build, upgrade to a Shelter, shut a Blast
+  Door behind them, pass a practice drill, get a second tool, reach layer 4, survive a real disaster. A marker shows where. The card can be hidden,
+  and the whole tutorial skipped and taken up again. Nothing in the game waits for it.
 - **Daily rewards** go through a list of seven. A missed day loses nothing and resets nothing.
-- **Achievements** pay once, for digging, depth, building, earning, tiers, tool upgrades, repairs, and
-  each disaster.
-- **Quests** are three daily and three weekly, drawn from things players already do. Missing a day
-  does not cost anything.
-- **Index** records every material, structure and disaster a player has met.
-- **Leaderboards** rank deepest layer, disasters survived and bunker value.
+- **Achievements** pay once and belong to six collections: Miner, Builder, Engineer, Survivor, Storm Watcher and Good Company. A finished collection
+  pays once more.
+- **Quests** are three daily and three weekly, the same for everyone, drawn from things players already do. They pay by themselves. One daily quest can be
+  swapped each day. There are no streaks, and missing a day or a week costs nothing. At most one weekly quest needs other players.
+- **Disaster discovery.** The encyclopedia marks each disaster as not seen, seen or survived.
+- **Trophies.** Surviving a disaster with nothing broken unlocks its trophy as a piece of furniture.
+- **Leaderboards** rank seven things, on this server, on all servers and among friends.
+
+## Statistics about how the game is played
+
+`Telemetry` counts tutorial steps and skips, first upgrades, how disasters end, how long visits last in steps, and which features are used. It
+sends no names, texts, positions or other players. A setting switches it off. Roblox records nothing from Studio.
 
 ## Optional purchases
 
@@ -277,13 +304,15 @@ has already loaded their bunker behind it.
 |---|---|
 | Bunker | Bunker, Systems, Inventory, Tool shop, Exchange |
 | Progress | Quests, Achievements, Leaderboards, Profile |
+| Together | Players, Showcase, Challenges |
 | Encyclopedia | Items, Disasters |
 | More | Premium shop, Settings |
 
-Only the player opens a page, except that a shop, the exchange and the Sell Box open theirs. Nothing ever opens the premium shop
+Only the player opens a page, except that a station in the hub and the Sell Box open theirs. Nothing ever opens the premium shop
 by itself. A dot marks a reward that waits. The encyclopedia fills itself from the catalogs, so a new item needs no work there.
 
-**Settings.** Size of text, solid panels, sound effects, camera shake, less motion, the goal card and the meters. They are saved.
+**Settings.** Size of text, solid panels, sound effects, camera shake, less motion, the goal card, the meters, requests from
+players and sharing statistics. They are saved.
 
 During play the screen shows only cash, backpack space, the current tutorial goal, the four system meters and the disaster timer.
 

@@ -2,10 +2,14 @@
 -- Every message a client may send. The server creates remotes from this list only, and each entry
 -- must state its rate limit and check its arguments, so neither can be forgotten.
 
+local ContestCatalog = require("../Config/ContestCatalog")
 local EconomyConfig = require("../Config/EconomyConfig")
+local LeaderboardConfig = require("../Config/LeaderboardConfig")
 local LifeSupportConfig = require("../Config/LifeSupportConfig")
 local LookCatalog = require("../Config/LookCatalog")
+local TradeConfig = require("../Config/TradeConfig")
 local SettingsRules = require("../Util/SettingsRules")
+local VisitRules = require("../Util/VisitRules")
 
 export type RemoteDefinition = {
 	burst: number,
@@ -50,6 +54,33 @@ local function idAndCount(...: any): boolean
 		and count <= EconomyConfig.maxTradeCount
 end
 
+-- A whole number of any size, because user ids are longer than what `integers` allows. Test players have
+-- negative ones.
+local function isUserId(value: any): boolean
+	return type(value) == "number" and value % 1 == 0 and math.abs(value) < 2 ^ 53
+end
+
+local function userIdAndSwitch(...: any): boolean
+	local userId, on = ...
+	return select("#", ...) == 2 and isUserId(userId) and type(on) == "boolean"
+end
+
+local function oneSwitch(...: any): boolean
+	return select("#", ...) == 1 and type((...)) == "boolean"
+end
+
+-- Whether an entry with this id is in a list.
+local function oneOf(list: { any }): (...any) -> boolean
+	return function(...: any): boolean
+		for _, entry in list do
+			if entry.id == (...) then
+				return select("#", ...) == 1
+			end
+		end
+		return false
+	end
+end
+
 local definitions: { [string]: RemoteDefinition } = {
 	-- The client has started its controllers and can receive state.
 	ClientReady = {
@@ -64,12 +95,132 @@ local definitions: { [string]: RemoteDefinition } = {
 	SetBuilder = {
 		burst = 5,
 		perSecond = 2,
+		validate = userIdAndSwitch,
+	},
+
+	-- An owner sends another player away, or lets them come back.
+	SetBlocked = { burst = 5, perSecond = 2, validate = userIdAndSwitch },
+
+	-- One of the owner's choices about visitors and helpers, and its value.
+	SetAccess = {
+		burst = 6,
+		perSecond = 2,
 		validate = function(...: any): boolean
-			local userId, allowed = ...
+			local name, value = ...
+			if select("#", ...) ~= 2 then
+				return false
+			elseif name == "visits" then
+				return VisitRules.isChoice(value)
+			end
+			return (
+				name == "friendsBuild"
+				or name == "helpersDig"
+				or name == "helpersRemove"
+				or name == "showcase"
+			) and type(value) == "boolean"
+		end,
+	},
+
+	-- Plot. Takes the player to its gate.
+	VisitBunker = {
+		burst = 2,
+		perSecond = 0.3,
+		validate = function(...: any): boolean
+			return integers(1, ...)
+		end,
+	},
+
+	-- Owner, stars. Praise for a bunker the player has looked around.
+	RateBunker = {
+		burst = 3,
+		perSecond = 0.5,
+		validate = function(...: any): boolean
+			local userId, stars = ...
+			return select("#", ...) == 2 and isUserId(userId) and integers(1, stars)
+		end,
+	},
+
+	-- Whether to accept what another player asked, by the id of the request.
+	AnswerRequest = {
+		burst = 4,
+		perSecond = 2,
+		validate = function(...: any): boolean
+			local id, yes = ...
+			return select("#", ...) == 2 and isId(id) and type(yes) == "boolean"
+		end,
+	},
+
+	-- Asks another player to trade.
+	RequestTrade = {
+		burst = 3,
+		perSecond = 0.5,
+		validate = function(...: any): boolean
+			return select("#", ...) == 1 and isUserId((...))
+		end,
+	},
+	-- Material, how many. Sets one side of the player's trade.
+	SetTradeOffer = {
+		burst = 12,
+		perSecond = 6,
+		validate = function(...: any): boolean
+			local id, count = ...
 			return select("#", ...) == 2
-				and type(userId) == "number"
-				and userId == userId
-				and type(allowed) == "boolean"
+				and isId(id)
+				and integers(1, count)
+				and count >= 0
+				and count <= TradeConfig.mostOfOne
+		end,
+	},
+	-- The version of the offer that the player agrees to.
+	AcceptTrade = {
+		burst = 4,
+		perSecond = 2,
+		validate = function(...: any): boolean
+			return integers(1, ...)
+		end,
+	},
+	CancelTrade = { burst = 3, perSecond = 1, validate = noArguments },
+
+	-- Blueprint, player.
+	ShareBlueprint = {
+		burst = 3,
+		perSecond = 0.5,
+		validate = function(...: any): boolean
+			local index, userId = ...
+			return select("#", ...) == 2 and integers(1, index) and isUserId(userId)
+		end,
+	},
+
+	-- Which daily quest to exchange, by its place in the list.
+	SwapQuest = {
+		burst = 3,
+		perSecond = 0.5,
+		validate = function(...: any): boolean
+			return integers(1, ...)
+		end,
+	},
+
+	-- Whether disasters hit this player harder and pay more.
+	SetHardMode = { burst = 4, perSecond = 1, validate = oneSwitch },
+	StartContest = { burst = 3, perSecond = 0.5, validate = oneOf(ContestCatalog.contests) },
+	JoinContest = { burst = 3, perSecond = 1, validate = noArguments },
+	StartDrill = { burst = 2, perSecond = 0.5, validate = noArguments },
+
+	SkipTutorial = { burst = 2, perSecond = 0.5, validate = noArguments },
+	ResumeTutorial = { burst = 2, perSecond = 0.5, validate = noArguments },
+
+	-- A leaderboard, and whether to show friends only.
+	RequestBoard = {
+		burst = 8,
+		perSecond = 1,
+		validate = function(...: any): boolean
+			local id, friendsOnly = ...
+			for _, board in LeaderboardConfig do
+				if board.id == id then
+					return select("#", ...) == 2 and type(friendsOnly) == "boolean"
+				end
+			end
+			return false
 		end,
 	},
 

@@ -48,6 +48,7 @@ local checkedInStudio: { [string]: boolean } = {
 	Table = true,
 	VelvetSofa = true,
 	VentFan = true,
+	Trophy = true,
 	WallLamp = true,
 	WallPanel = true,
 	WaterTank = true,

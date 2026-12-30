@@ -74,7 +74,10 @@ return function(tab: MenuPanel.Tab): () -> ()
 			if count > 0 then
 				return `Survived {count}x`, color.good
 			end
-			return "Not survived yet", color.muted
+			if PlayerState.number(`Stat_seen_{id}`) > 0 then
+				return "Seen, not survived yet", color.warn
+			end
+			return "Not seen yet", color.muted
 		end,
 		detailOf = function(id: string): CatalogBrowser.Detail
 			local disaster = byId[id]
@@ -100,6 +103,12 @@ return function(tab: MenuPanel.Tab): () -> ()
 						value = if disaster.minLevel > 1
 							then `Once someone here is level {disaster.minLevel}`
 							else "From the start",
+					},
+					{
+						label = "Trophy",
+						value = if PlayerState.number(`Stat_intact_{id}`) > 0
+							then "Yours. Build it from the catalog and show it off."
+							else "Survive it with nothing broken to unlock one for your bunker.",
 					},
 					{ label = "Reward", value = PlayerState.rewardText(disaster.reward) },
 					{

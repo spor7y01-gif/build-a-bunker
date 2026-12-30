@@ -67,6 +67,9 @@ local function statusOf(phase: string): (string?, DisasterPanel.Mood)
 	if status == "Out" then
 		return "Knocked out. Nothing can hurt you until it is over.", "Bad"
 	end
+	if status == "Down" then
+		return "You are down. Somebody can help you up.", "Bad"
+	end
 	local warmth = localPlayer:GetAttribute("Warmth")
 	if warmth == 0 then
 		return "You are freezing!", "Bad"
@@ -255,6 +258,22 @@ local function showResult(result: any)
 				then `{#names} of {result.players} made it: {shown}{more}`
 				else "Nobody made it this time."
 		)
+	end
+	local company: { string } = result.companions
+	if #company > 0 then
+		table.insert(
+			lines,
+			`You sheltered with {table.concat(company, ", ", 1, math.min(#company, MOST_NAMES))}. Bonus!`
+		)
+	end
+	if result.rescues > 0 then
+		table.insert(lines, `You helped {count(result.rescues, "player")} up.`)
+	end
+	if result.hard and result.survived then
+		table.insert(lines, "Hard mode: a larger reward.")
+	end
+	if result.firstTime then
+		table.insert(lines, "Your first one of these! It is now in your encyclopedia.")
 	end
 
 	resultCount += 1

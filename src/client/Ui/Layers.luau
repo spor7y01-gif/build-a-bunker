@@ -2,7 +2,15 @@
 -- Which of the interface's large screens are open. Small things on screen, such as the goal card, read
 -- this to make room, so that no screen has to know the others.
 
-export type Layer = "Title" | "Menu" | "Build" | "Results"
+export type Layer =
+	"Title"
+	| "Menu"
+	| "Build"
+	| "Results"
+	| "Trade"
+	| "Challenge"
+	| "Request"
+	| "Down"
 
 local Layers = {}
 

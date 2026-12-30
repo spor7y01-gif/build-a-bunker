@@ -4,6 +4,7 @@
 -- are per minute. The model for each id is in AssetCatalog.structures.
 
 local CosmeticCatalog = require("./CosmeticCatalog")
+local DisasterCatalog = require("./DisasterCatalog")
 
 export type Category =
 	"Structure"
@@ -73,6 +74,8 @@ export type Structure = {
 
 	-- The collection in CosmeticCatalog it belongs to. Whoever has that collection can build it at once.
 	collection: string?,
+	-- The disaster it is a trophy of. It unlocks by coming through one with nothing broken.
+	trophy: string?,
 }
 
 local structures: { Structure } = {
@@ -870,6 +873,19 @@ for _, collection in CosmeticCatalog do
 		end
 		table.insert(structures, copy)
 	end
+end
+
+-- One trophy for each disaster. It copies the plainest piece of furniture, so it is worth nothing but pride.
+for _, disaster in DisasterCatalog do
+	local copy = table.clone(plain.Stool)
+	copy.id = `Trophy{disaster.id}`
+	copy.displayName = `{disaster.displayName} Trophy`
+	copy.description = "For a bunker that stood through it with nothing broken."
+	copy.rarity = disaster.rarity
+	copy.price = 25
+	copy.paintSlot = nil
+	copy.trophy = disaster.id
+	table.insert(structures, copy)
 end
 
 return structures

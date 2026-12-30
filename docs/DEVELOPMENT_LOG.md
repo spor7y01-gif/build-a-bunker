@@ -2,6 +2,64 @@
 
 Newest entry first.
 
+## 2026-12-30: Phase 8, playing together and reasons to return
+
+**Added**
+
+- Visiting rules for everyone, friends or invited players, helper rights, sending someone away, and `VisitService`, which decides both.
+- Trading of materials, with both sides confirming the same version of the deal, and offers of blueprints.
+- Rewards for sheltering together, going down instead of out while help is near, and helping others up.
+- Star ratings, the showcase page, and small models of the three best loved bunkers in the hub.
+- Daily and weekly quests, six achievement collections, disaster discovery, a trophy for each disaster, and the Additional Daily Quests product.
+- Leaderboards of this server, all servers and friends, from ordered data stores.
+- Dig Race, Ore Rush, hard mode and the practice drill.
+- A tutorial of nine steps with a marker in the world, which can be hidden, skipped and taken up again.
+- `Telemetry`, with a setting to switch it off. Three new menu pages, the trade window, and cards for requests, contests and being down.
+- Save format version 8, with a migration. 13 Lune tests, and the `Phase8` multi-client test.
+
+**Decisions, all easy to change**
+
+- Trades are for materials only, from level 3, near each other, with working saves, and never during a disaster. Both players are saved right after.
+- Stars are praise only: 1 to 3, from level 2, after 20 seconds in the bunker. There is no way to rate somebody down.
+- Nothing in the game shows text a player wrote. Requests are fixed sentences and can be switched off.
+- Helpers may dig, but move and sell only what they placed. The owner can change both.
+- Someone can go down twice in a disaster, and a rescuer is paid three times at most. Being down when the disaster ends counts as surviving.
+- Quests are the same for everyone, pay by themselves, and have no streaks. Bought quests stay until done.
+- Hard mode counts for one player and their bunker only.
+
+**Fixed on the way**
+
+- The models in the showcase were too small to make out, and their name plates stood inside the pedestals.
+- A request could lie over an open trade, and on phones over the goal card.
+
+**Checked in Studio, with stand-ins for saves, leaderboards and the shop**
+
+- `Phase8` passes with three clients, twice in a row, the second time on a build of the final files: skipping and resuming the tutorial, visiting
+  rules, helpers, ratings, the showcase, trades, quests and bought quests, blueprints, the drill, hard mode, going down and being helped up,
+  a contest, the boards, statistics that are switched off, and coming back after a save.
+- `Phase1` to `Phase7` pass. Only the `Phase3` test needed a change, for the larger reward of the first upgrade, which now pays for the first Blast Door.
+- By eye on a PC window: the Quests, Achievements, Leaderboards, Players, Showcase and Challenges pages, the goal, drill, request and down cards, the trade
+  window, the results, all five trophies and a model in the showcase. On a simulated iPhone 7 on its side: the Players and Challenges pages, the trade
+  window, and the request and down cards. The trade, request, down and results screens were filled with made-up data for this.
+
+**Checked outside Studio**
+
+- 148 Lune tests, formatting, lint, type check and both builds.
+
+**Not checked**
+
+- **Friends, invitations, leaderboards over all servers and statistics with Roblox's real services.** Studio's test players are nobody's friends, and
+  Roblox records no statistics from Studio.
+- The contest card, the markers over players who need help and over the tutorial's next place, by eye. Pictures from Studio leave such markers out.
+- Trading and rescuing on a real phone or gamepad, and a full server of 12 players.
+
+**To do in Studio or on Roblox**
+
+1. Press Play and follow the tutorial from the first dig to the drill. Is the marker easy to see?
+2. In a private published place, with Studio's access to data stores on: visit a friend, invite one, trade, and look at All servers on the leaderboards.
+3. On the Creator Hub, look under Analytics for the onboarding funnel and the custom events. They can take a day to appear.
+4. Before players can come in, add the key `User_{id}` for automatic deletion requests, because the boards also store player ids.
+
 ## 2026-12-30: Phase 7, optional purchases
 
 **Added**
