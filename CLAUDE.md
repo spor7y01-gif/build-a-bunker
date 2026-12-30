@@ -16,7 +16,8 @@ Roblox game written in strict Luau and synced to Studio with Rojo. Read
 | `src/shared/Config/` | ReplicatedStorage.Shared | Catalogs and tuning values |
 | `src/shared/Net/` | same | The list of client messages |
 | `src/shared/Util/` | same | Pure helpers |
-| `assets/` | not synced | Source art and audio, listed in `docs/ASSET_INDEX.md` |
+| `assets/models/` | ReplicatedStorage.Assets | Models generated from `assets/source/` |
+| `assets/` (the rest) | not synced | Recipes, sounds and icons, listed in `docs/ASSET_INDEX.md` |
 | `tests/specs/` | not synced | Tests that run outside Roblox |
 
 ## Commands
@@ -26,6 +27,7 @@ rokit install                 # install the pinned tools
 stylua src tests              # format
 selene src                    # lint
 lune run tests/run            # test
+lune run scripts/assets/build # rebuild models and the asset index
 rojo build -o BuildABunker.rbxlx
 rojo serve                    # sync to Studio
 ```
@@ -49,6 +51,8 @@ CI runs all of these plus a `luau-lsp` type check. See `.github/workflows/ci.yml
 - **Purchases** follow `docs/MONETIZATION.md`. No paid random rewards.
 - A service has a `Name`, an optional `Init` that binds things and does not yield, and an optional
   `Start`. Add it to the list in `Main`.
+- **Art is generated.** Follow `docs/ASSET_PIPELINE.md`. Never edit a `.rbxm` or `ASSET_INDEX.md` by hand,
+  and use a variant in `AssetStyles` instead of a second copy of a model.
 - Keep rules and maths free of Roblox APIs so Lune can test them. Those modules use string requires
   (`require("./Grid")`); modules that use Roblox APIs use instance requires.
 

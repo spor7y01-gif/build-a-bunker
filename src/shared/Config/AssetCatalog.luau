@@ -1,0 +1,90 @@
+--!strict
+-- Connects gameplay ids to art and sound. Models are synced by Rojo into ReplicatedStorage.Assets, so
+-- they need no upload. Sounds and images do: robloxId stays 0 until the file is uploaded, and
+-- code must skip an entry whose robloxId is 0.
+
+export type ModelRef = {
+	model: string, -- File name in assets/models.
+	variant: string?, -- A variant in AssetStyles. Nil keeps the saved look.
+}
+
+export type Sound = {
+	robloxId: number,
+	volume: number,
+	looped: boolean,
+}
+
+local tools: { [string]: ModelRef } = {
+	RustyShovel = { model = "Shovel", variant = "RustyTool" },
+	SteelShovel = { model = "Shovel", variant = "SteelTool" },
+	Pickaxe = { model = "Pickaxe" },
+	PowerDrill = { model = "PowerDrill" },
+}
+
+local structures: { [string]: ModelRef } = {
+	SupportPillar = { model = "SupportPillar" },
+	BlastDoor = { model = "BlastDoor" },
+	HandCrankGenerator = { model = "HandCrankGenerator" },
+	VentFan = { model = "VentFan" },
+	StorageCrate = { model = "StorageCrate" },
+	WaterPurifier = { model = "WaterPurifier" },
+	MushroomFarm = { model = "MushroomFarm" },
+}
+
+-- The loose piece a player picks up after breaking a cell.
+local pickups: { [string]: ModelRef } = {
+	Dirt = { model = "RockChunk", variant = "Dirt" },
+	Clay = { model = "RockChunk", variant = "Clay" },
+	Stone = { model = "RockChunk", variant = "Stone" },
+	Copper = { model = "OreChunk", variant = "Copper" },
+	Iron = { model = "OreChunk", variant = "Iron" },
+	GlowCrystal = { model = "OreChunk", variant = "GlowCrystal" },
+}
+
+-- What sits on the exposed face of an ore cell.
+local deposits: { [string]: ModelRef } = {
+	Copper = { model = "OreDeposit", variant = "Copper" },
+	Iron = { model = "OreDeposit", variant = "Iron" },
+	GlowCrystal = { model = "CrystalCluster" },
+}
+
+-- Keys match file names in assets/audio.
+local sounds: { [string]: Sound } = {
+	DigSoil = { robloxId = 0, volume = 0.6, looped = false },
+	DigStone = { robloxId = 0, volume = 0.6, looped = false },
+	DigOre = { robloxId = 0, volume = 0.6, looped = false },
+	CellBreak = { robloxId = 0, volume = 0.7, looped = false },
+	CoinPayout = { robloxId = 0, volume = 0.6, looped = false },
+	PlaceStructure = { robloxId = 0, volume = 0.6, looped = false },
+	RemoveStructure = { robloxId = 0, volume = 0.6, looped = false },
+	ActionDenied = { robloxId = 0, volume = 0.5, looped = false },
+	Siren = { robloxId = 0, volume = 0.35, looped = true },
+	StormWind = { robloxId = 0, volume = 0.5, looped = true },
+	GeneratorLoop = { robloxId = 0, volume = 0.3, looped = true },
+	FanLoop = { robloxId = 0, volume = 0.25, looped = true },
+}
+
+-- Keys match file names in assets/images. All are white, so ImageColor3 can tint them.
+local images: { [string]: { robloxId: number } } = {
+	Cash = { robloxId = 0 },
+	Backpack = { robloxId = 0 },
+	Power = { robloxId = 0 },
+	Air = { robloxId = 0 },
+	Water = { robloxId = 0 },
+	Food = { robloxId = 0 },
+	Warning = { robloxId = 0 },
+	Integrity = { robloxId = 0 },
+	Heat = { robloxId = 0 },
+	Build = { robloxId = 0 },
+	Dig = { robloxId = 0 },
+	Locked = { robloxId = 0 },
+}
+
+return {
+	tools = tools,
+	structures = structures,
+	pickups = pickups,
+	deposits = deposits,
+	sounds = sounds,
+	images = images,
+}
